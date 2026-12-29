@@ -16,12 +16,17 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.outcomeOf
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.IOException
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.zip.Deflater
+import java.util.zip.DeflaterOutputStream
+import java.util.zip.Inflater
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -34,6 +39,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -52,6 +58,9 @@ class SocketsTest {
 
     /** What the app's guest says first, for a device a test drives by hand. */
     private val JOIN = """{"type":"join","protocol":$PROTOCOL,"wire":$TABLE_WIRE,"name":"Bea"}"""
+
+    /** How a device asks for a line on which what is said may be deflated. */
+    private val DEFLATING = "Sec-WebSocket-Extensions: permessage-deflate\r\n"
 
     // Countdown gives the first turn to the seat its seed names: the host
     private val room = Room(Countdown, host = "Ann", Rules.DEFAULT.with(Countdown.startOption, 5), seeds = { 0 })
@@ -250,6 +259,76 @@ class SocketsTest {
         room.close()
     }
 
+    /** As Safari needs it: whole in one frame, and with no block marked as the last, after either of which it has hung up. */
+    @Test
+    fun aDeviceThatCanInflateIsSentLessAndAnyOtherTheWordsThemselves() = runBlocking(Dispatchers.Default) {
+        val views = List(3) { view -> List(500) { "card ${it % 52} of view $view" }.joinToString() }
+
+        withTimeout(30_000) {
+            hostOverSocket({ line -> views.forEach { line.send(it) } }, port = freePort()) { port ->
+                knock(port, DEFLATING).use { socket ->
+                    val heard = socket.pastTheAnswer()
+                    val inflater = Inflater(true)
+
+                    for (view in views) {
+                        val (start, said) = heard.frame()
+                        assertEquals("one frame of text, deflated", 0xC1, start)
+                        assertEquals("the last block", 0, said[0].toInt() and 1)
+                        assertTrue("${said.size} bytes of ${view.length}", said.size < view.length / 8)
+
+                        val inflated = ByteArray(view.length)
+                        inflater.setInput(said + byteArrayOf(0, 0, -1, -1))
+                        assertEquals(view.length, inflater.inflate(inflated))
+                        assertEquals(view, inflated.decodeToString())
+                    }
+                }
+
+                knock(port).use { socket ->
+                    val heard = socket.pastTheAnswer()
+
+                    for (view in views) {
+                        val (start, said) = heard.frame()
+                        assertEquals("one frame of text", 0x81, start)
+                        assertEquals(view, said.decodeToString())
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aGuestInTheAppIsSentLessToo() = runBlocking(Dispatchers.Default) {
+        val view = List(5_000) { "card ${it % 52}" }.joinToString()
+        val crossed = AtomicInteger()
+
+        withTimeout(30_000) {
+            hostOverSocket({ line -> line.send(view) }, port = freePort()) { port ->
+                between(port, crossed).use { door ->
+                    assertEquals(view, visitOverSocket("127.0.0.1", door.localPort) { line -> line.incoming.first() })
+                }
+            }
+        }
+
+        assertTrue("$crossed bytes of ${view.length}", crossed.get() < view.length / 8)
+    }
+
+    @Test
+    fun aFewLettersThatInflateToMoreThanTheAppSaysAreNeverTakenIn() = runBlocking(Dispatchers.Default) {
+        val heard = CompletableDeferred<List<String>>()
+        val bomb = ByteArrayOutputStream().also { DeflaterOutputStream(it, Deflater(9, true)).use { zip -> zip.write(ByteArray(10_000_000)) } }.toByteArray()
+        require(bomb.size < 16 * 1024) { "it is to be refused for what it inflates to" }
+
+        withTimeout(30_000) {
+            hostOverSocket({ line -> heard.complete(line.incoming.toList()) }, port = freePort()) { port ->
+                knock(port, DEFLATING).use { socket ->
+                    socket.getOutputStream().write(byteArrayOf(0xC1.toByte(), 0xFE.toByte(), (bomb.size shr 8).toByte(), bomb.size.toByte(), 0, 0, 0, 0) + bomb)
+
+                    assertEquals("its line is cut", emptyList<String>(), heard.await())
+                }
+            }
+        }
+    }
+
     @Test
     fun aBrowserGetsALineFromTheHostsOwnPageAndNoOtherSite() = onTheNetwork { port ->
         knock(port, "Origin: http://elsewhere.example\r\n").use { socket -> assertEquals("turned away by policy", 1008, socket.closeCode()) }
@@ -330,21 +409,28 @@ class SocketsTest {
         )
     }
 
-    /** The code the host gives for hanging up, read past its answer to the knock and anything it says before. */
-    private fun Socket.closeCode(): Int {
-        val heard = DataInputStream(getInputStream())
+    /** What the host says once it has answered the knock. */
+    private fun Socket.pastTheAnswer() = DataInputStream(getInputStream()).also { heard ->
         var last = 0
         while (last != 0x0D0A0D0A) {
             last = (last shl 8) or heard.readUnsignedByte()
         }
+    }
 
-        while (true) {
-            val kind = heard.readUnsignedByte() and 0x0F
-            val said = ByteArray(heard.readUnsignedByte() and 0x7F).also(heard::readFully)
-            if (kind == 0x8) {
-                return ((said[0].toInt() and 0xFF) shl 8) or (said[1].toInt() and 0xFF)
-            }
-        }
+    /** The first byte of the next frame, which says what kind it is, and what is in it. */
+    private fun DataInputStream.frame(): Pair<Int, ByteArray> {
+        val start = readUnsignedByte()
+        val size = readUnsignedByte().let { if (it == 126) readUnsignedShort() else it }
+
+        return start to ByteArray(size).also(::readFully)
+    }
+
+    /** The code the host gives for hanging up, read past its answer to the knock and anything it says before. */
+    private fun Socket.closeCode(): Int {
+        val heard = pastTheAnswer()
+        val (_, said) = generateSequence { heard.frame() }.first { (start, _) -> start and 0x0F == 0x8 }
+
+        return ((said[0].toInt() and 0xFF) shl 8) or (said[1].toInt() and 0xFF)
     }
 
     /** Sends one short message as a WebSocket carries it from a guest. */
@@ -368,6 +454,28 @@ class SocketsTest {
                 socket.getOutputStream().write("HTTP/1.1 $answer\r\nContent-Length: 0\r\n\r\n".toByteArray())
                 socket.getOutputStream().flush()
             }
+        }
+    }
+
+    /** Hands one device on to the host at [port], counting the bytes that [crossed] to it. */
+    private fun between(port: Int, crossed: AtomicInteger) = ServerSocket(freePort()).also { door ->
+        thread(isDaemon = true) {
+            val guest = door.accept()
+            val host = Socket("127.0.0.1", port)
+            thread(isDaemon = true) { runCatching { guest.getInputStream().copyTo(host.getOutputStream()) } }
+
+            runCatching {
+                val some = ByteArray(1024)
+                while (true) {
+                    val size = host.getInputStream().read(some)
+                    if (size < 0) break
+                    crossed.addAndGet(size)
+                    guest.getOutputStream().write(some, 0, size)
+                }
+            }
+
+            host.close()
+            guest.close()
         }
     }
 

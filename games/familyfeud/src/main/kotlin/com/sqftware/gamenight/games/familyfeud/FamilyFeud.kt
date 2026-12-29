@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -160,7 +161,8 @@ object FamilyFeud : Stocked<FeudState> {
     override val overview = "Survey says! Two families guess the most popular answers on the board, and three strikes let the other side steal."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = FeudState.serializer()
-    override val players = 4..16
+    override val players = 4..MOST_SEATED
+    override val usualMost = 10
     override val options = emptyList<RuleOption<*>>()
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded

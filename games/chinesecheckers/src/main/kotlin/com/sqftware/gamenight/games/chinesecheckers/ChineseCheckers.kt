@@ -29,11 +29,11 @@ import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.inTurnAfter
 import com.sqftware.gamenight.table.most
-import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.sum
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -107,7 +107,7 @@ object ChineseCheckers : Game<ChineseCheckersState> {
     override fun pause(state: ChineseCheckersState): Duration = 350.milliseconds
 
     /** The others are placed by how far they got. */
-    override fun outcome(state: ChineseCheckersState): Outcome? = state.winner?.let { winner -> placedByHighest(state.players) { if (it == winner) Int.MAX_VALUE else state.homed(it) } }
+    override fun outcome(state: ChineseCheckersState): Outcome? = wonBy(listOfNotNull(state.winner), state.players) { state.homed(it) }
 
     override val stats: Stats<ChineseCheckersState> = Stats(
         sum("Hops") { seat -> hops(seat) },

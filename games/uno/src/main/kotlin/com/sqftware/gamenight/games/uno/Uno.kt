@@ -1,11 +1,13 @@
 package com.sqftware.gamenight.games.uno
 
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Traits
@@ -16,13 +18,14 @@ object Uno : UnoGame() {
     val stack = RuleOption.Switch("uno.stack", "Stack draw cards", default = false)
     val drawUntil = RuleOption.Switch("uno.drawUntil", "Draw until you can play", default = false)
     val sevenZero = RuleOption.Switch("uno.sevenZero", "7 swaps hands, 0 passes them", default = false)
-    val decks = RuleOption.Pick("uno.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 10))
+    val decks = decksOption("uno.decks") { it * 10 }
     override val target = RuleOption.Pick("uno.target", "Points that win the game", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
 
     override val name = "Uno"
     override val overview = "Match the color or the number. Skip, reverse and draw four your friends, and don't forget to say Uno when you have one card left."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 10
     override val playedWith = Deck.OVAL
     override val options = listOf(stack, drawUntil, sevenZero, decks, target)
     override val inPlay get() = recordedUno
@@ -34,7 +37,7 @@ object Uno : UnoGame() {
         numbers + numbers.drop(1) + actions + actions
     } + List(4) { listOf(ColorCard(CardSign.WILD), ColorCard(CardSign.WILD_DRAW, 4)) }.flatten()
 
-    override fun decks(rules: Rules) = rules[decks]
+    override fun decks(players: Int, rules: Rules) = rules[decks]
 
     override fun house(rules: Rules) = House(if (rules[stack]) Stacking.ALIKE else Stacking.NONE, drawsUntil = rules[drawUntil], sevenZero = rules[sevenZero], challenges = true)
 

@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.prompt
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.tables
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
@@ -252,7 +253,7 @@ class SnapTest {
     /** The contract's players mostly snap wrong, which soon ends any game. */
     @Test
     fun playersWhoOnlySnapMatchesFinishTheGame() {
-        for (players in Snap.players) {
+        for (players in Snap.tables) {
             for (seed in 1L..20L) {
                 assertTrue("$players players, seed $seed", finishes(players, Random(seed)))
             }

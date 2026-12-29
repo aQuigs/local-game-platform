@@ -25,7 +25,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
@@ -144,11 +143,6 @@ class RaceTest {
             delay(lag(message))
             line.send(message)
         }
-    }
-
-    /** The host's end of a line to a device that never says it has heard. */
-    private class NeverAnswers(line: Connection) : Connection by line {
-        override val incoming: Flow<String> = line.incoming.filterNot { "heard" in it }
     }
 
     private val TestScope.paced get() = Pace { pause, next -> backgroundScope.launch { delay(pause); next() } }

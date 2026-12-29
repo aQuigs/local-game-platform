@@ -37,6 +37,27 @@ class TableShuffleboardTest : ShuffleboardContract(TableShuffleboard, behind = M
     }
 
     @Test
+    fun theOnlyWeightsAtTheNearEndAreThoseYetToBeSlid() {
+        val gutter = bed.half + bed.gutter / 2
+        val fell = listOf(-gutter, gutter).map { Slider(0, Vector(it, 0.9), down = bed.deep) }
+        val out = checkNotNull(game.onward(fresh().lying(*(fell + at(1, 4.0) + at(0, 4.0) + at(1, 1.0)).toTypedArray())))
+        val (near, far) = out.disks.withIndex().partition { (_, weight) -> weight.at.y < bed.limit }
+
+        assertEquals(listOf(5, 6, 7), near.map { it.index })
+        assertTrue("${far.map { it.value }}", far.all { (_, weight) -> weight.at.y > end - bed.limit })
+        assertEquals("the one on the 1 stays", listOf(4), far.filter { it.value.down == 0.0 }.map { it.index })
+        assertTrue(far.all { (n, weight) -> far.all { (m, other) -> n == m || (weight.at - other.at).length >= 2 * bed.radius - 1e-9 } })
+    }
+
+    @Test
+    fun aWeightThatFellPastTheFarFoulLineStaysWhereItLanded() {
+        val fell = fresh().pushed(push(9_000)).last
+
+        assertTrue("${fell.at}", fell.at.y > end)
+        assertEquals(bed.deep, fell.down, 0.0)
+    }
+
+    @Test
     fun aWeightScoresTheZoneItIsWhollyInAndFourHangingOverTheEnd() {
         val r = bed.radius
         assertEquals(listOf(4, 3, 2, 2, 1, 1, 0), listOf(r / 2, 0.1, 6 * INCH + r + 0.001, 6 * INCH + r - 0.001, 0.5, 1.79, 1.81).map { worth(at(0, it)) })

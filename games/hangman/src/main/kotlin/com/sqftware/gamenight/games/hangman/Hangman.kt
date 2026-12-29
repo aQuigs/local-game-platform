@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Length
 import com.sqftware.gamenight.table.Lesson
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -89,7 +90,8 @@ object Hangman : Game<HangmanState> {
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = HangmanState.serializer()
     override val wire = 59
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(missesOption, wordsOption, numbersOption, batOption)
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

@@ -10,6 +10,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -60,6 +61,11 @@ class FarLine(private val line: Connection, private val scope: CoroutineScope, p
             line.send(message)
         }
     }
+}
+
+/** The host's end of a [line] to a device that never says it has heard. */
+class NeverAnswers(line: Connection) : Connection by line {
+    override val incoming: Flow<String> = line.incoming.filterNot { "heard" in it }
 }
 
 /**

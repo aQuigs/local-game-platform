@@ -4,6 +4,7 @@ import com.sqftware.gamenight.cards.DeckGame
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Piece
+import com.sqftware.gamenight.table.fewestAndMost
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.nextHand
@@ -23,7 +24,7 @@ class FacesOnTheWayTest {
     @Test
     fun noCardIsSeenGoingFaceDownWhereItDoesNotGo() {
         val wrong = Catalog.filterIsInstance<DeckGame<*, *>>().filter { it.name !in UNTOLD }.flatMap { game ->
-            setOf(game.players.first, game.players.last).flatMap { players -> (1L..2L).mapNotNull { wronglySeen(game, players, seed = it) } }
+            game.fewestAndMost.flatMap { players -> (1L..2L).mapNotNull { wronglySeen(game, players, seed = it) } }
         }
 
         assertEquals(emptyList<String>(), wrong)

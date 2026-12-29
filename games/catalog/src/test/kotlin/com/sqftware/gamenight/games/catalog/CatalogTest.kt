@@ -11,10 +11,10 @@ import com.sqftware.gamenight.games.barrelofmonkeys.BarrelOfMonkeys
 import com.sqftware.gamenight.games.battleship.Battleship
 import com.sqftware.gamenight.games.blackjack.Blackjack
 import com.sqftware.gamenight.games.blackjack.Spanish21
+import com.sqftware.gamenight.games.blokus.Blokus
 import com.sqftware.gamenight.games.boggle.Boggle
 import com.sqftware.gamenight.games.boobytrap.BoobyTrap
 import com.sqftware.gamenight.games.bridge.Bridge
-import com.sqftware.gamenight.games.blokus.Blokus
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.bunco.Bunco
 import com.sqftware.gamenight.games.canasta.Canasta
@@ -81,8 +81,8 @@ import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete
 import com.sqftware.gamenight.games.mahjong.Mahjong
 import com.sqftware.gamenight.games.makuta.Makuta
-import com.sqftware.gamenight.games.mao.Mao
 import com.sqftware.gamenight.games.mancala.Mancala
+import com.sqftware.gamenight.games.mao.Mao
 import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
 import com.sqftware.gamenight.games.millionaire.Millionaire
@@ -129,9 +129,9 @@ import com.sqftware.gamenight.games.secrethitler.SecretHitler
 import com.sqftware.gamenight.games.sequence.Sequence
 import com.sqftware.gamenight.games.shadowtheater.ShadowTheater
 import com.sqftware.gamenight.games.shithead.Shithead
-import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.shuffleboard.DeckShuffleboard
 import com.sqftware.gamenight.games.shuffleboard.TableShuffleboard
+import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.simon.Simon
 import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.slapjack.Slapjack
@@ -175,6 +175,7 @@ import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.replayed
 import com.sqftware.gamenight.table.sizes
+import com.sqftware.gamenight.table.tables
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -184,20 +185,24 @@ import org.junit.Test
 /** The only games without one to watch in How to play: the rules of Mao are never told, and an open table has none. */
 private val UNWATCHED = setOf("Mao", "Open Table")
 
+/** Those that take players run from a computer too many moves in a crowd: each has a board of their own, or a wrong snap or a kick gives others cards. */
+private val LONG_IN_A_CROWD = setOf(Kickback, Scoundrel, Snap, Solitaire)
+
 class CatalogTest {
     /** Players run from a computer choose so, and have to come to the end of whatever game they are dealt, but for those that take more sense than that: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and build on, in Munchkin, when to leave off trading, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone, and in Mao, what rules nobody tells them. */
     @Test
     fun playersWithSomeSenseFinishEveryGame() {
         leaveToCiWhenQuick()
 
-        (Catalog - setOf(Abalone, Canasta, Catan, DarkTower, Makuta, Mao, Monopoly, Munchkin, Risk, Whosit)).parallelStream().forEach { game ->
-            for (players in game.sizes) {
-                for (seed in 1L..2L) {
-                    assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))
-                }
-            }
-        }
+        val endless = (Catalog - setOf(Abalone, Canasta, Catan, DarkTower, Makuta, Mao, Monopoly, Munchkin, Risk, Whosit)).parallelStream().flatMap { game ->
+            game.tables.filterNot { it > game.usualMost && game in LONG_IN_A_CROWD }.flatMap { players -> (1L..2L).filterNot { game.ends(players, it) }.map { "${game.name}, $players players, seed $it" } }.stream()
+        }.toList()
+
+        assertEquals(emptyList<String>(), endless)
     }
+
+    @Test
+    fun everyGameIsMeantForAsManyAsItCanSeat() = assertEquals(emptyList<Game<*>>(), Catalog.filter { it.usualMost !in it.sizes })
 
     /** Each move made at its version and not only tried, as a rule or the shuffle may have changed since it was made. */
     @Test
@@ -285,7 +290,7 @@ class CatalogTest {
 
     private fun <S> Game<S>.offersPremoves(): Boolean {
         val random = Random(1)
-        val matches = generateSequence(Match.start(this, players.last, movesShown, seed = 1)) { it.next(random) }
+        val matches = generateSequence(Match.start(this, usualMost, movesShown, seed = 1)) { it.next(random) }
 
         // Each lists its first long before this
         return matches.take(1_000).any { match -> match.seats.any { match.snapshot(it).premoves.isNotEmpty() } }

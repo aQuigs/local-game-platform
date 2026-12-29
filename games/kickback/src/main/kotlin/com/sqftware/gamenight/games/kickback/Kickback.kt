@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.Pile
 import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.choose
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
@@ -14,6 +15,7 @@ import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -82,7 +84,7 @@ object Kickback : CardGame<KickbackState> {
     /** How many goals everyone shares where they pick two more. */
     private const val PICKING = 3
 
-    val decksOption = RuleOption.Pick("kickback.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to MOST_WITH_ONE_PACK))
+    val decksOption = decksOption("kickback.decks") { if (it == 1) MOST_WITH_ONE_PACK else it * 4 }
 
     /** How many goals everyone shares. The rest each picks for themselves. */
     val sharedOption = RuleOption.Pick("kickback.shared", "Goals", choices = listOf(PICKING, TO_FINISH), default = PICKING, words = mapOf(PICKING to "Pick two", TO_FINISH to "All shared"))
@@ -96,7 +98,8 @@ object Kickback : CardGame<KickbackState> {
     override val serializer = KickbackState.serializer()
     override val isNiche = true
     override val wire = 286
-    override val players = 2..8
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(decksOption, sharedOption, shortOption, lockOption, doubleOption, showMoves)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed

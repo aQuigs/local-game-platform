@@ -32,7 +32,6 @@ import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Surprise
-import com.sqftware.gamenight.ui.chat.ChatButton
 
 /** The [games] a host can have its table play next, or first where it [hasGame] none yet, those of one [category] at a time, or as its filter has it. Any that takes fewer than are there is played by those the host says. */
 @Composable
@@ -114,7 +113,7 @@ internal fun Vote(
     Page(
         stringResource(R.string.vote),
         onBack,
-        beside = { ChatButton() },
+        beside = { TableButtons() },
         footer = {
             Text(stringResource(R.string.vote_count, voted, place.players.size), style = MaterialTheme.typography.bodyLarge)
             footer()

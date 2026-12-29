@@ -50,6 +50,12 @@ repos:
         entry: import kotlin\.math\.(\*|a?(sin|cos|tan)h?|atan2|exp|expm1|ln|ln1p|log|log10|log2|pow|hypot|cbrt)$
         language: pygrep
         files: ^(table|games/\w+)/src/main/
+      - id: no-java
+        # It compiles for Android, and fails only later, as CI compiles it for iOS
+        name: What iPhones run too calls nothing of Java's, for which Kotlin has its own, or an expect takes an actual for each
+        entry: ^(?!\s*(//|\*|/\*)).*(\bjavax?\.\w|(?<!Clock\.)\bSystem\.\w|\bThread\b|\bMath\.\w|String\.format\(|"\.format\(|\b(sortedMapOf|sortedSetOf|toSortedMap|toSortedSet|byteInputStream)\b|\btoByteArray\(\))
+        language: pygrep
+        files: ^(table|games/\w+|platform|transport/(lan|socket))/src/main/.*\.kt$
       - id: gradle-checks
         # CI also runs the rest, which take far longer: the app's screens, and games played at random
         name: Run Gradle lint and the quick unit tests

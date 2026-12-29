@@ -193,6 +193,8 @@ private val boards = PrintedBoard.entries.associateWith { board ->
         PrintedBoard.THEATER_DARK -> R.drawable.theater_dark
         PrintedBoard.THEATER_DOOR -> R.drawable.theater_door
         PrintedBoard.PEGGAME -> R.raw.peggame
+        PrintedBoard.CHESS_FOR_THREE -> R.raw.chess_for_three
+        PrintedBoard.CHESS_FOR_FOUR -> R.raw.chess_for_four
     }
 
     file?.let { PictureSheet(it) }

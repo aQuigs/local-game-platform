@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Measure
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -131,7 +132,8 @@ object Millionaire : Stocked<MillionaireState> {
     override val overview = "Fifteen questions, from easy to a million dollars, with four answers each and three lifelines. Walk away with your money, or risk it on the next?"
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = MillionaireState.serializer()
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(timedOption)
     override val category = GameCategory.SHOWS
     override val inPlay get() = recorded

@@ -66,7 +66,6 @@ import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.Guide
 import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
-import com.sqftware.gamenight.platform.MOST_SEATED
 import com.sqftware.gamenight.platform.Pick
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.Prize
@@ -79,13 +78,16 @@ import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.seated
 import com.sqftware.gamenight.table.teamsAcross
 import com.sqftware.gamenight.takeOff
 import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.ui.SEARCH_TAG
+import com.sqftware.gamenight.ui.SEAT_MORE_TAG
 import com.sqftware.gamenight.ui.copiedText
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -109,6 +111,7 @@ class LobbyScreenTest {
     private val guide = Guide(listOf("Turn a card."), listOf(HouseRule.Switch("Jokers", on = true), HouseRule.Pick("Rounds", "All")))
 
     private val invited = mutableListOf<String?>()
+    private val seatedMore = mutableListOf<Boolean>()
     private var setup by mutableStateOf<Screen.Setup?>(Screen.Setup(War, 1, Rules.DEFAULT))
     private var showsWaysIn by mutableStateOf(true)
     private val opened = mutableListOf<Intent>()
@@ -135,6 +138,7 @@ class LobbyScreenTest {
         guide: Guide = this.guide,
         goal: Goal? = null,
         broke: List<String> = emptyList(),
+        seatsMore: Boolean = false,
         phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
     ) {
         setup = game?.let { Screen.Setup(it, players.size, Rules.DEFAULT) }
@@ -142,7 +146,7 @@ class LobbyScreenTest {
             DeviceConfigurationOverride(phone) {
                 CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
                     HostLobby(
-                        lobby(*players, guide = guide, standings = standings).copy(game = setup?.game?.name, watchers = watchers, free = ((game?.players?.last ?: MOST_SEATED) - players.size).coerceAtLeast(0), out = out, teams = game?.let { it.teams(players.size.coerceIn(it.players), Rules.DEFAULT) }, picks = picks, goal = goal, broke = broke),
+                        lobby(*players, guide = guide, standings = standings).copy(game = setup?.game?.name, watchers = watchers, free = ((game?.seated(seatsMore)?.last ?: MOST_SEATED) - players.size).coerceAtLeast(0), out = out, teams = game?.let { it.teams(players.size.coerceIn(it.players), Rules.DEFAULT) }, picks = picks, goal = goal, broke = broke),
                         setup?.game,
                         setup?.rules ?: Rules.DEFAULT,
                         WaysIn(reachable, addresses, code, invitation, onInvite = { invited += it?.text }),
@@ -154,6 +158,7 @@ class LobbyScreenTest {
                             ruled++
                             setup = setup?.copy(rules = it)
                         },
+                        onSeatMore = { seatedMore += it },
                         onChangeGame = {},
                         onVote = {},
                         onNight = {},
@@ -189,7 +194,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("In the room").assertExists()
         compose.onNodeWithText("Elsewhere").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
-        compose.onNodeWithText("War is for 2 to 8 players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithText("War is for 2 to 8* players. Friends join on their own phones.").assertExists()
         compose.onAllNodesWithText("Empty seat").assertCountEquals(1)
         compose.onNodeWithText("Not found", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
@@ -325,7 +330,7 @@ class LobbyScreenTest {
     fun aHostWithEnoughPlayersCanDealAndIsStillToldHowFriendsJoin() {
         host("Ann", "Bea")
 
-        compose.onNodeWithText("War is for 2 to 8 players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithText("War is for 2 to 8* players. Friends join on their own phones.").assertExists()
         compose.onNodeWithText("Empty seat").assertDoesNotExist()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
         compose.onNodeWithText("Deal").assertIsEnabled().performClick()
@@ -468,6 +473,33 @@ class LobbyScreenTest {
 
         compose.onNodeWithTag(playerTag(Seat(1))).assertIsOn().performClick()
         assertEquals(listOf("Bea" to Pick(sitsOut = true)), picked)
+    }
+
+    @Test
+    fun aHostHasMorePlayThanAGameIsMeantFor() {
+        val eight = Array(8) { "Player $it" }
+        host(*eight, watchers = listOf("Eve"))
+
+        compose.onNodeWithText("War is meant for up to 8 players. Allow more to seat Eve.").assertExists()
+        compose.onNodeWithText("Allow up to $MOST_SEATED players").performScrollTo().assertIsOff().performClick()
+        assertEquals(listOf(true), seatedMore)
+    }
+
+    @Test
+    fun aHostHasNoMorePlayAgain() {
+        host("Ann", "Bea", seatsMore = true)
+
+        compose.onNodeWithText("War is for 2 to $MOST_SEATED players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithTag(SEAT_MORE_TAG).performScrollTo().assertIsOn().performClick()
+        assertEquals(listOf(false), seatedMore)
+    }
+
+    @Test
+    fun aGameWhosePiecesAreForSoManyOffersNoMore() {
+        host("Ann", "Bea", game = Kings)
+
+        compose.onNodeWithText("${Kings.name} is for 2 to 4 players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithTag(SEAT_MORE_TAG).assertDoesNotExist()
     }
 
     @Test

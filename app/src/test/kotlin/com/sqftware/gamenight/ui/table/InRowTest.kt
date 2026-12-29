@@ -56,7 +56,7 @@ class InRowTest {
         val expected = mutableListOf<String>()
 
         questions.bufferedWriter().use { asking ->
-            for (game in Catalog) for (players in setOf(MANY, game.players.last).filter { it >= MANY && game.isFor(it) }) {
+            for (game in Catalog) for (players in setOf(MANY, game.usualMost, game.players.last).filter { it >= MANY && game.isFor(it) }) {
                 for (views in played(game, players)) {
                     val asked = views.mapNotNull { view ->
                         val plan = TablePlan(view, List(players) { SeatUi(Seat(it), "", toAct = false, here = it == 0) })

@@ -15,9 +15,11 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.faces
 import com.sqftware.gamenight.table.laid
 import com.sqftware.gamenight.table.listed
+import com.sqftware.gamenight.table.numeral
 
 private val Rules.areAllShared get() = this[sharedOption] == TO_FINISH
 
@@ -31,7 +33,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         shows = goals(rules.long),
     ),
     Lesson(
-        "With two or three players, everyone gets ${handOf(2)} cards. With four or more, everyone gets ${handOf(4)}${rules[decksOption].let { if (it == 1) ", from two decks" else ". ${if (it == 2) "Two" else "Three"} decks are used" }}. " +
+        "With two or three players, everyone gets ${handOf(2)} cards. With four or more, everyone gets ${handOf(4)}${rules[decksOption].let { if (it == 1) ", from more decks" else ". ${capitalized(numeral(it))} decks are used" }}. " +
             "One card is turned up to start the discards, and chance picks who goes first. " +
             (if (rules.areAllShared) "Look at your cards, then put your goals in order: " else "Look at your cards, then tap two of the four optional goals to pick them, or tap one again to put it back. Put your five goals in order: ") +
             "tap a goal, then the one to swap it with. Nobody sees your ${if (rules.areAllShared) "" else "goals or their "}order until everyone has tapped Ready. The first goal you haven't finished is your current goal.",

@@ -44,6 +44,7 @@ object Countdown : Game<Countdown.State> {
 /** As [Countdown], except that nobody waits their turn. */
 object Scramble : Game<Countdown.State> by Countdown {
     override val players = 2..8
+    override val usualMost = 8
 
     override fun choices(state: Countdown.State, seat: Seat) = Countdown.takes(state, seat)
 }

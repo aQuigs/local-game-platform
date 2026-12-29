@@ -8,8 +8,8 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.laid
 import com.sqftware.gamenight.table.later
+import com.sqftware.gamenight.table.worths
 
 internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("Take pieces out of the tray without springing the trap. A spring bar presses them all together, and taking one that is held tight can make the bar jump."),
@@ -22,7 +22,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
         "A piece you take is yours, worth points by its size. But if the bar jumps a mark of the ruler or more, you spring the trap: you lose ${rules.worth(DiscSize.LARGE)}, and the piece you took is out of play, with any that pop out.",
         title = "Points",
-        shows = worths(rules),
+        shows = worths(DiscSize.entries.map(::Disc), PieceKind.DISC, name = { "${it.size.name.lowercase()} ${it.size.dye.word} piece" }, worth = { rules.worth(it.size) }),
     ),
     Lesson(
         "With others, you may pass instead, even after finding a piece held tight, until the whole table has passed twice in a row. Then the next player has to take whatever piece they pick.",
@@ -48,12 +48,3 @@ private val sprung = Illustration(
 )
 
 private fun BoobyTrapState.tray(caption: String) = Scene(TableView(listOfNotNull(BoobyTrap.view(this, turn).pile(BoobyTrap.tray))), caption)
-
-private fun worths(rules: Rules): Illustration {
-    val worths = DiscSize.entries.associateWith { size -> rules.worth(size).let { if (it == 1) "1 point" else "$it points" } }
-
-    return Illustration(
-        worths.map { (size, worth) -> Scene(laid(listOf(Disc(size)), kind = PieceKind.DISC), worth) },
-        worths.entries.joinToString(" ") { (size, worth) -> "A ${size.name.lowercase()} ${size.dye.word} piece is worth $worth." },
-    )
-}

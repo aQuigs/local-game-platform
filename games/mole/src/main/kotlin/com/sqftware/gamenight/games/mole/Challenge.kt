@@ -11,8 +11,8 @@ import kotlinx.serialization.Serializable
 /** What a challenge can put in the pot. */
 internal const val WORTH = 20_000
 
-/** How much of that goes to the Mole for a mistake. It is less where more players make more of them, so that the Mole wins about two games in five at any size. */
-internal fun mistakeAmong(players: Int) = (9_200 - 550 * players).coerceAtMost(5_000)
+/** How much of that goes to the Mole for a mistake. It is less where more players make more of them, so that the Mole wins about two games in five at any size: from 12 on, the mistakes of all of them together come to as much. */
+internal fun mistakeAmong(players: Int) = if (players < 12) (9_200 - 550 * players).coerceAtMost(5_000) else 31_200 / players / 50 * 50
 
 /** What so many [mistakes] give it, at [each]. */
 internal fun costOf(mistakes: Int, each: Int) = (mistakes * each).coerceAtMost(WORTH)

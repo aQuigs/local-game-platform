@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.cardsPlayed
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.playedBy
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Choice
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -47,14 +49,15 @@ data class SkipBoState(
 /** Skip-Bo: build piles from 1 to 12 in the middle, and be the first to play all of a stock that shows only its top card. */
 object SkipBo : DeckGame<SkipBoState, ColorCard> {
     val stockOption = RuleOption.Pick("skipBo.stock", "Cards in each stock", choices = listOf(30, 20, 10), default = 30, most = mapOf(30 to 4))
-    val decks = RuleOption.Pick("skipBo.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 6))
+    val decks = decksOption("skipBo.decks") { it * 6 }
 
     override val name = "Skip-Bo"
     override val overview = "Everyone builds the same piles from 1 to 12. Use your hand to dig through your own stock of cards, and be first to the bottom."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = SkipBoState.serializer()
     override val wire = 73
-    override val players = 2..12
+    override val players = 2..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(stockOption, decks)
     override val inPlay get() = recorded
     override val hasHands = true

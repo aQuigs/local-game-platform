@@ -2,20 +2,20 @@ package com.sqftware.gamenight.games.mole
 
 import com.sqftware.gamenight.games.mole.TheMole.QUESTIONS
 import com.sqftware.gamenight.games.mole.TheMole.TRAITS
-import com.sqftware.gamenight.games.mole.TheMole.inWords
 import com.sqftware.gamenight.table.Illustration
 import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.dollars
+import com.sqftware.gamenight.table.numeral
 import com.sqftware.gamenight.table.part
 import com.sqftware.gamenight.table.seats
 
 internal val howToPlay = listOf(
     Lesson("One of you is the Mole, who secretly ruins the challenges. Everyone else tries to work out who that is, and to be the last one standing. Peek at your journal to see whether you're the Mole, and never show it to anyone."),
     Lesson(
-        "First, answer ${TRAITS.inWords} quick questions about yourself before the time is up. The quizzes ask what the Mole answered, so find out what everyone said. You may lie about yours out loud.",
+        "First, answer ${numeral(TRAITS)} quick questions about yourself before the time is up. The quizzes ask what the Mole answered, so find out what everyone said. You may lie about yours out loud.",
         title = "About you",
     ),
     Lesson(
@@ -24,8 +24,8 @@ internal val howToPlay = listOf(
         title = "The challenges",
     ),
     Lesson(
-        "From the second challenge on, a quiz follows: ${QUESTIONS.inWords} questions about the Mole. Answer them for whoever you think it is. Any that you don't answer in time are guessed for you. Then your thumbprints come up one by one. " +
-            "Green is safe, and red goes home. That's whoever knew the least, and if that's a tie, whoever finished later. With more than seven players, some quizzes send two home. The Mole takes the quiz too, but never goes home.",
+        "From the second challenge on, a quiz follows: ${numeral(QUESTIONS)} questions about the Mole. Answer them for whoever you think it is. Any that you don't answer in time are guessed for you. Then your thumbprints come up one by one. " +
+            "Green is safe, and red goes home. That's whoever knew the least, and if that's a tie, whoever finished later. With more than seven players, some quizzes send more than one home. The Mole takes the quiz too, but never goes home.",
         title = "The quiz",
         shows = round,
     ),

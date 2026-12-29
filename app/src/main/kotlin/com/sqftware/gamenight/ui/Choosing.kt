@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -52,10 +53,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.table.Game
 import java.text.NumberFormat
 
 private const val GRAY = 0.38f
+
+const val SEAT_MORE_TAG = "seat more"
 
 /** Something to turn on or off, read out and touched as one thing, however far apart its words and its switch are. */
 @Composable
@@ -65,6 +70,10 @@ fun SwitchRow(label: String, on: Boolean, tag: String, enabled: Boolean = true, 
         Switch(on, onCheckedChange = null, enabled = enabled)
     }
 }
+
+/** For whoever sets up [game] to have more play than it is meant for. */
+@Composable
+fun SeatMore(game: Game<*>, on: Boolean, onSwitch: (Boolean) -> Unit) = SwitchRow(stringResource(R.string.setup_seat_more, game.players.last), on, SEAT_MORE_TAG, onSwitch = onSwitch)
 
 /** Switched [on] or off by a touch anywhere on it, and read out as a switch, tagged [tag]. */
 private fun Modifier.switching(on: Boolean, tag: String, enabled: Boolean = true, onSwitch: (Boolean) -> Unit) =

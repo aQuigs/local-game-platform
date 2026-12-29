@@ -99,6 +99,9 @@ private const val CANNOT_GO = "That can't go there"
 fun tryAny(from: PileId, held: Int, to: PileId, most: Int = 1, word: String? = null, always: Boolean = false, refusal: (positions: List<Int>) -> String = { CANNOT_GO }): Try =
     Try(Move.Play(from, (0 until held).toList(), to, most, word), always) { refusal((it as Move.Play).positions) }
 
+/** How many a table seats at a game that any number may play, and before its game is picked. */
+const val MOST_SEATED = 40
+
 /** The oldest version that any device still speaks. */
 const val FIRST_WIRE = 44
 
@@ -112,6 +115,12 @@ fun Game<*>.isFor(players: Int?): Boolean = players == null || players in this.p
 /** How many may play it, each of which it [isFor]. */
 val Game<*>.sizes: List<Int> get() = players.filter(::isFor)
 
+/** How many a table seats at it: as many as may play it at all where the host [seatsMore], and else no more than it is meant for. */
+fun Game<*>.seated(seatsMore: Boolean): IntRange = if (seatsMore) players else players.first..usualMost
+
+/** Whether a host may have more play than it is meant for. */
+val Game<*>.canSeatMore: Boolean get() = usualMost < players.last
+
 /** Its house rules that make a difference with [rules], by each one's [RuleOption.onlyWith]. Only these can be changed, and the guide tells only of these. */
 fun Game<*>.offered(rules: Rules): List<RuleOption<*>> = options.filter { it.onlyWith(rules) }
 
@@ -121,7 +130,12 @@ interface Game<S> {
     /** What it was called before, if anything, which a game of it that was paused then still has it by. */
     val formerName: String? get() = null
 
+    /** How many may play it at all: up to [MOST_SEATED], unless its rules, its pieces or its board are for fewer. */
     val players: IntRange
+
+    /** The most it is meant for, as its box or the real thing has it, which a table seats unless its host has more play. */
+    val usualMost: Int get() = players.last
+
     val options: List<RuleOption<*>>
 
     /** What kind of game it is, in a sentence or two, for someone who wonders whether to play it and may know it by another name. What it is all for is [howToPlay]'s to say. */

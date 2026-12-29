@@ -4,6 +4,14 @@ import kotlinx.io.IOException
 
 private val IPV4 = Regex("""([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})""")
 
+/** Whether an IPv4 address of these [numbers] is of the kind that a router gives out at home. */
+fun isLocal(numbers: List<Int>): Boolean = when (numbers[0]) {
+    10 -> true
+    172 -> numbers[1] in 16..31
+    192 -> numbers[1] == 168
+    else -> false
+}
+
 /** An address that devices anywhere on the internet can reach. */
 class PublicAddress private constructor(val text: String) {
     companion object {
@@ -12,13 +20,7 @@ class PublicAddress private constructor(val text: String) {
             val numbers = IPV4.matchEntire(typed.trim())?.groupValues?.drop(1)?.map(String::toInt)?.takeIf { all -> all.all { it <= 255 } } ?: return null
             // What an internet provider gives homes that share one public address between them, a mobile one the second
             val shared = numbers[0] == 100 && numbers[1] in 64..127 || numbers.take(3) == listOf(192, 0, 0)
-            val private = when (numbers[0]) {
-                10, 127 -> true
-                172 -> numbers[1] in 16..31
-                192 -> numbers[1] == 168
-                169 -> numbers[1] == 254
-                else -> false
-            }
+            val private = isLocal(numbers) || numbers[0] == 127 || numbers.take(2) == listOf(169, 254)
 
             return PublicAddress(numbers.joinToString(".")).takeUnless { shared || private || numbers[0] == 0 || numbers[0] >= 224 }
         }

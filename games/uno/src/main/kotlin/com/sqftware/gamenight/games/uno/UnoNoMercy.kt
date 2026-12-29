@@ -1,11 +1,13 @@
 package com.sqftware.gamenight.games.uno
 
+import com.sqftware.gamenight.cards.decksFor
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Traits
@@ -23,7 +25,8 @@ object UnoNoMercy : UnoGame() {
     override val name = "Uno No Mercy"
     override val overview = "Uno with the gloves off. Draw cards go up to ten and stack up, and if you ever hold 25 cards, you're out."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
-    override val players = 2..6
+    override val players = 2..MOST_SEATED
+    override val usualMost = 6
     override val playedWith = Deck.MERCILESS
     override val options = listOf(mercy, target)
     override val inPlay get() = recordedUnoNoMercy
@@ -35,6 +38,8 @@ object UnoNoMercy : UnoGame() {
             some(3, CardSign.SKIP) + some(2, CardSign.SKIP_ALL) + some(3, CardSign.REVERSE) + some(3, CardSign.DISCARD_ALL)
     } + List(8) { listOf(ColorCard(CardSign.WILD_REVERSE_DRAW, 4), ColorCard(CardSign.WILD_ROULETTE)) }.flatten() +
         List(4) { listOf(ColorCard(CardSign.WILD_DRAW, 6), ColorCard(CardSign.WILD_DRAW, 10)) }.flatten()
+
+    override fun decks(players: Int, rules: Rules) = decksFor(players, usualMost)
 
     override fun house(rules: Rules) = House(Stacking.AS_MUCH, drawsUntil = true, sevenZero = true, limit = if (rules[mercy]) LIMIT else Int.MAX_VALUE)
 

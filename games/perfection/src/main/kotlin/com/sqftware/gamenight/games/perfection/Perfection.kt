@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.MidGame
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -69,7 +70,8 @@ object Perfection : Game<PerfectionState> {
     override val overview = "Fit the shapes into the tray against a ticking clock. Too slow, and it pops and throws them all back out."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = PerfectionState.serializer()
-    override val players = 1..12
+    override val players = 1..MOST_SEATED
+    override val usualMost = 6
     override val options = listOf(showMoves)
     override val category = GameCategory.COORDINATION
     override val inPlay get() = recorded

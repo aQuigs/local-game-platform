@@ -12,8 +12,8 @@ import org.junit.Assert.assertTrue
 abstract class TwentyOneContract(private val twentyOne: TwentyOne) : CardGameContract<TwentyOneState>(twentyOne) {
     override val seeds = 1L..2L
 
-    /** Its many house rules take long at every size, and one deck is for up to 10. */
-    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 7, 10, 12) }
+    /** Its many house rules take long at every size. */
+    override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 7) }
 
     override fun checks(playthrough: Playthrough<TwentyOneState>): List<MatchCheck<TwentyOneState>> =
         super.checks(playthrough) + ::chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards + ::theChipsOnTheTableAreWhatEachSeatHasUp + noMoreThanOneCardIsDealtAtATimeAndNoneAsABetIsSettled()

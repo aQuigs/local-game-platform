@@ -28,7 +28,7 @@ class SpoonsContractTest : CardGameContract<SpoonsState>(Spoons) {
     /** Passing cards at random all but never makes four of a kind. */
     override fun choose(snapshot: Snapshot, random: Random) = checkNotNull(snapshot.sensibleMove(random))
 
-    override fun pack(players: Int, rules: Rules) = pack(jokers = rules[Spoons.jokers])
+    override fun pack(players: Int, rules: Rules) = Spoons.packFor(players, rules)
 
     override val seeds = 1L..2L
 

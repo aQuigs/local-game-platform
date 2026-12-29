@@ -2,10 +2,12 @@ package com.sqftware.gamenight.games.slapjack
 
 import com.sqftware.gamenight.cards.SlapGame
 import com.sqftware.gamenight.cards.SlapTable
+import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.pack
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Length
+import com.sqftware.gamenight.table.MOST_SEATED
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
@@ -20,7 +22,7 @@ import kotlin.random.Random
  * back in, until another slaps the next jack. The last seat in has every card.
  */
 object Slapjack : SlapGame<SlapTable>() {
-    val decks = RuleOption.Pick("slapjack.decks", "Decks", choices = listOf(1, 2, 3), default = 1, most = mapOf(1 to 5, 2 to 10))
+    val decks = decksOption("slapjack.decks")
     val jokers = RuleOption.Switch("slapjack.jokers", "Slap jokers too", default = false)
     val penalty = penaltyOption("slapjack")
 
@@ -28,7 +30,8 @@ object Slapjack : SlapGame<SlapTable>() {
     override val overview = "Take turns flipping cards onto a pile. When a jack comes up, slap it before anyone else does, and it's all yours."
     override val traits = Traits(Length.SHORT, Difficulty.EASY)
     override val serializer = SlapTable.serializer()
-    override val players = 2..16
+    override val players = 2..MOST_SEATED
+    override val usualMost = 8
     override val options = listOf(decks, jokers, penalty)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed

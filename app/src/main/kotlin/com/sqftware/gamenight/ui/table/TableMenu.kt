@@ -11,16 +11,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.ui.Mark
 
 class MenuItem(@get:StringRes val title: Int, val onPick: () -> Unit)
-
-/** The settings that can be changed from the table on screen. */
-val LocalSettings = staticCompositionLocalOf { emptyList<MenuItem>() }
 
 /** The way to each of [items] from a table, which has no room for a mark of its own for each, under any [heading]. */
 @Composable
