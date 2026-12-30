@@ -241,6 +241,9 @@ internal fun Suit.shape(side: Float): Path = Path().apply {
 private fun BackPattern(back: CardBack, width: Dp) {
     // In proportion to the card, since a crowded table in a small window draws one narrower than any fixed margin
     Canvas(Modifier.fillMaxSize().padding(width * 0.06f)) {
+        // Squeezed to nothing, its lines would be no way apart and never reach its edge
+        if (size.isEmpty()) return@Canvas
+
         when (back) {
             CardBack.LATTICE -> {
                 diagonals(back.ink)

@@ -229,6 +229,8 @@ private fun Sheet(pile: PileView, page: Page, touch: Touch?, modifier: Modifier)
             .shadow(4.dp)
             .background(WritingPaper, RoundedCornerShape(3.dp))
             .drawBehind {
+                if (size.isEmpty()) return@drawBehind
+
                 val high = WIDE * size.height / size.width
 
                 scale(size.width / WIDE, Offset.Zero) {

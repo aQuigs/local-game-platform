@@ -5,9 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,12 +71,12 @@ fun Cloth(content: @Composable () -> Unit) {
     }
 }
 
-/** Keeps what is on a [Cloth] clear of its rail, and of what the system draws over it. */
+/** Keeps what is on a [Cloth] clear of its rail, and of what the system draws over it but a keyboard: one up for the chat would leave some games too little room to be drawn. */
 @Composable
 fun Modifier.insideRail(): Modifier = windowInsetsPadding(inside())
 
 @Composable
-private fun inside(): WindowInsets = (Rail + InlayWidth).let { rail -> WindowInsets.safeDrawing.union(WindowInsets(rail, rail, rail, rail)) }
+private fun inside(): WindowInsets = (Rail + InlayWidth).let { rail -> WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets(rail, rail, rail, rail)) }
 
 /** How far it is out to the rail from what is [insideRail], on each side. */
 class ToRail(val left: Dp, val top: Dp, val right: Dp, val bottom: Dp)

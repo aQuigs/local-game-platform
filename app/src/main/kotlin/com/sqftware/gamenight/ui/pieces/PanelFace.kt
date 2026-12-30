@@ -292,7 +292,7 @@ internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
     val read = running?.takeIf { panel.make == PanelMake.CLOCK }?.seconds(left)?.toString() ?: panel.words
     val (lead, words) = listOf(panel.lead, read).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
 
-    val drawn = look.sheet?.let { modifier.pictured(it, look.picture, look.dye) } ?: modifier.drawBehind { look.draw(this, left) }
+    val drawn = look.sheet?.let { modifier.pictured(it, look.picture, look.dye) } ?: modifier.drawBehind { if (!size.isEmpty()) look.draw(this, left) }
 
     BoxWithConstraints(drawn, Alignment.TopCenter) {
         val (width, height) = maxWidth * look.across to maxHeight * look.high
