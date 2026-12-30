@@ -35,7 +35,7 @@ private fun TableView.sharesBoardWith(other: TableView): Boolean {
 internal val TableView.withoutFacts: TableView get() = copy(facts = emptyList())
 
 /** Without what is only marked on it, which may change while something is on its way, as when the host answers a move made here, or the way a piece glides there, which it may still be on when that is dropped. */
-internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tags = emptyMap(), tally = "", faded = emptySet(), paid = 0, via = emptyList())
+internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tags = emptyMap(), tally = "", faded = emptySet(), paid = 0, via = emptyList(), heading = "")
 
 private fun TableView.offBoard(other: TableView) = copy(piles = piles.filter { pile -> pile.place !is PilePlace.Cell || other.piles.any { it.id == pile.id } })
 
@@ -123,9 +123,11 @@ fun travels(before: TableView, now: TableView, played: Set<PiecePlace> = emptySe
     // A face seen for the first time can only have come from where none was seen
     val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.sortOf(it) }.flatMap { (sort, places) -> places.zip(gone.filter { before.sortOf(it) == sort }.sortedBy { before[it] != null }) }
 
-    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another
-    val chains = now.piles.filter { it.isChained }.map { it.id }
-    val moved = (known + unknown).filter { (to, from) -> to.pile != from.pile || to != from && to.pile in chains }.toMap()
+    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another, and in a row whose places are numbered, at another of
+    // them. Once they are, or no longer are, all of them do
+    val placed = now.piles.filter { it.isChained || it.isNumbered }.map { it.id }
+    val renumbered = now.piles.filter { it.isNumbered != (before.pile(it.id) ?: it).isNumbered }.map { it.id }
+    val moved = (known + unknown).filter { (to, from) -> to.pile != from.pile || to != from && to.pile in placed || to.pile in renumbered }.toMap()
     return moved + copied(before, now).filterKeys { it !in moved }
 }
 
@@ -136,18 +138,6 @@ fun relaid(before: TableView, now: TableView): Set<PiecePlace> {
 
     return now.lying().filter { (place, laid) -> before[place] == now[place] && lay[place] != laid }.keys
 }
-
-/** Where the pieces lay [before] that stay in their pile but go to another place there, where places are numbered. Once they are, or no longer are, all of them do. */
-fun reordered(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> = now.piles.flatMap { pile ->
-    val was = before.pile(pile.id) ?: return@flatMap emptyList()
-    if (!pile.isNumbered && !was.isNumbered) return@flatMap emptyList()
-
-    pile.pieces.mapIndexedNotNull { at, piece ->
-        val from = if (piece == null) -1 else was.pieces.indexOf(piece)
-
-        if (from < 0 || from == at && pile.isNumbered == was.isNumbered) null else PiecePlace(pile.id, at) to PiecePlace(pile.id, from)
-    }
-}.toMap()
 
 /** Where each card of a hand that has just come whole from another seat lay there. */
 private fun handedOn(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> = now.piles

@@ -169,29 +169,26 @@ fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
 
 /** What is written over a pile of cards so wide, which may be wider than they are. */
 @Composable
-fun Heading(words: String, card: Dp, modifier: Modifier) = Text(
-    LocalWording.current.of(words.shown(LONGEST_HEADING)),
+fun PileHeading(words: String, card: Dp, modifier: Modifier) = OverCards(LocalWording.current.of(words.shown(LONGEST_HEADING)), lettering(card, HEADING, SmallestHeading, SMALL_HEADING), modifier)
+
+@Composable
+private fun OverCards(words: String, size: Dp, modifier: Modifier) = Text(
+    words,
     modifier.wrapContentSize(Alignment.TopCenter, unbounded = true),
     color = MaterialTheme.colorScheme.onBackground,
-    fontSize = with(LocalDensity.current) { lettering(card, HEADING, SmallestHeading, SMALL_HEADING).toSp() },
+    fontSize = with(LocalDensity.current) { size.toSp() },
     lineHeight = LINE.em,
     fontWeight = FontWeight.Bold,
     softWrap = false,
 )
 
-/** Which place along the row of [pile] each is, from the [top] down to the [foot] over cards so wide that lie a [step] apart, with an outline where one is empty. */
+/** Which place along the row of [pile] each is, from the [top] on over cards so wide that lie a [step] apart, with an outline where one is empty. */
 @Composable
-fun NumberedPlaces(pile: PileView, card: Dp, step: Dp, top: Dp, foot: Dp) {
+fun NumberedPlaces(pile: PileView, card: Dp, step: Dp, top: Dp) {
+    val high = card * PLACE_ROOM
+
     for (place in 0 until pile.breadth) {
-        Text(
-            nth(place),
-            Modifier.offset(step * place, top).size(card, foot - top).wrapContentSize(Alignment.TopCenter, unbounded = true),
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = with(LocalDensity.current) { lettering(card, PLACE, SmallestPlace, SMALL_PLACE).toSp() },
-            lineHeight = LINE.em,
-            fontWeight = FontWeight.Bold,
-            softWrap = false,
-        )
-        if (place in pile.gaps) Box(Modifier.offset(step * place, foot).size(card, card * pile.kind.look.aspect).emptyPlace(pile, card, wide = Ring))
+        OverCards(nth(place), lettering(card, PLACE, SmallestPlace, SMALL_PLACE), Modifier.offset(step * place, top).size(card, high))
+        if (place in pile.gaps) Box(Modifier.offset(step * place, top + high).size(card, card * pile.kind.look.aspect).emptyPlace(pile, card, wide = Ring))
     }
 }

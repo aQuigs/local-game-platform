@@ -236,7 +236,7 @@ class KickbackTest {
     private fun KickbackState.isPicked(seat: Seat, move: Move.PointAt) = move.position in Kickback.view(this, seat).piles.single { it.id == move.pile }.tags
 
     /** What [seat] is told, and whether it can say that it is ready. */
-    private fun KickbackState.toldToOrder(seat: Seat) = Kickback.view(this, seat).run { ask.ifEmpty { pile(goals(seat))?.heading } } to (Kickback.ready in moves(seat))
+    private fun KickbackState.toldToOrder(seat: Seat) = Kickback.view(this, seat).ask to (Kickback.ready in moves(seat))
 
     @Test
     fun sevenOfTheTwelveGoalsAreDealtAlikeForEveryoneOfWhichThreeAreShared() {
@@ -269,7 +269,7 @@ class KickbackTest {
             if (picks > 0) assertEquals(said, "Pick $picks more ${if (picks == 1) "goal" else "goals"}" to false, start.toldToOrder(a))
             val picked = (0 until picks).fold(start) { state, _ -> state.making(a, state.moves(a).filterIsInstance<Move.PointAt>().last { !state.isPicked(a, it) }) }
             assertEquals(said, finish, picked.goalsSeen(a, by = a).pieces.size)
-            if (picks > 0) assertTrue("$said: they start out in an order that is allowed", Kickback.ready in picked.moves(a))
+            assertTrue("$said: they start out in an order that is allowed", Kickback.ready in picked.moves(a))
         }
     }
 
@@ -291,7 +291,6 @@ class KickbackTest {
         fun allowed(finish: Int) = (0 until finish).filter { at -> Progress(goals.take(at) + JUMP_AHEAD + goals.drop(at).take(finish - 1 - at)).whyNotReady(finish) == null }
 
         assertEquals(listOf(listOf(0), listOf(0, 1), listOf(0, 1, 2, 3, 4)), listOf(3, 4, 7).map(::allowed))
-        assertEquals(listOf("your first goal", "one of your first two goals", "one of your first five goals"), listOf(3, 4, 7).map(::earlyOf))
     }
 
     @Test

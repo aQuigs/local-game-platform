@@ -68,7 +68,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         shows = kicker(rules),
     ),
     Lesson(
-        "To finish Jump Ahead, play the set for your final goal. You still have to do that goal again when you get to it. Jump Ahead has to be ${earlyOf(rules.toFinish)}. " +
+        "To finish Jump Ahead, play the set for your final goal. You still have to do that goal again when you get to it. It can't be one of your last two goals. " +
             "If your final goal is Kicker, play a set that would finish Kicker. For another player's Kicker, your final goal counts as your current goal while you're on Jump Ahead, unless it's Kicker.",
         title = "Jump Ahead",
         shows = jumpAhead(rules),

@@ -303,6 +303,14 @@ class PeekTest {
     }
 
     @Test
+    fun aPileKeepsOnlyAHeadingThatEveryoneIsShown() {
+        fun view(heading: String) = TableView(listOf(PileView(table.hand(), "", PileLayout.ROW, listOf(null), heading = heading)))
+
+        assertEquals(view("Goals"), view("Goals").seenAlsoBy(listOf(view("Goals"))))
+        assertEquals(view(""), view("The king can't be first").seenAlsoBy(listOf(view(""), view("The king can't be first"))))
+    }
+
+    @Test
     fun aCardThatIsHiddenKeepsOnlyWhatEveryoneHasBeenToldOfIt() {
         fun view(vararg hand: Card?, told: Map<Int, Tag>) = TableView(listOf(PileView(table.hand(), "", PileLayout.SPREAD, hand.toList(), tags = told)))
         val everyone = mapOf(0 to Tag("5"))

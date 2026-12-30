@@ -718,9 +718,8 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         if (offer.turn || offer.tried) return 'Click it again to turn it';
         // Which brings back what else there is to do, as what it asks for says
         if (offer.withheld.length) return 'Click its place to put it back';
-        if (near.toAct && view.ask) return named(view.ask);
-        // Which says it where that is done
-        if (near.toAct && view.piles.some(({ heading }) => heading)) return '';
+        // Unless a heading already says it, where that is done
+        if (near.toAct && view.ask) return view.piles.some(({ heading }) => heading === view.ask) ? '' : named(view.ask);
         if (offer.tilt) return 'Press and hold to tilt the board';
         if (offer.ready.size > 1 || [...offer.ready].some(([key, { word }]) => isCell(key) && !word)) return 'Click where it goes';
         if (offer.score) return '';

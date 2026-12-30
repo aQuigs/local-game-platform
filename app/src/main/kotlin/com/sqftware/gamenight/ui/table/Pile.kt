@@ -177,9 +177,9 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
                 TokenFace(it, Modifier.size(size).then(turned).clip(RoundedCornerShape(card * CARD_CORNER)), speaks = false)
             }
-            if (spot.head > 0 && pile == spot.pile) {
-                if (spot.headingRoom > 0) Heading(pile.heading, card, Modifier.size(width, card * spot.headingRoom))
-                if (spot.head > spot.headingRoom) NumberedPlaces(pile, card, step, card * spot.headingRoom, card * spot.head)
+            if (pile == spot.pile) {
+                if (spot.headingRoom > 0) PileHeading(pile.heading, card, Modifier.size(width, card * spot.headingRoom))
+                if (spot.head > spot.headingRoom) NumberedPlaces(pile, card, step, top = card * spot.headingRoom)
             }
         }
     }

@@ -149,7 +149,7 @@ object Kickback : CardGame<KickbackState> {
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
-    override fun notes(rules: Rules) = Goal.entries.associate { it.card(rules.long) to it.notes(rules.long, rules.toFinish) }
+    override fun notes(rules: Rules) = Goal.entries.associate { it.card(rules.long) to it.notes(rules.long) }
 
     val deck = PileId("deck")
     val discard = PileId("discard")
@@ -192,7 +192,7 @@ object Kickback : CardGame<KickbackState> {
 
         return bare.copy(
             table = everyone.fold(dealt) { table, seat -> table.inOrder(seat) },
-            progress = everyone.map { Progress(shared, left = offered) },
+            progress = everyone.map { Progress(shared, left = offered).allowed(rules.toFinish) },
             shared = shared,
             ready = emptySet(),
             turn = first,
@@ -257,7 +257,7 @@ object Kickback : CardGame<KickbackState> {
         if (!isOrdering) return goals
         if (!isOwn) return goals.copy(pieces = List(rules.toFinish) { null }, faded = emptySet())
 
-        return goals.copy(faded = emptySet(), isNumbered = true, heading = if (seat in ready) "" else progress[seat.index].whyNotReady(rules.toFinish) ?: "Drag them into your order")
+        return goals.copy(faded = emptySet(), isNumbered = true, heading = ask(seat))
     }
 
     /** What [seat] picks from, under what it has to do anyway. All of it stays where it is, for the seat to see what it has picked, and to put that back. */
@@ -276,11 +276,10 @@ object Kickback : CardGame<KickbackState> {
         }
     }
 
-    private fun KickbackState.isPicking(seat: Seat) = isOrdering && progress[seat.index].isPicking(rules.toFinish)
+    private fun KickbackState.isPicking(seat: Seat) = isOrdering && progress[seat.index].run { isRepicking || order.size < rules.toFinish }
 
     private fun KickbackState.ask(seat: Seat): String = when {
-        isPicking(seat) -> if (progress[seat.index].isRepicking) "Put one back to pick another" else progress[seat.index].whyNotReady(rules.toFinish).orEmpty()
-        isOrdering -> ""
+        isOrdering -> if (seat in ready) "" else progress[seat.index].whyNotReady(rules.toFinish) ?: "Drag them into your order"
         seat != turn || effects?.next != null -> ""
         draws > 0 -> if (spare > 0) "Draw $draws more" else "Draw $draws cards"
         // Short, as a card that is lifted lies over a second line
@@ -304,9 +303,8 @@ object Kickback : CardGame<KickbackState> {
 
     override fun choices(state: KickbackState, seat: Seat): List<Choice<KickbackState>> = with(state) {
         when {
-            seat in ready && isOrdering -> emptyList()
             isPicking(seat) -> picks(seat)
-            isOrdering -> ordering(seat)
+            isOrdering -> if (seat in ready) emptyList() else ordering(seat)
             seat != turn -> emptyList()
             // What a player mostly does lies last
             draws > 0 -> listOf(discard, deck).filter { table[it].isNotEmpty() }.map { from -> Move.Say(if (from == deck) "Draw" else "Take ${table[from].last()}", at = listOf(from)).then { drawing(from) } }
@@ -421,7 +419,7 @@ object Kickback : CardGame<KickbackState> {
         val swaps = order.indices.toList().choose(2).map { (one, other) -> Move.Swap(goals(seat), one, goals(seat), other).then { going(seat, swapped(one, other)) } }
         val again = changePicks.then { going(seat, copy(isRepicking = true)) }
 
-        listOf(again).filter { rules.picks > 0 } + swaps + listOf(Kickback.ready.then { readied(seat) }).filter { whyNotReady(rules.toFinish) == null }
+        listOf(again).filter { offered(seat).isNotEmpty() } + swaps + listOf(Kickback.ready.then { readied(seat) }).filter { whyNotReady(rules.toFinish) == null }
     }
 
     private fun KickbackState.going(seat: Seat, theirs: Progress) = copy(progress = progress.with(seat, theirs))

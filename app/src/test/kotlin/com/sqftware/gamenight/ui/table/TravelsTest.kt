@@ -151,12 +151,12 @@ class TravelsTest {
         fun row(vararg prints: Print?, isNumbered: Boolean = true) =
             TableView(listOf(PileView(PileId("row"), "", PileLayout.ROW, prints.map { print -> print?.let(::PrintedCard) }, isNumbered = isNumbered)))
         val (flush, straight, kicker) = listOf(Print.FLUSH, Print.STRAIGHT, Print.KICKER)
-        val swapped = mapOf(("row" at 0) to ("row" at 2), ("row" at 2) to ("row" at 0))
 
-        assertEquals(swapped, reordered(row(flush, straight, kicker), row(kicker, straight, flush)))
-        assertEquals("nor does one hidden", emptyMap<PiecePlace, PiecePlace>(), reordered(row(null, straight), row(null, straight)))
-        assertEquals("no place there means anything", emptyMap<PiecePlace, PiecePlace>(), reordered(row(flush, kicker, isNumbered = false), row(kicker, flush, isNumbered = false)))
-        assertEquals("all are put in order", mapOf(("row" at 0) to ("row" at 0), ("row" at 2) to ("row" at 1)), reordered(row(flush, straight, isNumbered = false), row(flush, kicker, straight)))
+        assertTravels(row(flush, straight, kicker), row(kicker, straight, flush), ("row" at 0) to ("row" at 2), ("row" at 2) to ("row" at 0))
+        assertTravels(row(flush, flush, kicker), row(kicker, flush, flush), ("row" at 0) to ("row" at 2), ("row" at 1) to ("row" at 0), ("row" at 2) to ("row" at 1))
+        assertTravels(row(null, straight), row(null, straight))
+        assertTravels(row(flush, kicker, isNumbered = false), row(kicker, flush, isNumbered = false))
+        assertTravels(row(flush, straight, isNumbered = false), row(flush, straight), ("row" at 0) to ("row" at 0), ("row" at 1) to ("row" at 1))
     }
 
     @Test
