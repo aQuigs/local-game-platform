@@ -313,10 +313,11 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                             val aside = ui.premoves.queued
 
                             val asked = hint(seat, ui, offer)
+                            val waitedOn = ui.seats.filter { it.toAct }
 
                             // Over the hint, whose lines hold everything where it is
                             Box {
-                                Hint(asked ?: ui.waitingWords(), isSecret = ui.view.secretFacts.isNotEmpty(), ui.onNudge.takeIf { asked == null && aside == null }, Modifier.alpha(if (aside == null) 1f else 0f))
+                                Hint(asked ?: waitingWords(waitedOn, areNudged = waitedOn.all { it.isNudged || it.away }), isSecret = ui.view.secretFacts.isNotEmpty(), ui.onNudge.takeIf { asked == null && aside == null }, Modifier.alpha(if (aside == null) 1f else 0f))
                                 // By its last move, which is what it comes to
                                 if (aside != null) PremoveChip(ui.naming(aside.moves.last(), seat.seat), ui.premoves.onTakeBack, Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true).wrapContentWidth(Alignment.Start))
                             }

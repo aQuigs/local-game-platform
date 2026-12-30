@@ -18,14 +18,16 @@ class NudgingTest {
     private val bea = Seat(1)
     private val cy = Seat(2)
 
-    /** Where Ann is first to take her turn. */
-    private fun TestScope.room() = Room(Countdown, host = "Ann", seeds = { 0 }, pace = paced)
+    /** Whose host is Ann, and where the seat numbered [first] is to act first. */
+    private fun TestScope.room(first: Seat = ann) = Room(Countdown, host = "Ann", seeds = { first.index.toLong() }, pace = paced)
 
-    private suspend fun TestScope.seated(room: Room, name: String) = backgroundScope.join(room, name).also { it.place() }
+    private suspend fun TestScope.seated(room: Room, name: String, key: String? = null) = backgroundScope.join(room, name, key).also { it.place() }
 
     private fun TestScope.settle() = advanceTimeBy(1_000)
 
     private suspend fun SeatLink.nudged() = nudges.first().filterValues { it != null }
+
+    private suspend fun SeatLink.take() = take(1, seen = snapshots.first().version)
 
     /** Who nudges this seat from now on. */
     private fun TestScope.heardBy(link: SeatLink) = mutableListOf<Seat>().also { heard -> backgroundScope.launch { link.nudgedBy.collect { heard += it } } }
@@ -46,7 +48,7 @@ class NudgingTest {
         assertEquals(listOf(listOf(bea), emptyList(), emptyList()), heard)
         assertEquals(List(3) { mapOf(ann to bea) }, links.map { it.nudged() })
 
-        links[0].take(1, seen = links[0].snapshots.first().version)
+        links[0].take()
         settle()
         links[0].nudge()
         settle()
@@ -73,6 +75,56 @@ class NudgingTest {
         cy.link().nudge()
         settle()
         assertEquals(listOf(this@NudgingTest.bea, this@NudgingTest.cy), heard)
+    }
+
+    @Test
+    fun oneWhoHasActedSinceIsNoLongerSaidToBeNudgedNorNudgedAgainUntilTheWhileIsUp() = runTest {
+        val room = room()
+        val guest = seated(room, "Bea")
+        room.deal()
+        val (host, bea) = room.hostLink() to guest.link()
+        val heard = heardBy(host)
+        settle()
+
+        bea.nudge()
+        settle()
+        for (link in listOf(host, bea)) {
+            link.take()
+            settle()
+        }
+        bea.nudge()
+        settle()
+        assertEquals("with the game waiting on them again", setOf(this@NudgingTest.bea), bea.nudges.first().keys)
+        assertEquals(listOf(this@NudgingTest.bea), heard)
+
+        advanceTimeBy(BETWEEN_NUDGES)
+        assertEquals(mapOf(ann to null, this@NudgingTest.bea to null), bea.nudges.first())
+    }
+
+    @Test
+    fun oneWhoDropsAndComesBackIsNotNudgedAgainAnySooner() = runTest {
+        val room = room(first = bea)
+        val guest = seated(room, "Bea")
+        room.deal()
+        val host = room.hostLink()
+        settle()
+        host.nudge()
+        settle()
+
+        guest.guestEnd.close()
+        settle()
+        val again = seated(room, "Bea", guest.guest.visit.value.key).link()
+        val heard = heardBy(again)
+        settle()
+        host.nudge()
+        settle()
+        assertEquals("nor hears it anew", emptyList<Seat>(), heard)
+        assertEquals(mapOf(bea to ann), host.nudged())
+
+        advanceTimeBy(BETWEEN_NUDGES)
+        host.nudge()
+        settle()
+        assertEquals(listOf(ann), heard)
     }
 
     @Test

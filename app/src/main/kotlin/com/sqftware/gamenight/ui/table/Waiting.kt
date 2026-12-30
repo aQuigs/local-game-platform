@@ -32,24 +32,19 @@ internal fun nth(place: Int): String {
 @Composable
 internal fun TableUi.holdupWords(): String = holdup?.words ?: waitingWords(seats.filter { it.toAct && it.away })
 
-/** Who the table waits on, and that they have just been nudged, if all of them have. */
+/** That the table waits on [seats], or that they [areNudged]. */
 @Composable
-internal fun TableUi.waitingWords(): String {
-    val waitedOn = seats.filter { it.toAct }
-
-    return if (waitedOn.isNotEmpty() && waitedOn.all { it.seat in nudged }) stringResource(R.string.table_nudged, named(waitedOn)) else waitingWords(waitedOn)
-}
-
-@Composable
-private fun named(seats: List<SeatUi>): String = if (seats.size > MOST_NAMED) pluralStringResource(R.plurals.home_players_just, seats.size, seats.size) else seats.joinToString { it.name }
-
-@Composable
-fun waitingWords(seats: List<SeatUi>): String {
+fun waitingWords(seats: List<SeatUi>, areNudged: Boolean = false): String {
     val (away, slow) = seats.partition { it.away }
     val names = allOf(away.map { it.name })
+    val waiting = if (areNudged) R.string.table_nudged else R.string.table_waiting_on
 
     return listOfNotNull(
         if (away.isEmpty()) null else pluralStringResource(R.plurals.table_offline, away.size, names),
-        if (slow.isEmpty()) null else stringResource(R.string.table_waiting_on, named(slow)),
+        when {
+            slow.isEmpty() -> null
+            slow.size > MOST_NAMED -> stringResource(waiting, pluralStringResource(R.plurals.home_players_just, slow.size, slow.size))
+            else -> stringResource(waiting, slow.joinToString { it.name })
+        },
     ).joinToString(". ")
 }

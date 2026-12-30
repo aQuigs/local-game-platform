@@ -250,7 +250,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
 
     Confiding(chat, links.first(), players, shown?.view?.confides.orEmpty())
-    if (mine != null) Nudged(links.first(), players)
+    Nudged(links.first(), players)
     val nudges by links.first().nudges.collectAsState(emptyMap())
 
     // While it holds, or once it is over, no game offers anything
@@ -293,7 +293,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 GameTable(
                     TableUi(
                         view = (if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.mapNotNull { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct })).marking(newlyCome, own),
-                        seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away) },
+                        seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away, isNudged = nudges[it.seat] != null) },
                         moves = settled.mapValues { openly(it.value.moves) + first },
                         holdup = when {
                             // The card over the table says what holds it, and how to go on
@@ -322,8 +322,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         onHandle = { seat, change -> links.first { it.seat == seat }.handle(change) },
                         chosen = chosen.takeUnless { isReplay },
                         notes = guide.notes,
-                        nudged = nudges.filterValues { it != null }.keys,
-                        onNudge = links.first()::nudge.takeIf { mine != null && mine !in shown.toAct && !over && !isReplay && !returning && hold == null && shown.toAct.any { it in nudges && nudges[it] == null } },
+                        onNudge = links.first()::nudge.takeIf { !isReplay && hold == null && shown.toAct.any { it in nudges && nudges[it] == null } },
                     ),
                     onMove = { seat, move ->
                         val link = links.first { it.seat == seat }

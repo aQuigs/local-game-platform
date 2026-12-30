@@ -211,6 +211,8 @@ let popping = null;
 // The match that what was first shown of it in play has said whether to pop up the goal of, and that pop-up while it waits for the chat to close
 let goalMatch = null;
 let goalDue = null;
+// Who has nudged this seat, to pop up once nothing is in its way
+let nudgeDue = null;
 // Whether that match is the first of its game that this browser plays
 let isFirstGame = false;
 // Whether this seat looks at what it keeps from whoever else may see the screen
@@ -226,8 +228,6 @@ let played = [];
 let live = new Map();
 // What the host showed last
 let last = null;
-// Who nudged this seat of late, if anyone
-let nudger;
 // Since when what is shown has been ahead of the host
 let aheadSince;
 // What the game has said, the last of it first, and what it said last
@@ -585,11 +585,8 @@ function changed() {
     }
     callTo(line.state.place?.seat, now, returning);
     const by = line.nudges?.[line.state.place?.seat];
-    if (by != null && by !== nudger) {
-        nudged();
-        popUp({ text: `${line.state.place.players[by]} nudged you` });
-    }
-    nudger = by;
+    if (nudged(by)) nudgeDue = { text: `${line.state.place.players[by]} nudged you`, open: act.putAway };
+    if (by == null) nudgeDue = null;
     if (now) {
         told = hearing(told, said, now.view);
         said = now.view.notice;
@@ -740,6 +737,10 @@ function chat() {
         localStorage.setItem(goalDue.key, 'shown');
         popUp(goalDue);
         goalDue = null;
+    }
+    if (nudgeDue && !chatting && !popped?.stays) {
+        popUp(nudgeDue);
+        nudgeDue = null;
     }
     watched = place && [...new Set([...watched ?? [], ...place.watchers ?? []])];
 

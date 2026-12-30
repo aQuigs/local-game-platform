@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.Snapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -54,12 +55,12 @@ interface SeatLink {
     /** Says [text] [to] those this seat confides in, as its player saw who they are, and to nobody at all once those are no longer the ones. */
     fun confide(text: String, to: Set<Seat>) = Unit
 
-    /** Each seat whose device hears a nudge, with who nudged it of late, which keeps everyone from nudging it again for a while, or null. None where the host knows of no nudges. */
+    /** Each seat whose device hears a nudge, with who nudged it since the game waits on it, or null where anyone may. One nudged before that is left out for a while. None where the host knows of no nudges. */
     val nudges: Flow<Map<Seat, Seat?>> get() = flowOf(emptyMap())
 
     /** Nudges every seat that the game waits on and [nudges] leaves free, unless it waits on this one too. */
     fun nudge() = Unit
 }
 
-/** Who nudges this seat, each time someone does from now on. */
-val SeatLink.nudgedBy: Flow<Seat> get() = nudges.map { it[seat] }.distinctUntilChanged().drop(1).filterNotNull()
+/** Who nudges this seat, each time someone does from now on, which is not whoever had when its device is first told. */
+val SeatLink.nudgedBy: Flow<Seat> get() = nudges.filter { seat in it }.map { it[seat] }.distinctUntilChanged().drop(1).filterNotNull()

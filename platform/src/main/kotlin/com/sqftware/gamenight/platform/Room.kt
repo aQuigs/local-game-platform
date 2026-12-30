@@ -292,10 +292,12 @@ class Room(
         val tonight get() = night.among((members + inLine).filterNot { it.isHost }.map { it.name })
 
         /** Never a seat played on the host, which no line holds up. */
-        val away get() = if (isPlayedOnTheHost) emptySet() else members.indices.filterNot { members[it].here }.map(::Seat).toSet()
+        val away get() = seatsWhere { !it.here }
 
         /** Those with a device of their own that hears a nudge. */
-        val nudgeable get() = if (isPlayedOnTheHost) emptySet() else members.indices.filter { members[it].isNudgeable }.map(::Seat).toSet()
+        val nudgeable get() = seatsWhere { it.isNudgeable }
+
+        private fun seatsWhere(isSo: (Member) -> Boolean): Set<Seat> = if (isPlayedOnTheHost) emptySet() else members.indices.filter { isSo(members[it]) }.map(::Seat).toSet()
 
         /** Those here whose app cannot show the game, and those in line who cannot watch it or would be more watching than may. */
         val turnedAway get() = ((members + inLine).filterNot { it.canShow(game) } + inLine.filterNot { it.canWatch } + watchingGuests.drop(MOST_WATCHERS)).distinct()

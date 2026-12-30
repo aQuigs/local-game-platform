@@ -289,7 +289,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
 
     const { isHidden } = showing;
     const view = { ...showing.view, piles: reading(showing.view.piles, opened).map((pile) => ({ ...pile, pieces: pile.pieces.map(worded) })) };
-    const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat) }));
+    const seats = place.players.map((name, seat) => ({ seat, name, toAct: showing.toAct.includes(seat), away: place.away?.includes(seat), nudger: nudges[seat] }));
     // One without a seat watches from the first, and is told what next
     const near = seats[place.seat ?? 0];
     const far = [...seats.slice(near.seat + 1), ...seats.slice(0, near.seat)];
@@ -702,12 +702,10 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
     const offline = offlineOf(away);
 
     function hint() {
-        const waitedOn = seats.filter((seat) => seat.toAct);
-        const slow = waitedOn.filter((seat) => !seat.away);
-        const namesOf = (those) => (those.length > MOST_NAMED ? `${those.length} players` : listed(those.map(({ name }) => name)));
-        const isNudged = waitedOn.length > 0 && waitedOn.every(({ seat }) => nudges[seat] != null);
-        const words = isNudged ? `Nudged ${namesOf(waitedOn)}` : [offline, slow.length && `Waiting on ${namesOf(slow)}`].filter(Boolean).join('. ');
-        const canNudge = !showing.hold && !showing.places && !showing.isReplay && waitedOn.some(({ seat }) => nudges[seat] === null);
+        const slow = seats.filter((seat) => seat.toAct && !seat.away);
+        const names = slow.length > MOST_NAMED ? `${slow.length} players` : listed(slow.map(({ name }) => name));
+        const words = [offline, slow.length && `${slow.every(({ nudger }) => nudger != null) ? 'Nudged' : 'Waiting on'} ${names}`].filter(Boolean).join('. ');
+        const canNudge = !showing.hold && !showing.isReplay && slow.some(({ nudger }) => nudger === null);
         const waiting = canNudge ? h('button', { title: 'Nudge', onclick: act.nudge }, words) : words;
 
         const touchesPiles = offer.touchesPiles && !offer.pick;

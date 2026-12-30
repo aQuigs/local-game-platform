@@ -114,7 +114,10 @@ internal class HostedMatch(
     private val drawn = MutableStateFlow(changes.drawn)
     // By all who hear it. In no journal and no log, for nobody else ever to read it
     private val confided = MutableStateFlow(emptyMap<Set<Seat>, List<Confidence>>())
-    private val nudges = MutableStateFlow(nudgeable().associateWith<Seat, Seat?> { null })
+    // Who nudged each seat that was lately, or null once the game has stopped waiting on it since
+    private val nudged = MutableStateFlow(emptyMap<Seat, Seat?>())
+    // Those a nudge reaches now. One whose line drops is still not to be nudged again too soon once it is back
+    private val reached = MutableStateFlow(nudgeable())
     private val lock = SynchronizedObject()
     private val time = MatchTime(clock)
     // How long each version had lasted when the match was cut short, which a race counts
@@ -180,7 +183,7 @@ internal class HostedMatch(
 
         override val confidences = views.map { it.confides }.distinctUntilChanged().combine(confided) { others, all -> if (others.isEmpty()) null else all[others + listOfNotNull(seat)].orEmpty() }.distinctUntilChanged()
 
-        override val nudges = this@HostedMatch.nudges
+        override val nudges = reached.combine(nudged) { seats, by -> seats.filter { it !in by || by[it] != null }.associateWith(by::get) }.distinctUntilChanged()
 
         override fun play(move: Move, seen: Int) = Unit
     }
@@ -209,7 +212,7 @@ internal class HostedMatch(
 
     /** Holds, or goes on, as the seats [away] now call for, with those that are now [nudgeable]. */
     fun awayChanged() = synchronized(lock) {
-        nudges.update { before -> nudgeable().associateWith { before[it] } }
+        reached.value = nudgeable()
         reconsider()
     }
 
@@ -342,11 +345,11 @@ internal class HostedMatch(
     /** As [SeatLink.nudge]. */
     fun nudge(by: Seat) = synchronized(lock) {
         val waitedOn = playing.toAct
-        val nudged = waitedOn intersect nudges.value.filterValues { it == null }.keys
+        val free = (waitedOn intersect reached.value) - nudged.value.keys
 
-        if (holding == null && by !in waitedOn && nudged.isNotEmpty()) {
-            nudges.update { it + nudged.associateWith { by } }
-            pace.after(BETWEEN_NUDGES) { nudges.update { now -> now.mapValues { (seat, last) -> last.takeIf { seat !in nudged } } } }
+        if (holding == null && by !in waitedOn && free.isNotEmpty()) {
+            nudged.update { it + free.associateWith { by } }
+            pace.after(BETWEEN_NUDGES) { nudged.update { it - free } }
         }
     }
 
@@ -406,6 +409,7 @@ internal class HostedMatch(
         shown += now
         made += clock.markNow().takeIf { !next.isRace && (step !is Step.Made || next.able.isEmpty()) }
         lastMoves.took(step, before, next, shown)
+        nudged.update { all -> all.mapValues { (seat, by) -> by.takeIf { seat in next.toAct } } }
         val isOver = next.outcome != null
         reconsider(next, if (isOver && !next.areResultsSlow) resultsOf(next) else null)
         lastMoves.shows(state.value::seenBy)

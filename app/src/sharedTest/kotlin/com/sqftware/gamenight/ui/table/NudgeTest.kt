@@ -24,7 +24,7 @@ class NudgeTest {
     private val names = others.joinToString { it.name }
     private val link = WrittenLink(table.me, table.view(hand = "7H KS"), toAct = others.map { it.seat }.toSet())
 
-    private fun show(role: Role = Role.Guest("Bea", onLeave = {})) = compose.show { TableScreen(table.players, listOf(link), role) }
+    private fun show() = compose.show { TableScreen(table.players, listOf(link), Role.Guest("Bea", onLeave = {})) }
 
     private fun nudged(vararg by: Pair<Seat, Seat?>) = compose.change { link.nudges.value = mapOf(*by) }
 
@@ -44,14 +44,6 @@ class NudgeTest {
     @Test
     fun theyAreOnlyWordsWhereNobodyHearsANudge() {
         show()
-
-        compose.onNodeWithText("Waiting on $names").assertHasNoClickAction()
-    }
-
-    @Test
-    fun theyAreOnlyWordsOnAPhoneThatIsShared() {
-        show(Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}))
-        nudged(*others.map { it.seat to null }.toTypedArray())
 
         compose.onNodeWithText("Waiting on $names").assertHasNoClickAction()
     }
