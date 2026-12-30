@@ -1,8 +1,10 @@
 package com.sqftware.gamenight.ui.table
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -17,8 +19,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.patchwork.Patchwork
+import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Move
@@ -53,11 +58,11 @@ class QuiltingBoardTest {
     private var quilting by mutableStateOf(Quilting(List(2) { Quilt(5) }, ring, turn = 0))
     private var offered by mutableStateOf(listOf(hearts, Move.Say("Advance for 1 button")))
 
-    private fun show(here: Set<Seat> = setOf(ann)) = compose.show {
+    private fun show(here: Set<Seat> = setOf(ann), window: Dp = Dp.Unspecified) = compose.show {
         val view = TableView(listOf(PileView(id, "Quilts", PileLayout.STACK, listOf(quilting), kind = PieceKind.QUILTING)), ask = if (offered.isEmpty()) "" else "Buy a patch")
         val seats = listOf(ann to "Ann", bob to "Bob").map { (seat, name) -> SeatUi(seat, name, toAct = seat.index == quilting.turn, here = seat in here) }
 
-        GameTable(TableUi(view, seats, mapOf(Seat(quilting.turn ?: 0) to offered)), onMove = { _, move -> played += move })
+        GameTable(TableUi(view, seats, mapOf(Seat(quilting.turn ?: 0) to offered)), onMove = { _, move -> played += move }, Modifier.size(window))
     }
 
     private fun touch(near: Int = 0, block: TouchInjectionScope.(QuiltingPlan) -> Unit) {
@@ -70,6 +75,12 @@ class QuiltingBoardTest {
     private fun QuiltingPlan.middleOf(x: Int, y: Int) = grid.corner(x, y) + Offset(grid.unit, grid.unit) / 2f
 
     private fun placed(): Laid = compose.onNodeWithText("Place").performClick().let { checkNotNull((played.removeLast() as Move.Lay).laid) }
+
+    @Test
+    fun itIsDrawnInTheSmallestWindow() {
+        show(window = 220.dp)
+        compose.pixels()
+    }
 
     @Test
     fun aPatchForSaleIsTouchedMovedAndPlaced() {

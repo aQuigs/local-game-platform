@@ -149,6 +149,13 @@ class TablePlanTest {
     }
 
     @Test
+    fun whatHasNoRoomBetweenItsGapsStillHasAHeight() {
+        val strips = plan(*seats(10).map { played(it) }.toTypedArray(), players = 10).farMiddle
+
+        assertTrue(strips.all { it.height(width = 10.dp, name = 0.dp, middle = 64.dp) > 0.dp })
+    }
+
+    @Test
     fun onlyFarSeatsPlayedHereAreReadFromAcrossTheTable() {
         assertEquals(listOf(true), plan(here = setOf(0, 1)).farTable.groups.map { it.turned })
         assertEquals(listOf(false), plan(here = setOf(0)).farTable.groups.map { it.turned })
