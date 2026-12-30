@@ -278,7 +278,7 @@ function lastBeside(buttons, match) {
 }
 
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
-export function table({ place, showing, returning, chat }, offer, { order, isAside, looked, notes, reading: read, told, played: sent, opened, draft }, act) {
+export function table({ place, showing, returning, nudges = {}, chat }, offer, { order, isAside, looked, notes, reading: read, told, played: sent, opened, draft }, act) {
     const named = (words) => namedAmong(place.players, words);
 
     const lettered = initials(place.players);
@@ -702,8 +702,13 @@ export function table({ place, showing, returning, chat }, offer, { order, isAsi
     const offline = offlineOf(away);
 
     function hint() {
-        const slow = seats.filter((seat) => seat.toAct && !seat.away).map((seat) => seat.name);
-        const waiting = [offline, slow.length && `Waiting on ${slow.length > MOST_NAMED ? `${slow.length} players` : listed(slow)}`].filter(Boolean).join('. ');
+        const waitedOn = seats.filter((seat) => seat.toAct);
+        const slow = waitedOn.filter((seat) => !seat.away);
+        const namesOf = (those) => (those.length > MOST_NAMED ? `${those.length} players` : listed(those.map(({ name }) => name)));
+        const isNudged = waitedOn.length > 0 && waitedOn.every(({ seat }) => nudges[seat] != null);
+        const words = isNudged ? `Nudged ${namesOf(waitedOn)}` : [offline, slow.length && `Waiting on ${namesOf(slow)}`].filter(Boolean).join('. ');
+        const canNudge = !showing.hold && !showing.places && !showing.isReplay && waitedOn.some(({ seat }) => nudges[seat] === null);
+        const waiting = canNudge ? h('button', { title: 'Nudge', onclick: act.nudge }, words) : words;
 
         const touchesPiles = offer.touchesPiles && !offer.pick;
 

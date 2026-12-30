@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -663,19 +664,28 @@ private fun Words(notice: Notice?, seats: List<SeatUi>, isShort: Boolean, onTouc
         textAlign = TextAlign.Center,
         maxLines = if (cheered || isShort) 1 else Int.MAX_VALUE,
         autoSize = if (cheered || isShort) TextAutoSize.StepBased(style.fontSize * 0.45f, if (cheered) style.lineHeight * 0.85f else style.fontSize) else null,
-        onTextLayout = { it.run { end = Offset(getLineRight(lineCount - 1), (getLineTop(lineCount - 1) + getLineBottom(lineCount - 1)) / 2) } },
+        onTextLayout = { end = it.end() },
     )
 }
 
+/** Where the last word ends, halfway up its line. */
+internal fun TextLayoutResult.end() = Offset(getLineRight(lineCount - 1), (getLineTop(lineCount - 1) + getLineBottom(lineCount - 1)) / 2)
+
+private val TrailGap = 3.dp
+private val TrailSize = 14.dp
+
+/** What an icon needs beside words it is not to reach past. */
+internal val TrailRoom = TrailGap + TrailSize
+
 /** With [icon] right after the last word of what it says, at whose [end] it takes no room: beside words as wide as the table, it is in the margin. With no words, it [isAlone]. */
 @Composable
-private fun Modifier.trailed(icon: Painter, isAlone: Boolean, end: () -> Offset): Modifier {
+internal fun Modifier.trailed(icon: Painter, isAlone: Boolean = false, end: () -> Offset): Modifier {
     val tint = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant)
 
     return drawBehind {
-        val side = (if (isAlone) 18.dp else 14.dp).toPx()
+        val side = (if (isAlone) 18.dp else TrailSize).toPx()
 
-        translate(end().x + if (isAlone) -side / 2 else 3.dp.toPx(), end().y - side / 2) { with(icon) { draw(Size(side, side), colorFilter = tint) } }
+        translate(end().x + if (isAlone) -side / 2 else TrailGap.toPx(), end().y - side / 2) { with(icon) { draw(Size(side, side), colorFilter = tint) } }
     }
 }
 

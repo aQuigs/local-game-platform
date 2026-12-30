@@ -45,6 +45,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * While it is the [turn] of the seat here, that is shown this way, and never at a table of seats that share a device.
  * What each seat has [chosen] or typed so far is kept there, if it is to outlast this table.
  * One that [isExample] is of a game that nobody here plays, whichever seat it is seen from.
+ * Seats that were [nudged] lately are not to be again for now, and [onNudge] nudges the others that the table waits on, where any can be.
  * The [notes] are those of its [Guide][com.sqftware.gamenight.platform.Guide].
  */
 data class TableUi(
@@ -71,6 +72,8 @@ data class TableUi(
     val onHandle: (Seat, change: (Handling) -> Handling) -> Unit = { _, _ -> },
     val chosen: MutableMap<Seat, Move>? = null,
     val notes: Map<String, List<String>> = emptyMap(),
+    val nudged: Set<Seat> = emptySet(),
+    val onNudge: (() -> Unit)? = null,
 )
 
 /** What there is to read on the back of a [piece], if anything. */

@@ -463,6 +463,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .controls.turn:has(> .keyboard) { z-index: 5; }
 .controls.turn > .keyboard { background: var(--felt); box-shadow: 0 0 0 8px var(--felt); }
 .hint { color: var(--soft); }
+.hint button { padding: 0; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: inherit; }
+.hint button::after { content: ""; display: inline-block; width: 13px; height: 13px; margin-left: 3px; background: var(--soft); mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 8 6 11v5l-2 2v1h16v-1z'/></svg>"); vertical-align: -1px; }
 /* Across the foot of the page, where a seat's cards and buttons would be, and under a replay */
 .watching, .replay .bar { min-height: 56px; padding: 0 16px; border-top: 1px solid #ffffff1f; background: var(--felt-raised); font-size: 1.1rem; }
 .watching { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 -16px; }

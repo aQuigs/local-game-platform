@@ -29,7 +29,7 @@ import { swing, turnBoard } from './swung.js';
 import { isOpen, isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
 import { typedOn } from './tray.js';
-import { YOUR_TURN, callTo } from './turn.js';
+import { YOUR_TURN, callTo, nudged } from './turn.js';
 import { versions } from './versions.js';
 import { wanted } from './wanted.js';
 
@@ -226,6 +226,8 @@ let played = [];
 let live = new Map();
 // What the host showed last
 let last = null;
+// Who nudged this seat of late, if anyone
+let nudger;
 // Since when what is shown has been ahead of the host
 let aheadSince;
 // What the game has said, the last of it first, and what it said last
@@ -326,6 +328,8 @@ const act = {
     use(feature) {
         if (offer()?.uses.has(feature)) line.use(feature);
     },
+
+    nudge: () => line.nudge(),
 
     draw: (sketch, more) => line.draw(sketch, more),
 
@@ -580,6 +584,12 @@ function changed() {
         chosen = null;
     }
     callTo(line.state.place?.seat, now, returning);
+    const by = line.nudges?.[line.state.place?.seat];
+    if (by != null && by !== nudger) {
+        nudged();
+        popUp({ text: `${line.state.place.players[by]} nudged you` });
+    }
+    nudger = by;
     if (now) {
         told = hearing(told, said, now.view);
         said = now.view.notice;
@@ -824,7 +834,7 @@ function show(news = { won: [] }) {
     const title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     // Safari takes milliseconds even over the same one
     if (document.title !== title) document.title = title;
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, isLeaving, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, nudges: line.nudges, chat: chat(), example: () => line.example() }, now, { reading, isLeaving, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
     swing(document.getElementById('page'));
     keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);

@@ -49,12 +49,13 @@ function unpacked(packed) {
  * The line to the host. Its `state` is how this browser stands with the table: `place` and `showing` are what the host
  * last said of the table and of the game dealt there (with no `seat` in the first while it watches), `parted` why it is no longer at the table, and `returning` since
  * when it has been asking for its seat back. Its `remarks` are the latest of what has been said at the table, and its `confidences` of what its seat has
- * heard in private in that game, each once the host has told it.
+ * heard in private in that game, each once the host has told it. Its `nudges` are the app's `SeatLink.nudges`.
  */
 export class Line {
     state = {};
     remarks;
     confidences;
+    nudges;
     // What the host says is drawn, and what this browser has drawn itself, as the app's Guest has them
     #heard = {};
     #own = {};
@@ -219,6 +220,11 @@ export class Line {
         this.#send({ type: 'confide', match, text, to: view.confides });
     }
 
+    /** Nudges those the game waits on, as the app's `SeatLink.nudge`. */
+    nudge() {
+        this.#send({ type: 'nudge', match: this.state.showing.match });
+    }
+
     leave() {
         this.#hangUp();
         this.#become({});
@@ -283,7 +289,7 @@ export class Line {
         if (message.type === 'seated') {
             const sameGame = place?.key === message.key && showing?.match === message.match;
 
-            if (!sameGame) [this.#heard, this.#own, this.confidences] = [{}, {}, undefined];
+            if (!sameGame) [this.#heard, this.#own, this.confidences, this.nudges] = [{}, {}, undefined, undefined];
             localStorage.setItem('key', message.key);
             // A watcher is sent the first seat, which it watches from
             this.#become({ place: message.watching == null ? message : { ...message, seat: undefined }, showing: sameGame ? showing : undefined });
@@ -314,6 +320,9 @@ export class Line {
             this.#onChange();
         } else if (message.type === 'confided') {
             this.confidences = message.confidences;
+            this.#onChange();
+        } else if (message.type === 'nudges') {
+            this.nudges = message.by;
             this.#onChange();
         } else if (message.type === 'drawn') {
             this.#draws(message);

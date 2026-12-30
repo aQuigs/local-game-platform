@@ -19,6 +19,11 @@ function remind() {
 
 for (const event of ['set', 'pointerdown', 'keydown']) addEventListener(event, remind);
 
+/** Calls this page's player to their turn as another nudges them. A page cannot count on being let buzz, so that is only heard. */
+export function nudged() {
+    if (settings.turnSound) YOUR_TURN();
+}
+
 /** Tells the player of `seat` that it is their turn as the host shows them `now`, and reminds them of it, but not while the line `isReturning`. */
 export function callTo(seat, now, isReturning) {
     if (before?.match !== now?.match) before = turn = null;

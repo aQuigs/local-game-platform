@@ -232,6 +232,8 @@ class Room(
 
         val canWatch get() = (line?.wire ?: WATCHING) >= WATCHING
 
+        val isNudgeable get() = isHost || line != null && line.wire >= NUDGING
+
         fun canShow(game: Game<*>?) = line?.canShow(game) != false
 
         fun backIn() = copy(pick = pick.copy(sitsOut = false))
@@ -245,7 +247,7 @@ class Room(
         val number get() = live.number
 
         val match by lazy {
-            HostedMatch(this.live.match, clock, hearOut = { upTo, atMost -> hearOut(number, upTo, atMost) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log, away = { seating.value.away })
+            HostedMatch(this.live.match, clock, hearOut = { upTo, atMost -> hearOut(number, upTo, atMost) }, pace, isPutAway = { seating.value.dealt !== this }, onOver = { outcome, takings -> over(this, outcome, takings) }, this.live.log, away = { seating.value.away }, nudgeable = { seating.value.nudgeable })
         }
     }
 
@@ -291,6 +293,9 @@ class Room(
 
         /** Never a seat played on the host, which no line holds up. */
         val away get() = if (isPlayedOnTheHost) emptySet() else members.indices.filterNot { members[it].here }.map(::Seat).toSet()
+
+        /** Those with a device of their own that hears a nudge. */
+        val nudgeable get() = if (isPlayedOnTheHost) emptySet() else members.indices.filter { members[it].isNudgeable }.map(::Seat).toSet()
 
         /** Those here whose app cannot show the game, and those in line who cannot watch it or would be more watching than may. */
         val turnedAway get() = ((members + inLine).filterNot { it.canShow(game) } + inLine.filterNot { it.canWatch } + watchingGuests.drop(MOST_WATCHERS)).distinct()
@@ -649,6 +654,7 @@ class Room(
                     is FromGuest.Draw -> inMatch(line, message.match) { draw(it, message.sketch, message.from, message.more) }
                     is FromGuest.Confide -> inMatch(line, message.match) { confide(it, message.text, message.to) }
                     is FromGuest.Handle -> inMatch(line, message.match) { handle(it, message.handling) }
+                    is FromGuest.Nudge -> inMatch(line, message.match) { nudge(it) }
                     is FromGuest.Use -> inMatch(line, message.match) { use(it, message.feature, message.after) }
                     is FromGuest.Vote -> seating.update { it.voted(it.seatOf(line), message.game, message.isFor) }
                     is FromGuest.Picks -> seating.update { it.asked(line, message) }
@@ -714,7 +720,7 @@ class Room(
         return now.copy(watchers = now.watchers + Member(join.name.shown().toldFrom(now.names + now.watchers.map { it.name }), fresh, line))
     }
 
-    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat, what is said in private and what is drawn is sent on its line. */
+    /** Sends a line what the guest on it should hear. Once a guest is seated, nothing else but a call, the chat, what is said in private, what is drawn and who is nudged is sent on its line. */
     private suspend fun follow(line: Line, moved: Flow<String?>) {
         // The game last shown on this line, and which versions of it were, as far back as its last move is played again. One shown again, as whenever
         // the table changes or a hold ends, is no news
@@ -748,6 +754,7 @@ class Room(
                         var drawings: Job? = null
                         var missed: Job? = null
                         launch { relayConfidences(line, link) }
+                        if (line.wire >= NUDGING) launch { link.nudges.collect { line.connection.send(FromHost.Nudges(it).written()) } }
                         link.snapshots.collect { seen ->
                             // What is new comes before what was missed
                             missed?.cancel()
