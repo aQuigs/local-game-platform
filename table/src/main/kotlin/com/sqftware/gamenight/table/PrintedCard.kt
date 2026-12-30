@@ -22,6 +22,9 @@ enum class Print(val deck: Deck, word: String? = null, val back: Print? = null) 
     CAPTAIN(Deck.COURT),
     AMBASSADOR(Deck.COURT),
     CONTESSA(Deck.COURT),
+    INQUISITOR(Deck.COURT),
+    LOYALIST(Deck.COURT),
+    REFORMIST(Deck.COURT),
 
     SPY_A(Deck.LOYALTY, "Spy"),
     SPY_B(Deck.LOYALTY, "Spy"),
