@@ -623,8 +623,9 @@ games.kemps.KempsState table:cards.TableOf<card> letters:map<list<table.Seat>,ko
 games.kemps.Stage TALKING PLAYING CALLED SHOWN OVER
 games.kerplunk.KerPlunkState players:kotlin.Int dye:table.Dye turn:table.Seat seed:kotlin.Long sticks:list<stick>= marbles:list<games.kerplunk.Marble>= isFilling:kotlin.Boolean= isMoving:kotlin.Boolean= ticks:kotlin.Int= hits:list<kotlin.Int>= had:kotlin.Int= said:table.Notice?=
 games.kerplunk.Marble at:table.Vector3 speed:table.Vector3= wait:kotlin.Int= tray:table.Seat?= spins:table.Vector3= turned:table.Quaternion=
+games.kickback.Effects by:table.Seat made:games.kickback.Goal goals:list<table.Seat> done:kotlin.Int=
 games.kickback.Goal TWO_PAIR THREE_OF_A_KIND STRAIGHT FLUSH FULL_HOUSE THREE_PAIR SUITED_21 EIGHT_OF_ONE_COLOR FOUR_FACE_CARDS SIX_EVENS KICKER JUMP_AHEAD
-games.kickback.KickbackState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long progress:list<games.kickback.Progress> ready:list<table.Seat> turn:table.Seat draws:kotlin.Int extra:list<kotlin.Int>= firstTurns:kotlin.Int= drewFromDeck:kotlin.Boolean= setBack:list<kotlin.Int>= notice:table.Notice?= shared:list<games.kickback.Goal>=
+games.kickback.KickbackState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long progress:list<games.kickback.Progress> ready:list<table.Seat> turn:table.Seat draws:kotlin.Int extra:list<kotlin.Int>= firstTurns:kotlin.Int= drewFromDeck:kotlin.Boolean= effects:games.kickback.Effects?= notice:table.Notice?= shared:list<games.kickback.Goal>=
 games.kickback.Progress order:list<games.kickback.Goal>= finished:kotlin.Int= lost:list<games.kickback.Goal>= left:list<games.kickback.Goal>=
 games.kings.KingsState table:cards.TableOf<card> players:kotlin.Int turn:table.Seat moved:kotlin.Boolean idle:kotlin.Int notice:table.Notice? rules:kotlinx.serialization.ContextualSerializer<Rules>
 games.labyrinth.Board at:table.Vector= speed:table.Vector= along:kotlin.Double= aside:kotlin.Int= ahead:kotlin.Int= hole:kotlin.Int?= isHome:kotlin.Boolean= knocks:kotlin.Int=

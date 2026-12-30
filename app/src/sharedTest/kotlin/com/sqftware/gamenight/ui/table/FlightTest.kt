@@ -24,6 +24,7 @@ import com.sqftware.gamenight.platform.ExampleStep
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Checker
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
@@ -35,15 +36,18 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.bare
+import com.sqftware.gamenight.table.faces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -417,5 +421,30 @@ class FlightTest {
         playTheSeven()
 
         assertFalse(compose.shows(flying))
+    }
+
+    @Test
+    fun aGoalThatIsWonTurnsOverToComeUpLitAndOneThatIsLostShakes() {
+        fun goals(vararg glow: Pair<Int, Glow>) = TableView(listOf(PileView(PileId("goals"), "", PileLayout.ROW, listOf(Print.FLUSH, Print.STRAIGHT).faces, deck = Deck.GOALS, glow = mapOf(*glow))))
+        var turning: Turning? = null
+        fun light(glow: Glow) {
+            compose.runOnUiThread { view = goals(0 to glow) }
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeByFrame()
+        }
+
+        view = goals()
+        compose.mainClock.autoAdvance = false
+        compose.show { CompositionLocalProvider(LocalFlight provides rememberFlight(view, animated = true)) { turning = rememberTurning(view.piles.single(), 0) } }
+        compose.mainClock.advanceTimeBy(100)
+        assertNull("not yet", turning)
+
+        light(Glow.WON)
+        assertEquals("not lit until its other side is up", null to false, turning?.run { glowOf(Glow.WON) to isDone })
+        compose.mainClock.advanceTimeBy(600)
+        assertEquals(Glow.WON to true, turning?.run { glowOf(Glow.WON) to isDone })
+
+        light(Glow.THREATENED)
+        assertEquals("at once", Glow.THREATENED to false, turning?.run { glowOf(Glow.THREATENED) to isDone })
     }
 }
