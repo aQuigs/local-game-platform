@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Piece
@@ -86,6 +87,12 @@ fun turnedOver(before: TableView, now: TableView, came: Set<PiecePlace> = travel
         .let { it - rolled(before, now) }
         .mapNotNull { place -> before[place]?.let { place to it } }
         .toMap()
+
+/** The goals that have come to be lit where they lay [before], as won or as lost. The browser's page works out the same in `fly.js`. */
+fun lit(before: TableView, now: TableView): Map<PiecePlace, Glow> = now.piles.filter { it.deck == Deck.GOALS }
+    .flatMap { pile -> pile.glow.filterValues { it != Glow.MOVED }.map { (position, glow) -> PiecePlace(pile.id, position) to glow } }
+    .filter { (place, glow) -> now[place] != null && now[place] == before[place] && glow != before.pile(place.pile)?.glow?.get(place.position) }
+    .toMap()
 
 /**
  * Where each card that has come to another pile lay before, by where it lies now. One seen both times is known by its

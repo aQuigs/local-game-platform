@@ -51,12 +51,12 @@ function look(page, played = []) {
 
     for (const node of page.querySelectorAll('[data-pile]:not(.preview *, .tried)')) {
         const { pile, count, face, first, of, kind, from, position } = node.dataset;
-        const { place, number = place } = node.parentElement.dataset;
+        const { classList, dataset: { place, number = place } } = node.parentElement;
         const turn = node.matches('.domino') ? parseFloat(getComputedStyle(node).rotate) || 0 : 0;
 
         if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, kind, from, cards: [] });
         const cell = node.closest('.cell');
-        piles.get(pile).cards.push({ node, place: number, face, first, position: Number(position), isPlayed: played.includes(`${pile}@${position}`), turn, lies: node.closest('.chains > div')?.style.cssText, box: node.getBoundingClientRect(), cell, html: (cell || face) && node.outerHTML });
+        piles.get(pile).cards.push({ node, place: number, face, first, glow: ['won', 'threatened'].find((glow) => classList.contains(glow)), position: Number(position), isPlayed: played.includes(`${pile}@${position}`), turn, lies: node.closest('.chains > div')?.style.cssText, box: node.getBoundingClientRect(), cell, html: (cell || face) && node.outerHTML });
     }
 
     return piles;
@@ -203,6 +203,22 @@ function turnOver({ node }, html, later) {
     node.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'none' }], { duration: TURN / 2, delay: later + TURN / 2, easing: 'ease-out', fill: 'backwards' });
 }
 
+/** Shakes a piece from side to side where it lies, as the app's `Turning` has one that is stuck. */
+const wobble = ({ node }) => shake(node, 6, '12%', TURN);
+
+/** Turns over each goal that is now won where it lay before, to come up lit, and shakes each that is now lost, as the app's `lit` has it. */
+function light(before, now) {
+    for (const [key, { cards }] of [...now].filter(([, { of }]) => of === 'GOALS')) {
+        for (const card of cards) {
+            const was = before.get(key)?.cards.find(({ position }) => position === card.position);
+            if (!card.glow || card.glow === was?.glow || card.face !== was?.face) continue;
+
+            if (card.glow === 'won') turnOver(card, was.html, 0);
+            else wobble(card);
+        }
+    }
+}
+
 /** Rolls a ball where it lies: what was up goes to one edge of it and out of sight, and what is up now comes after it from the other. */
 function rollOver({ node }, html, later) {
     const was = lay(node, html);
@@ -285,7 +301,7 @@ function turnDice(before, page, added, rolled) {
         if (rolled.includes(place) || !die.sources.length) continue;
         if (turned.includes(die.cell)) hush(die.cell, ADDED + TURN);
         if (die.cell && was && was.face !== die.face) turnOver(die, was.html, turned.includes(die.cell) ? ADDED : 0);
-        else if (turned.includes(die.cell)) setTimeout(() => shake(die.node, 6, '12%', TURN), ADDED);
+        else if (turned.includes(die.cell)) setTimeout(() => wobble(die), ADDED);
         else if (source) fly(die, source);
     }
 }
@@ -425,6 +441,7 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
     if (left.length && lies.length && !lies.some((key) => left.includes(key))) return;
 
     const now = look(page);
+    light(before, now);
 
     // Where hands change seats whole, nothing else goes anywhere, as the app's `handedOn` has it
     const handedOn = [...now].filter(([key, { from }]) => before.has(from) && before.get(key)?.from !== from);
