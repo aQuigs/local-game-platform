@@ -7,6 +7,7 @@ import com.sqftware.gamenight.table.DieShape
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.Dye
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
@@ -16,6 +17,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Soldier
@@ -24,6 +26,7 @@ import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dominoPile
 import com.sqftware.gamenight.table.dominoes
+import com.sqftware.gamenight.table.faces
 import com.sqftware.gamenight.ui.pieces.bills
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -127,6 +130,19 @@ class TravelsTest {
 
         assertEquals(mapOf(("die" at 0) to Die(3)), turnedOver(telling(3), telling(4, isAdded = true)))
         assertEquals("rolled", emptyMap<PiecePlace, Piece>(), turnedOver(telling(3), telling(4, rolls = listOf(1))))
+    }
+
+    @Test
+    fun aGoalIsLitOnceItIsWonOrLostWhereItLay() {
+        fun goals(vararg glow: Pair<Int, Glow>, deck: Deck? = Deck.GOALS, pieces: List<Piece?> = listOf(Print.FLUSH, Print.STRAIGHT).faces) =
+            TableView(listOf(PileView(PileId("goals"), "", PileLayout.ROW, pieces, deck = deck, glow = mapOf(*glow))))
+        val won = 0 to Glow.WON
+
+        assertEquals(mapOf(("goals" at 1) to Glow.WON), lit(goals(won), goals(won, 1 to Glow.WON)))
+        assertEquals(mapOf(("goals" at 0) to Glow.THREATENED), lit(goals(won), goals(0 to Glow.THREATENED)))
+        assertEquals("only marked, or no more", emptyMap<PiecePlace, Glow>(), lit(goals(won), goals(1 to Glow.MOVED)))
+        assertEquals("another goal", emptyMap<PiecePlace, Glow>(), lit(goals(pieces = listOf(Print.STRAIGHT).faces), goals(won)))
+        assertEquals("not a goal", emptyMap<PiecePlace, Glow>(), listOf(king).let { lit(goals(deck = null, pieces = it), goals(won, deck = null, pieces = it)) })
     }
 
     @Test

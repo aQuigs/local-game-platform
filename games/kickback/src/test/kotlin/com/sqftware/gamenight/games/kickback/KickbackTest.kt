@@ -42,11 +42,13 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sensibleMove
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -685,6 +687,37 @@ class KickbackTest {
         assertEquals("with another between them", 2, state(FLUSH, TWO_PAIR, STRAIGHT, FULL_HOUSE, THREE_OF_A_KIND, finished = 3).playing(house).progress[1].finished)
         assertEquals("a locked goal stays", 1, state(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE, FLUSH, STRAIGHT, finished = 2, lost = setOf(TWO_PAIR)).playing(house).progress[1].finished)
         assertEquals("not by default", 1, state(TWO_PAIR, THREE_OF_A_KIND, FULL_HOUSE, FLUSH, STRAIGHT, finished = 2, several = false).playing(house).progress[1].finished)
+    }
+
+    @Test
+    fun aSetTakesEffectAGoalAtATimeItsPlayersFirst() {
+        val house = "7C 7H 7S 2C 2D"
+        val state = game(
+            "$house 5H 6H 8D 10D JC QS", "6H", "6D", rules = Rules.DEFAULT.with(Kickback.severalOption, true),
+            progress = listOf(Progress(listOf(FULL_HOUSE, THREE_OF_A_KIND, FLUSH, STRAIGHT, TWO_PAIR)), Progress(listOf(TWO_PAIR, FULL_HOUSE, THREE_OF_A_KIND, FLUSH, STRAIGHT), 2), Progress(listOf(FLUSH, TWO_PAIR, STRAIGHT, FULL_HOUSE, THREE_OF_A_KIND), 1)),
+        )
+        val steps = generateSequence(Kickback.play(state, a, state.play(house))) { Kickback.onward(it) }.toList()
+
+        val finishes = "finishes a full house and three of a kind"
+        val told = listOf(
+            Notice("plays a full house", a), Notice("finishes a full house", a, Sound.CHEER), Notice(finishes, a, Sound.CHEER),
+            Notice("$finishes and knocks back {1}!", a, Sound.BUST), Notice("$finishes and knocks back {1} twice!", a, Sound.BUST), Notice("$finishes and knocks back {1} twice and {2}!", a, Sound.BUST),
+        )
+        assertEquals("only the last is kept", told.dropLast(1).map { it.copy(isPassing = true) } + told.last(), steps.map { it.notice })
+        assertEquals(listOf(listOf(0, 2, 1), listOf(1, 2, 1), listOf(2, 2, 1), listOf(2, 1, 1), listOf(2, 0, 1), listOf(2, 0, 0)), steps.map { step -> step.progress.map { it.finished } })
+        assertEquals("once for the set", listOf(0, 0, 0, 2, 2, 2), steps.map { it.extra[0] })
+
+        val meanwhile = steps.dropLast(1)
+        assertTrue("nobody plays on until then", meanwhile.all { step -> seats(3).all { step.moves(it).isEmpty() } && step.asked().isEmpty() })
+        assertTrue("it is still their turn", meanwhile.all { Kickback.waitingOn(it, emptySet()) == setOf(a) })
+    }
+
+    @Test
+    fun manyGoalsGoByQuicker() {
+        fun paused(goals: Int) = List(goals) { Kickback.pause(game("5H", "6H").copy(effects = Effects(a, FLUSH, List(goals) { b }, done = it))) }
+
+        assertEquals("a moment each", List(5) { 700.milliseconds }, paused(5))
+        assertEquals("no longer for all of them", List(10) { 350.milliseconds }, paused(10))
     }
 
     /** A game of [dealt], where seat a is on [mine] and the others are on [theirs], all of them with one goal finished. */

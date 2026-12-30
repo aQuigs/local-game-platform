@@ -475,7 +475,8 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
 
     val isBack = piece == null && (pile.deck ?: LocalDeck.current).back != null
     // A tint would not show on a picture, as the back of a scanned deck is too, but is enough for one that is new in a hand
-    val around = pile.glow[position]?.takeIf { isBack || piece is ScannedCard && (it == Glow.THREATENED || pile.place is PilePlace.Cell) }
+    val glow = pile.glow[position].let { if (turning == null) it else turning.glowOf(it) }
+    val around = glow?.takeIf { isBack || piece is ScannedCard && (it == Glow.THREATENED || pile.place is PilePlace.Cell) }
 
     pile.Face(
         if (offer?.isPicked(pile.id, position) == true) face?.inHand else face,
@@ -492,7 +493,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
             .then(if (touch is Touch.Whole && pile.isAmongOthers) Modifier.clickable(onClick = touch.onTouch) else Modifier)
             .rotate(lean * 60)
             .then(tumble?.motion ?: rolling?.rolling(isComing = true) ?: turning?.motion ?: Modifier)
-            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(pile.glow[position].takeIf { around == null }, pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
+            .then(if ((pile.place as? PilePlace.Cell)?.isTriangle == false && !pile.isLoose) Modifier else Modifier.tinted(glow.takeIf { around == null }, pile.cut ?: RoundedCornerShape(width * pile.kind.look.corner), LocalTableColors.current.dimmed.takeIf { dimmed }))
             .then(if (touch is Touch.Whole && position == pile.ringedCard) Modifier.ringed(touch, pile, width) else Modifier)
             .then(if (position == pile.ringedCard && LocalPremoves.current.aims(pile.id)) Modifier.ringed(pile, width, Ahead, bold = true) else Modifier),
         // A back says nothing its pile's count does not, unless it is to be picked

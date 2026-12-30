@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DefaultCameraDistance
 import androidx.compose.ui.graphics.graphicsLayer
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileView
@@ -38,8 +39,8 @@ private const val CAMERA_UNIT = 72
 /** What a ball is between two of its sides. */
 private val Between = Color(0xFF1F1F22)
 
-/** A piece being turned over where it lies, which showed [was] until now, [after] so many milliseconds, or that only shakes where it [isStuck]. */
-class Turning(val was: Piece, private val after: Int, private val isStuck: Boolean = false) {
+/** A piece being turned over where it lies, which showed [was] until now, [after] so many milliseconds, or that only shakes where it [isStuck]. One that [comesLit] is lit once its other side is up. */
+class Turning(val was: Piece, private val after: Int, private val isStuck: Boolean = false, private val comesLit: Boolean = false) {
     private val part = Animatable(0f)
 
     /** Whether its other side is up by now. */
@@ -58,6 +59,9 @@ class Turning(val was: Piece, private val after: Int, private val isStuck: Boole
         scaleX = cos(angle)
     }
 
+    /** Why to look at it so far, if it is to be looked at for [now]. */
+    fun glowOf(now: Glow?): Glow? = now.takeIf { !comesLit || isOver }
+
     suspend fun turn() = part.animateTo(1f, tween(TURNING_MILLIS, delayMillis = after))
 
     val motion = if (isStuck) Modifier.graphicsLayer { translationX = shook(part.value, SWINGS) * ASIDE * size.width } else Modifier.graphicsLayer {
@@ -72,7 +76,9 @@ class Turning(val was: Piece, private val after: Int, private val isStuck: Boole
 @Composable
 fun rememberTurning(pile: PileView, position: Int): Turning? {
     // Kept with the flight, since a phone that is turned draws the same pieces anew
-    val turning = LocalFlight.current.turnings[PiecePlace(pile.id, position)] ?: return null
+    val flight = LocalFlight.current
+    val place = PiecePlace(pile.id, position)
+    val turning = flight.turnings[place] ?: flight.lit[place] ?: return null
     LaunchedEffect(turning) { turning.turn() }
 
     return turning

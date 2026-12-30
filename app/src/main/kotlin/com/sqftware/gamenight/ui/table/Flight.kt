@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
+import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
@@ -275,6 +276,9 @@ class Throw(val payment: Payment, val from: Lie) : Passing {
 class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, private val told: Notice? = null, val inked: Set<PiecePlace> = emptySet(), val isAnimated: Boolean = true) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<Pair<PiecePlace, Piece>, Tumble>()
+
+    /** The goals that have come to be lit since, which what is said does not wait for. */
+    val lit = mutableMapOf<PiecePlace, Turning>()
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
 
@@ -319,6 +323,7 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null, handle
     // Of the piles alone: what is said or marked meanwhile does not cut it short
     val flight = remember(view.piles.map { it.unmarked }) { since?.let { (was, now) -> flight(drawn, was, now, drawn.played + drawn.gone(handled)) } ?: still(drawn, latest) }
     val thrown = remember(since) { since?.let { (was, now) -> thrown(drawn, was, now, own) }.orEmpty() }
+    flight.lit += remember(since) { since?.let { (was, now) -> lightings(was, now) }.orEmpty() }
 
     SideEffect {
         if (drawn.flight !== flight) {
@@ -344,6 +349,10 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null, handle
 
     return flight
 }
+
+/** How each goal is seen to be [lit]: one that is won turns over, and one that is lost shakes. */
+private fun lightings(before: TableView, now: TableView): Map<PiecePlace, Turning> =
+    lit(before, now).mapValues { (place, glow) -> Turning(checkNotNull(now[place]), after = 0, isStuck = glow == Glow.THREATENED, comesLit = glow == Glow.WON) }
 
 /** What has been paid since [before], from where it was on screen. */
 private fun thrown(drawn: Drawn, before: TableView, now: TableView, own: Seat?): List<Passing> =
