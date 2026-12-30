@@ -710,7 +710,7 @@ class KickbackTest {
 
         val none = state.copy(progress = state.progress.with(b, on(FLUSH, finished = 1, goals = dealt)))
         assertTrue(none.sets().isEmpty())
-        assertEquals("Nobody is on two pair", none.refusal(twoPair))
+        assertEquals("nobody picked it either", "Two pair isn't a goal in this game", none.refusal(twoPair))
     }
 
     @Test
@@ -734,6 +734,18 @@ class KickbackTest {
         assertEquals("Any set finishes Kicker", Kickback.view(state, a).ask)
         assertEquals("they were on Kicker, and could have finished it too", listOf(2, 0, 0), state.playing(twoPair).progress.map { it.finished })
         assertEquals("not a set of this game", "A straight isn't a goal in this game", gameOf(straight + spare, KICKER, KICKER, dealt = dealt).refusal(straight))
+    }
+
+    @Test
+    fun aGoalOnOfferThatNobodyPickedNeverFinishesKicker() {
+        val dealt = listOf(TWO_PAIR, FLUSH, KICKER, JUMP_AHEAD, FOUR_FACE_CARDS, THREE_OF_A_KIND, FULL_HOUSE)
+        val unpicked = gameOf("8S 8D 8H KH KC 2C 3D 5D 7H 9S AS", KICKER, KICKER, KICKER, dealt = dealt)
+        val picked = unpicked.run { copy(progress = progress.with(c, Progress(listOf(FLUSH, THREE_OF_A_KIND, TWO_PAIR, FOUR_FACE_CARDS, KICKER), 4, left = listOf(JUMP_AHEAD, FULL_HOUSE)))) }
+        val pairs = setOf("8♠ 8♦ K♥ K♣", "8♠ 8♥ K♥ K♣", "8♦ 8♥ K♥ K♣")
+
+        assertEquals(pairs, unpicked.sets().toSet())
+        assertEquals("Three of a kind isn't a goal in this game", unpicked.refusal("8S 8D 8H"))
+        assertEquals("one is enough", pairs + "8♠ 8♦ 8♥", picked.sets().toSet())
     }
 
     @Test

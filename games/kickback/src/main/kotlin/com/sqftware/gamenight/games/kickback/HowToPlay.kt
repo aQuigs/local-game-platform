@@ -62,7 +62,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         shows = knockingBack(rules),
     ),
     Lesson(
-        "To finish Kicker, play a set that is another player's current goal, even if that player can't be knocked back. If no other player's current goal is a set of cards, any set from this game's goals will do. " +
+        "To finish Kicker, play a set that is another player's current goal, even if that player can't be knocked back. If no other player's current goal is a set of cards, a set for any goal that anyone has will do. " +
             "While you're on Kicker, a set that would finish it knocks you back, even if it's the current goal of whoever plays it. Kicker can't be your first goal, and it's never dealt to two players.",
         title = "Kicker",
         shows = kicker(rules),

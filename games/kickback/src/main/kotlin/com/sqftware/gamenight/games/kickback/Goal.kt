@@ -80,7 +80,7 @@ enum class Goal(val says: String, private val print: Print, private val size: In
         EIGHT_OF_ONE_COLOR -> listOf("All red or all black, in any mix of suits.")
         FOUR_FACE_CARDS -> listOf("Any mix of J, Q and K.", "Aces don't count.")
         SIX_EVENS -> listOf("Any mix of 2, 4, 6, 8 and 10.", "Face cards don't count.")
-        KICKER -> listOf("If nobody else is on a set, any set in this game works.", "If someone else plays one that works, you're knocked back.", "This can't be your first goal.")
+        KICKER -> listOf("It counts even if they can't be knocked back.", "If everyone else is on Kicker too, any goal that anyone has works.", "If someone else plays one that works, you're knocked back.")
         JUMP_AHEAD -> listOf("You still have to do that goal again at the end.", "This has to be ${earlyOf(toFinish)}.")
     }
 

@@ -302,9 +302,10 @@ object Kickback : CardGame<KickbackState> {
     }
 
     override fun tries(state: KickbackState, seat: Seat): List<Try> = with(state) {
+        if (isOrdering || draws > 0) return emptyList()
         val held = table[hand(seat)]
         val least = setGoals.minOf { it.size(rules.long) }
-        if (isOrdering || draws > 0 || held.size < least) return emptyList()
+        if (held.size < least) return emptyList()
 
         listOf(Try(ending().move), tryAny(hand(seat), held.size, lastSet, most = held.size, word = PLAY, always = true, least = least) { positions -> refusal(positions.map(held::get)) })
     }
@@ -358,8 +359,8 @@ object Kickback : CardGame<KickbackState> {
     /** Whether the seat in turn has drawn from the deck and is to draw again, so that a second tap is meant. After one from the discards, another card is on top of them. */
     private val KickbackState.isDrawingOn get() = draws > 0 && drewFromDeck
 
-    /** The goals of this game that are sets of cards. */
-    private val KickbackState.setGoals get() = progress.first().run { order + left }.filterTo(mutableSetOf()) { it.isSet }
+    /** The goals of this game that are sets of cards. One on offer that nobody picked is none of them. */
+    private val KickbackState.setGoals get() = progress.flatMap { it.order }.filterTo(mutableSetOf()) { it.isSet }
 
     /** The sets that [goal] of [seat] is finished by, any one of them. Where nobody else is on a set, any will do for Kicker, or a game could be stuck. */
     private fun KickbackState.setsFor(goal: Goal, seat: Seat): Set<Goal> = when (val aim = progress[seat.index].aimOf(goal)) {
