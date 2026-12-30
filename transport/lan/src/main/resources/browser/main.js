@@ -7,7 +7,7 @@ import { listed, sayWhy } from './dom.js';
 import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { showCombed } from './filings.js';
-import { FRESH, marking, seeing } from './fresh.js';
+import { FRESH, again, fading, marking, seeing } from './fresh.js';
 import { handledBy, numbersOf, put } from './handling.js';
 import { addings, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
 import { stayed } from './launch.js';
@@ -235,7 +235,7 @@ let told = [];
 let said;
 // What has come to this seat's hand since its last move, and what waits to mark it no longer
 let fresh = {};
-let fading = null;
+let toFade = null;
 // How the table's timer ticks, written, and what has it heard for as long as it does
 let ticked;
 let ticker;
@@ -601,13 +601,15 @@ function changed() {
         isFirstGame = goalDue !== null;
     }
     if (showing?.unsure && !last?.unsure) aheadSince = performance.now();
+    const wasReplay = last?.isReplay;
     last = showing;
     // What shows ahead of the host is no news, and what was picked for it is spent
     if (now?.unsure) putDown();
     else if (now) {
         const were = JSON.stringify(fresh.pieces);
         fresh = seeing(fresh, now.view, line.state.place.seat);
-        if (JSON.stringify(fresh.pieces) !== were) fade();
+        if (showing.isReplay) fresh = again(fresh, showing.view, line.state.place.seat);
+        if (JSON.stringify(fresh.pieces) !== were || showing.isReplay !== wasReplay) fade();
     }
     show({ won, added, rolled: dice, isCut });
     // Once its light is drawn, which starts again with it
@@ -650,13 +652,13 @@ function tick(view) {
     ticker = setInterval(CUES[cue], every);
 }
 
-/** Marks what has come to the hand no longer, once it has been seen for a while. */
+/** Marks what has come to the hand no longer, once it has been seen for a while. What a last move brings may be long in coming as it is played again. */
 function fade() {
-    clearTimeout(fading);
-    if (!fresh.pieces?.length || document.hidden) return;
+    clearTimeout(toFade);
+    if (!fresh.pieces?.length || document.hidden || last?.isReplay) return;
 
-    fading = setTimeout(() => {
-        fresh = { ...fresh, pieces: [] };
+    toFade = setTimeout(() => {
+        fresh = fading(fresh);
         show();
     }, FRESH);
 }

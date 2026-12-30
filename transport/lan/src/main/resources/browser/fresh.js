@@ -28,7 +28,7 @@ function without(pieces, others) {
 }
 
 export function seeing(fresh, now, seat) {
-    const { view, held = [], away = [], pieces = [], hasMoved } = fresh;
+    const { view, held = [], away = [], pieces = [], faded = [], hasMoved } = fresh;
     if (write(now) === write(view)) return fresh;
     if (isRefused(now, view)) return { ...fresh, view: now, hasMoved: false };
 
@@ -37,7 +37,23 @@ export function seeing(fresh, now, seat) {
     const came = without(gained, away).length ? gained : [];
     const isDealt = came.length * 2 > hand.length;
 
-    return { view: now, held: hand, away: gaps.length ? without([...held, ...away], hand) : [], pieces: isDealt ? [] : [...(hasMoved ? [] : pieces), ...came.filter(Boolean)] };
+    return {
+        view: now,
+        held: hand,
+        away: gaps.length ? without([...held, ...away], hand) : [],
+        pieces: isDealt ? [] : [...(hasMoved ? [] : pieces), ...came.filter(Boolean)],
+        faded: isDealt || hasMoved ? [] : faded,
+    };
+}
+
+export const fading = (fresh) => ({ ...fresh, pieces: [], faded: [...(fresh.faded ?? []), ...(fresh.pieces ?? [])] });
+
+export function again(fresh, then, seat) {
+    const { held = [], pieces = [], faded = [] } = fresh;
+    const yetToCome = without(held, handOf(then, seat)?.pieces ?? []).map(write);
+    const coming = faded.filter((piece) => yetToCome.includes(write(piece)));
+
+    return { ...fresh, pieces: [...pieces, ...coming], faded: without(faded, coming) };
 }
 
 /** A view with those of this seat's hand that are fresh marked. */

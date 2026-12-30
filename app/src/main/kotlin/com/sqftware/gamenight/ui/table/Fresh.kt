@@ -21,10 +21,12 @@ class FreshHands {
 
     /**
      * What is fresh in the hand of [seat], now that it is [shown] this. Each game counts its versions anew, and none of its deal is fresh. What
-     * is shown ahead of the host is no news, so that a hand that the host gives back what was played is as before.
+     * is shown ahead of the host is no news, so that a hand that the host gives back what was played is as before. Nor is a last move that is
+     * played again, but what it brings is fresh once more.
      */
     fun see(seat: Seat, shown: Snapshot): List<Piece> {
-        if (shown.isAhead) return hands[seat]?.pieces.orEmpty()
+        if (shown.isReplay) hands[seat]?.let { hands[seat] = it.again(shown.view, seat) }
+        if (shown.isAhead || shown.isReplay) return hands[seat]?.pieces.orEmpty()
 
         val before = hands[seat]?.takeIf { versions.getValue(seat) <= shown.version } ?: Fresh()
         versions[seat] = shown.version
@@ -37,16 +39,18 @@ class FreshHands {
     }
 
     fun fade(seat: Seat) {
-        hands[seat]?.let { hands[seat] = it.copy(pieces = emptyList()) }
+        hands[seat]?.let { hands[seat] = it.fading() }
     }
 }
 
 /**
- * The [pieces] that have come to a hand since its seat's last move and have yet to fade, where it [held] these when last shown [view], with
- * others [away] that were laid down for now, and whether it has moved since that. The page works out the same in `fresh.js`: a change to one
- * is a change to both.
+ * The [pieces] that have come to a hand since its seat's last move and have yet to fade, and those that have [faded], where it [held] these when
+ * last shown [view], with others [away] that were laid down for now, and whether it has moved since that. The page works out the same in
+ * `fresh.js`: a change to one is a change to both.
  */
-internal data class Fresh(val view: TableView? = null, val held: List<Piece?> = emptyList(), val away: List<Piece?> = emptyList(), val pieces: List<Piece> = emptyList(), val hasMoved: Boolean = false) {
+internal data class Fresh(
+    val view: TableView? = null, val held: List<Piece?> = emptyList(), val away: List<Piece?> = emptyList(), val pieces: List<Piece> = emptyList(), val faded: List<Piece> = emptyList(), val hasMoved: Boolean = false,
+) {
     fun seeing(now: TableView, seat: Seat): Fresh {
         if (now == view) return this
         // A try that was refused is no move
@@ -63,7 +67,19 @@ internal data class Fresh(val view: TableView? = null, val held: List<Piece?> = 
         // It leaves gaps until then
         val nowAway = if (pile?.gaps.isNullOrEmpty()) emptyList() else (held + away).without(hand)
 
-        return Fresh(now, hand, nowAway, if (isDealt) emptyList() else (if (hasMoved) emptyList() else pieces) + came.filterNotNull())
+        val before = if (isDealt || hasMoved) Fresh() else this
+
+        return Fresh(now, hand, nowAway, before.pieces + if (isDealt) emptyList() else came.filterNotNull(), before.faded)
+    }
+
+    fun fading(): Fresh = copy(pieces = emptyList(), faded = faded + pieces)
+
+    /** As a last move is played again, for what had yet to come to the hand of [seat] [then] not to have faded. */
+    fun again(then: TableView, seat: Seat): Fresh {
+        val yetToCome = held.without(then.handOf(seat)?.pieces.orEmpty())
+        val coming = faded.filter { it in yetToCome }
+
+        return copy(pieces = pieces + coming, faded = faded.without(coming))
     }
 }
 

@@ -279,10 +279,11 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             val drawings = links.first().drawings.collectAsState(emptyMap())
             // Counted, for the table to be drawn again without what has faded
             var fades by remember { mutableIntStateOf(0) }
-            val newlyCome = remember(shown, fades) { own?.takeUnless { isReplay }?.let { fresh.see(it, shown) }.orEmpty() }
+            val newlyCome = remember(shown, fades) { own?.let { fresh.see(it, shown) }.orEmpty() }
 
-            LaunchedEffect(newlyCome, hidden) {
-                if (own != null && newlyCome.isNotEmpty() && !hidden) {
+            // What a last move brings may be long in coming as it is played again
+            LaunchedEffect(newlyCome, hidden, isReplay) {
+                if (own != null && newlyCome.isNotEmpty() && !hidden && !isReplay) {
                     delay(FRESH_MILLIS)
                     fresh.fade(own)
                     fades++
