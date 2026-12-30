@@ -35,6 +35,7 @@ object Dominion : Game<Realm> {
     override val traits = Traits(Length.MEDIUM, Difficulty.MODERATE)
     override val serializer = Realm.serializer()
     override val players = 2..6
+    override val usualMost = 4
     override val category = GameCategory.CARDS
     override val isNiche = true
     override val wire = 272

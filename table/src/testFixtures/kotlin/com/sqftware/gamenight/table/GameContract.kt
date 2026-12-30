@@ -71,10 +71,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
         return (option as? RuleOption.Pick)?.part?.run { offered.with(whole, whole.choices.max()) } ?: offered
     }
 
-    /** As many as the game is meant for. */
-    protected val usualSizes: List<Int> = game.sizes.filter { it <= game.usualMost }
+    /** Each number of players whose games are played to the end. */
+    protected val usualSizes: List<Int> = game.sizes.filter { it <= game.mostPlayed }
 
-    /** The table sizes at which [rules] other than the [usual] are played: every one it is meant for, but where games are long, as few as show all that they change. Another buy-in alone changes little but the sums. */
+    /** The table sizes at which [rules] other than the [usual] are played: every one of the [usualSizes], but where games are long, as few as show all that they change. Another buy-in alone changes little but the sums. */
     protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(usualSizes.last()) else usualSizes
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
@@ -860,8 +860,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
     private inner class Table(val players: Int, val ruleName: String, val rules: Rules) {
         val isUsual = rules == usual.fitted(game.options, players)
 
-        /** Whether one game of it will do: the same as another but for what the table shows, or for more than it is meant for. */
-        val isPlayedOnce = rules[showMoves] || players > game.usualMost
+        /** Whether one game of it will do: the same as another but for what the table shows, or for a crowd. */
+        val isPlayedOnce = rules[showMoves] || players > game.mostPlayed
     }
 
     // At a match, one for each seat, over every game played
@@ -919,7 +919,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         val description = "${game.name}, $players players, $ruleName, seed $seed"
         val matches = playAtRandom(description, players, rules, seed).onEach { looks += players }
 
-        return Playthrough(description, players, rules, matches).run { if (players > game.usualMost) opening() else this }
+        return Playthrough(description, players, rules, matches).run { if (players > game.mostPlayed) opening() else this }
     }
 
     /** The defaults, then each other choice of each option on its own; trying every combination would grow too fast. */

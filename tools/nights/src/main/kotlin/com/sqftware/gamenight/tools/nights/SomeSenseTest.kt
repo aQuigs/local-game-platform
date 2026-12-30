@@ -6,6 +6,7 @@ import com.sqftware.gamenight.table.fewestAndMost
 import com.sqftware.gamenight.table.gamesHere
 import com.sqftware.gamenight.table.isThorough
 import com.sqftware.gamenight.table.isTimeUp
+import com.sqftware.gamenight.table.mostPlayed
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
 import com.sqftware.gamenight.table.tables
@@ -42,7 +43,7 @@ class SomeSenseTest {
     @Test
     fun aGameComesToItsEnd() {
         for (game in gamesHere.filter { it.name !in DEMANDING }) {
-            val tables = if (isThorough) game.tables.filter { it <= game.usualMost || game.name !in LONG_IN_A_CROWD } else game.fewestAndMost
+            val tables = if (isThorough) game.tables.filter { it <= game.mostPlayed || game.name !in LONG_IN_A_CROWD } else game.fewestAndMost
 
             for (players in tables) {
                 for (seed in 1L..(if (isThorough) 5L else 1L)) assertTrue("${game.name}, $players players, seed $seed", game.ends(players, seed))

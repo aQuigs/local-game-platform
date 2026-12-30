@@ -92,6 +92,7 @@ object Rummikub : Game<RummikubState> {
     override val serializer = RummikubState.serializer()
     override val wire = 60
     override val players = 2..6
+    override val usualMost = 4
     override val options = listOf(handsOption, showMoves)
     override val category = GameCategory.TILES
     override val inPlay get() = recorded

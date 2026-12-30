@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.fewestAndMost
 import com.sqftware.gamenight.table.gamesHere
+import com.sqftware.gamenight.table.mostPlayed
 import com.sqftware.gamenight.table.offered
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -39,7 +40,7 @@ class CutShortTest {
         val usual = game.offered(Rules.DEFAULT)
         val chosen = usual.flatMap { it.each(Rules.DEFAULT) }.filter { game.offered(it) != usual }
 
-        for (rules in chosen + chosen.flatMap { rules -> (game.offered(rules) - usual.toSet()).flatMap { it.each(rules) } }) goesOn(game, game.usualMost, rules, Random(1))
+        for (rules in chosen + chosen.flatMap { rules -> (game.offered(rules) - usual.toSet()).flatMap { it.each(rules) } }) goesOn(game, game.mostPlayed, rules, Random(1))
     }
 
     private fun <T : Any> RuleOption<T>.each(rules: Rules): List<Rules> = choices.map { rules.with(this, it) }

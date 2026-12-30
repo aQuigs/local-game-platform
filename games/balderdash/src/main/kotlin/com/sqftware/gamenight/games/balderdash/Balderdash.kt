@@ -106,6 +106,7 @@ object Balderdash : Stocked<BalderdashState> {
     override val serializer = BalderdashState.serializer()
     override val wire = 217
     override val players = 3..10
+    override val usualMost = 6
     override val options = emptyList<Nothing>()
     override val category = GameCategory.WORDS
     override val inPlay get() = recorded

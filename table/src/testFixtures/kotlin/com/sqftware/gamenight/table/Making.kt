@@ -72,8 +72,14 @@ fun Results.line(label: String): List<Int?>? = lines.singleOrNull { it.label == 
 /** For whoever plays at random to have some sense. */
 val movesShown: Rules = Rules.DEFAULT.with(showMoves, true)
 
-/** How many play it where every number is tried: as many as it is meant for, and then only as many as may play at all, since a game of so many takes long. */
-val Game<*>.tables: List<Int> get() = sizes.filter { it <= usualMost || it == sizes.last() }
+/** More than so many are a crowd, whose games take long. */
+private const val CROWD = 10
 
-/** How many play it where only a few games of each are played: the fewest, and the most it is meant for. */
-val Game<*>.fewestAndMost: Set<Int> get() = setOf(players.first, usualMost)
+/** The most whose games are played to the end: all who may play, or where those are a crowd, as many as it is meant for. */
+val Game<*>.mostPlayed: Int get() = players.last.takeIf { it <= CROWD } ?: usualMost
+
+/** How many play it where every number is tried: as many as play to the end, and then only as many as may play at all. */
+val Game<*>.tables: List<Int> get() = sizes.filter { it <= mostPlayed || it == sizes.last() }
+
+/** How many play it where only a few games of each are played: the fewest, and the most that play to the end. */
+val Game<*>.fewestAndMost: Set<Int> get() = setOf(players.first, mostPlayed)
