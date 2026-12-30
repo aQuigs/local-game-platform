@@ -731,7 +731,7 @@ class KickbackTest {
         val state = gameOf("$twoPair JC QS 2C 3D 5D 7H 9S", KICKER, KICKER, KICKER, dealt = dealt).run { copy(progress = progress.with(c, toKicker)) }
 
         assertEquals(setOf("8♠ 8♦ K♥ K♣", "K♥ K♣ J♣ Q♠"), state.sets().toSet())
-        assertEquals("Any set finishes Kicker", Kickback.view(state, a).ask)
+        assertEquals("Any goal finishes Kicker", Kickback.view(state, a).ask)
         assertEquals("they were on Kicker, and could have finished it too", listOf(2, 0, 0), state.playing(twoPair).progress.map { it.finished })
         assertEquals("not a set of this game", "A straight isn't a goal in this game", gameOf(straight + spare, KICKER, KICKER, dealt = dealt).refusal(straight))
     }

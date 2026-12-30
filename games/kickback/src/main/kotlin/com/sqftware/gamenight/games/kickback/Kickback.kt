@@ -273,7 +273,7 @@ object Kickback : CardGame<KickbackState> {
         seat != turn -> ""
         draws > 0 -> if (spare > 0) "Draw $draws more" else "Draw $draws cards"
         // Short, as a card that is lifted lies over a second line
-        else -> anySet(seat) ?: if (spare > 0) "Play or discard $spare" else if (spare < 0) "Play or draw ${-spare}" else "Play or end your turn"
+        else -> anyGoal(seat) ?: if (spare > 0) "Play or discard $spare" else if (spare < 0) "Play or draw ${-spare}" else "Play or end your turn"
     }
 
     /** What [seat] draws more than usual, and for what while it does. */
@@ -289,7 +289,7 @@ object Kickback : CardGame<KickbackState> {
         }
     }
 
-    private fun KickbackState.anySet(seat: Seat): String? = goalOf(seat)?.takeIf { !it.isSet && setsFor(it, seat) == setGoals }?.let { "Any set finishes ${it.says}" }
+    private fun KickbackState.anyGoal(seat: Seat): String? = goalOf(seat)?.takeIf { !it.isSet && setsFor(it, seat) == setGoals }?.let { "Any goal finishes ${it.says}" }
 
     override fun choices(state: KickbackState, seat: Seat): List<Choice<KickbackState>> = with(state) {
         when {
