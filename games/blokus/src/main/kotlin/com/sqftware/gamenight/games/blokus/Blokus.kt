@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.TileSet
 import com.sqftware.gamenight.table.Tiling
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.amountIn
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.lastWord
@@ -39,6 +40,7 @@ import com.sqftware.gamenight.table.room
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.teamsAcross
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import kotlin.math.abs
 import kotlin.random.Random
@@ -129,6 +131,8 @@ object Blokus : Game<BlokusState> {
     }
 
     override fun outcome(state: BlokusState) = if (state.turn == null) state.scores.outcome(lowestWins = !state.rules[advanced]) else null
+
+    override fun meritOf(score: String) = if ("point" in score) amountIn(score) else theLessTheBetter(score)
 
     override val stats: Stats<BlokusState> = Stats(
         atTheEnd("Pieces laid") { seat -> laid.count { it.set in setsOf(seat) } },

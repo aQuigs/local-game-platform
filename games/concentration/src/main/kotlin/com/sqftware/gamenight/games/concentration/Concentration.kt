@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Traits
+import com.sqftware.gamenight.table.amountIn
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.countRemembering
 import com.sqftware.gamenight.table.inTurnAfter
@@ -31,6 +32,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.mostInARow
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
@@ -172,6 +174,8 @@ object Concentration : CardGame<ConcentrationState> {
     private val ConcentrationState.next get() = seats(players).inTurnAfter(turn).first()
 
     override fun outcome(state: ConcentrationState): Outcome? = if (state.isOver) placedByHighest(state.players) { state.pairs[it.index] } else null
+
+    override fun meritOf(score: String) = if ("Misses" in score) theLessTheBetter(score) else amountIn(score)
 
     override val stats: Stats<ConcentrationState> = Stats(
         count("Misses") { seat -> found(seat) == false },

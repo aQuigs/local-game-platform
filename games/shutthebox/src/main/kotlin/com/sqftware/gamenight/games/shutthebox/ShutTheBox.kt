@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.random.Random
@@ -172,6 +173,8 @@ object ShutTheBox : Game<ShutTheBoxState> {
         state.turns == state.rounds * state.players -> state.scores.outcome(lowestWins = true)
         else -> null
     }
+
+    override fun meritOf(score: String) = theLessTheBetter(score)
 
     override val stats: Stats<ShutTheBoxState> = Stats(
         count("Rolls") { seat -> this.seat == seat && starts { it.stage == Stage.THROWN } },

@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
@@ -7,6 +8,7 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.outcomeOf
 import java.io.IOException
+import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +25,12 @@ import org.junit.Test
 class PlayerStatsTest {
     private val store = TestStore()
     private val stats = PlayerStats(store)
+    private val now = Instant.parse("2026-12-29T20:00:00Z")
+    private val told = mutableListOf<PastGame>()
+    private val ended = EndedGames({ now }) {
+        stats.count(it)
+        told += it
+    }
     private val places = MutableStateFlow<Place?>(null)
 
     private val won = outcomeOf(listOf(setOf(Seat(1)), setOf(Seat(0))))
@@ -41,7 +49,7 @@ class PlayerStatsTest {
     }
 
     private fun atATable(test: suspend TestScope.() -> Unit) = runTest {
-        backgroundScope.launch { stats.during(places) { awaitCancellation() } }
+        backgroundScope.launch { ended.during(places) { awaitCancellation() } }
         runCurrent()
 
         test()
@@ -81,6 +89,35 @@ class PlayerStatsTest {
     }
 
     @Test
+    fun aGameIsToldOfWithItsPlacesAndWhatTheyCameTo() = atATable {
+        val link = sitAt("k 1", outcome = null)
+        link.snapshots.value = link.snapshots.value.copy(view = TableView(emptyList(), facts = listOf(Fact("Score", "41", setOf(Seat(1))))), outcome = won)
+        runCurrent()
+
+        assertEquals(listOf(PastGame("k 1", "War", now, listOf("Ann", "Bea"), won, listOf("Score 41", null), own = Seat(1))), told)
+    }
+
+    @Test
+    fun aGameThatEveryonePlayedHereCountsForNobodyButIsToldOf() = runTest {
+        backgroundScope.launch { ended.follow("k 1", "War", listOf("Ann", ""), own = null, link(won)) }
+        runCurrent()
+
+        assertEquals(emptyMap<String, Tally>(), stats.tallies)
+        assertEquals(listOf("k 1"), told.map { it.match })
+    }
+
+    @Test
+    fun aGameThatIsOnlyWatchedIsNotToldOf() = atATable {
+        val watching = object : SeatLink by link(won) {
+            override val seat = null
+        }
+        places.value = Place("War", listOf("Ann", "Bea"), seat = null, listOf(watching), away = emptySet(), Guide(), match = "k 1", watching = 0)
+        runCurrent()
+
+        assertEquals(emptyList<PastGame>(), told)
+    }
+
+    @Test
     fun statsAreReadBackAsPhonesHaveAlwaysSavedThem() =
         assertEquals(mapOf("War" to Tally(played = 3, won = 2, lost = 1)), PlayerStats(TestStore("games" to """{"War":{"played":3,"won":2,"lost":1}}""")).tallies)
 
@@ -89,7 +126,7 @@ class PlayerStatsTest {
 
     @Test
     fun nothingIsCountedOnceTheTableIsLeft() = runTest {
-        stats.during(places) { runCurrent() }
+        ended.during(places) { runCurrent() }
         sitAt("k 1")
 
         assertEquals(emptyMap<String, Tally>(), stats.tallies)
@@ -97,7 +134,7 @@ class PlayerStatsTest {
 
     @Test
     fun nothingIsCountedOnceTheTableFails() = runTest {
-        assertThrows(IOException::class.java) { runBlocking { stats.during(places) { throw IOException("it could not be opened") } } }
+        assertThrows(IOException::class.java) { runBlocking { ended.during(places) { throw IOException("it could not be opened") } } }
         sitAt("k 1")
 
         assertEquals(emptyMap<String, Tally>(), stats.tallies)

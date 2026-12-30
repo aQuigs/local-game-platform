@@ -275,6 +275,9 @@ object PressYourLuck : Stocked<LuckState> {
 
     override fun outcome(state: LuckState): Outcome? = if (state.phase == Phase.DONE) ending(state) else null
 
+    // How many spins or Whammies one had
+    override fun meritOf(score: String): Double? = null
+
     override fun takings(state: LuckState) = Takings(state.contestants.map { it.money })
 
     override val stats: Stats<LuckState> = Stats(

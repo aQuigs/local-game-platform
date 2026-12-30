@@ -10,7 +10,7 @@ interface Phone {
     /** Whether its player has not turned animations off. */
     val animates: Boolean
 
-    /** The day of that [moment], as told today: yesterday, or Dec 3. */
+    /** The day of that [moment], as told today: yesterday, or Dec 3, with its year if that is another. */
     fun dayOf(moment: Instant): String
 
     fun copy(text: String)

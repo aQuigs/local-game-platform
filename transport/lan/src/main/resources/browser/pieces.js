@@ -807,6 +807,8 @@ export const isKept = (pile) => lookOf(pile).isRacked || isShuffled(pile);
 export function drawPiece(pile, position, looks = '', ...how) {
     const piece = lookOf(pile).draw(pile, position, `${looks} ${pile.faded?.includes(position) ? 'dim' : ''} ${pile.sideways?.includes(position) ? 'sideways' : ''}`, ...how);
     piece.dataset.position = position;
+    // Safari on an iPhone tells the window of a click only on what has a listener of its own, as a goal to turn over or a card that is to shake
+    if (piece.matches('div.card:is([data-print], .dim)')) piece.onclick ??= () => {};
 
     return piece;
 }

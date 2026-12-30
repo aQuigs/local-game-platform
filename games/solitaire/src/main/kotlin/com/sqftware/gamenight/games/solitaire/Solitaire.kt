@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
+import com.sqftware.gamenight.table.amountIn
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.clock
@@ -92,6 +93,9 @@ object Solitaire : Game<SolitaireState> {
 
     /** For how many seconds everyone is told that someone has finished or resigned. */
     private const val SAID_FOR = 6
+
+    /** More than anyone makes in a game. */
+    private const val MOST_MOVES = 1_000_000
 
     private val homes = List(HOMES) { Goal.Home(it) }
     private val columns = List(COLUMNS) { Goal.Column(it) }
@@ -163,6 +167,9 @@ object Solitaire : Game<SolitaireState> {
 
         return placedByHighest(state.hands.size, Tiebreaker("fewer moves") { -state.hands[it.index].moves }, Tiebreaker("less time") { -ended[it.index] }) { state.hands[it.index].layout.home }
     }
+
+    // One that came out, which is told by its moves, is better than any that did not, by the cards it got home
+    override fun meritOf(score: String) = amountIn(score)?.let { if ("Moves" in score) MOST_MOVES - it else it }
 
     override val stats: Stats<SolitaireState> = Stats(
         atTheEnd("Moves") { seat -> hands[seat.index].moves },

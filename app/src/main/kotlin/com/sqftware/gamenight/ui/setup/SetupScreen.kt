@@ -190,7 +190,7 @@ private fun Sharers(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
 fun Screen.Setup.nameOf(seat: Seat): String = names[seat] ?: seatName(seat)
 
 @Composable
-private fun seatName(seat: Seat) = stringResource(R.string.player_name, seat.index + 1)
+internal fun seatName(seat: Seat) = stringResource(R.string.player_name, seat.index + 1)
 
 /** Who shares this phone, each touched to change what they are called. */
 @Composable

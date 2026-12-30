@@ -244,6 +244,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override fun view(state: Step<S>, seat: Seat): TableView = state.deal.view(state, seat)
 
     override fun outcome(state: Step<S>) = game.outcome(state.state)
+    override fun meritOf(score: String) = game.meritOf(score)
 
     override fun takings(state: Step<S>) = game.takings(state.state)
 

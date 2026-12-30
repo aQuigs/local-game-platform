@@ -223,7 +223,13 @@ class GameNightAppTest : PhonesNearby() {
 
         playOut()
         compose.back()
-        compose.onNodeWithContentDescription("Your stats").assertExists()
+
+        // It counts for nobody, as whose phone it is does not say who they were
+        tap("Your stats")
+        compose.onNodeWithText("Play at a table with friends, and how you did shows up here.").assertExists()
+        tap("Past games")
+        await("both games") { compose.onAllNodes(hasText("War") and hasText("1st")).fetchSemanticsNodes().size == 2 }
+        shoot("history-one-phone")
     }
 
     @Test

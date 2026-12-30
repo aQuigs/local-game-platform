@@ -21,6 +21,7 @@ import com.sqftware.gamenight.table.looks
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlinx.serialization.Serializable
@@ -88,6 +89,8 @@ object PegGame : Game<PegGameState> {
 
     override fun outcome(state: PegGameState): Outcome? =
         if (state.hands.all { it.pegs.isOver }) placedByLowest(state.hands.size) { state.hands[it.index].pegs.left } else null
+
+    override fun meritOf(score: String) = theLessTheBetter(score)
 
     override val stats: Stats<PegGameState> = Stats(
         atTheEnd("Tees left") { seat -> hands[seat.index].pegs.left },

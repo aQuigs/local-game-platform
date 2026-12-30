@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Connection
+import com.sqftware.gamenight.platform.GameHistory
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Journals
@@ -24,8 +25,8 @@ import com.sqftware.gamenight.platform.SavedPremoves
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.platform.TestCodeScanner
-import com.sqftware.gamenight.platform.TestGravity
 import com.sqftware.gamenight.platform.TestCues
+import com.sqftware.gamenight.platform.TestGravity
 import com.sqftware.gamenight.platform.TestInternet
 import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestMusic
@@ -98,6 +99,7 @@ abstract class PhonesNearby {
         favorites,
         HouseRules(TestStore()),
         PlayerStats(TestStore()),
+        GameHistory(TestJournals()["games"], Catalog),
         SavedLook(TestStore()),
         SavedWording(TestStore()),
         SavedCueSettings(TestStore()),

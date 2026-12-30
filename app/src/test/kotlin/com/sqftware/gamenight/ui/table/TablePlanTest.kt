@@ -28,6 +28,7 @@ import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.amountIn
 import com.sqftware.gamenight.table.numbered
 import com.sqftware.gamenight.table.partners
 import com.sqftware.gamenight.table.seats
@@ -284,6 +285,10 @@ class TablePlanTest {
         assertEquals("a tie by hands that differ", "Score 16", score(both, Fact("Score", "16 (+11)", setOf(ann)), Fact("Score", "16 (+10)", setOf(bea))))
         assertEquals("Total 231", TableView(emptyList(), sheet = Sheet(listOf(SheetLine("Total", listOf("90", "231"), sum = true)))).scoreOf(setOf(bea)))
     }
+
+    @Test
+    fun aScoreIsCountedAsTheFirstNumberInIt() =
+        assertEquals(listOf(43.0, -7.0, 1010.0, 64_000.0, 1_000_000.0, 58.5, 2.0, null), listOf("Score 43", "Points −7", "$1,010", "$64K", "$1M", "Points 58½", "Pushed off 2 of 6", "White").map(::amountIn))
 
     @Test
     fun bothSidesOfAGameOfPartnersHaveTheirScore() {

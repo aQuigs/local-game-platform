@@ -27,6 +27,7 @@ import com.sqftware.gamenight.table.clock
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.toldAsSpin
 import com.sqftware.gamenight.table.with
@@ -196,6 +197,8 @@ object HotHoops : Game<HoopsState> {
     }
 
     override fun outcome(state: HoopsState): Outcome? = if (state.isOver) placedByLowest(state.players) { seat -> state.left(seat.index) } else null
+
+    override fun meritOf(score: String) = theLessTheBetter(score)
 
     override val stats: Stats<HoopsState> = Stats(
         count("Shots") { seat -> moveOf(seat) != null && before.hasLoaded(seat.index) },

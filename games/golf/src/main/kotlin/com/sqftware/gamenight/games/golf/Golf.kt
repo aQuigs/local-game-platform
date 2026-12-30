@@ -34,6 +34,7 @@ import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlinx.serialization.Serializable
@@ -153,6 +154,8 @@ object Golf : CardGame<GolfState> {
 
     override fun outcome(state: GolfState): Outcome? =
         if (state.isHoleOver && state.hole == state.rules[holesOption]) placedByLowest(state.players, score = state.scores::getValue) else null
+
+    override fun meritOf(score: String) = theLessTheBetter(score)
 
     override val stats: Stats<GolfState> = Stats(
         count("Holes won") { seat -> isHoleDone && after.holeWinner == seat },

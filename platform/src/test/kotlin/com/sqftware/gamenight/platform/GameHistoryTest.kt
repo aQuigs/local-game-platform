@@ -1,0 +1,106 @@
+package com.sqftware.gamenight.platform
+
+import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.amountIn
+import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.theLessTheBetter
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+import kotlinx.io.files.Path
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class GameHistoryTest {
+    private val golf = object : Game<Countdown.State> by Countdown {
+        override val name = "Golf"
+        override val formerName = "Strokes"
+
+        override fun meritOf(score: String) = theLessTheBetter(score)
+    }
+    private val journal = TestJournals()["games"]
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val now = Instant.parse("2026-12-29T20:00:00Z")
+    private val history = GameHistory(journal, listOf(golf))
+
+    private val ann = Seat(0)
+    private val bea = Seat(1)
+    private val beaWon = outcomeOf(listOf(setOf(bea), setOf(ann)))
+
+    private fun ended(match: String, best: String? = null, game: String = "Golf", players: List<String> = listOf("Ann", "Bea"), own: Seat? = ann, at: Instant = now) =
+        PastGame(match, game, at, players, beaWon, listOf(best, null), own).also(history::keep)
+
+    private fun shown(filter: HistoryFilter, games: List<Game<*>> = listOf(golf)) = history.read().shownBy(filter, games).map { it.match }
+
+    @Test
+    fun theLastGameComesFirstAndOneWhoseEndIsShownAgainIsThereOnce() {
+        val first = ended("k 1", "Score 41")
+        val second = ended("k 2", at = now + 1.days)
+        ended("k 1", "Score 41", at = now + 2.days)
+
+        assertEquals(listOf(second, first), GameHistory(journal).read())
+    }
+
+    @Test
+    fun aLineThatWasCutOffDoesNotTakeTheNextGameWithIt() {
+        val file = folder.root.resolve("games").apply { writeText("{\"match\":\"k 1\",\"ga") }
+        val kept = ended("k 2")
+        GameHistory(JournalFolder(Path(folder.root.path))["games"]).keep(kept)
+
+        assertEquals(listOf(kept), GameHistory(JournalFolder(Path(folder.root.path))["games"]).read())
+        assertEquals(1, file.readLines().size)
+    }
+
+    @Test
+    fun aGameThatWasRenamedSinceGoesByItsNewName() {
+        ended("k 1", game = "Strokes")
+
+        assertEquals(listOf("Golf"), history.read().map { it.game })
+    }
+
+    @Test
+    fun gamesAreReadBackAsPhonesHaveAlwaysKeptThem() {
+        journal.add("""{"match":"k 1","game":"Hearts","at":"2026-12-29T20:00:00Z","players":["Ann","Bea"],"outcome":{"places":[[1],[0]]},"scores":["Score 26",null],"own":0,"later":true}""")
+        journal.add("not a game")
+
+        assertEquals(listOf(PastGame("k 1", "Hearts", now, listOf("Ann", "Bea"), beaWon, listOf("Score 26", null), ann)), history.read())
+    }
+
+    @Test
+    fun gamesAreNarrowedToOneAndToThoseThatAWholeGroupWasIn() {
+        ended("all", players = listOf("Ann", "Bea", "Cal"))
+        ended("two")
+        ended("other", game = "War")
+
+        assertEquals(listOf("two", "all"), shown(HistoryFilter(game = "Golf")))
+        assertEquals(listOf("all"), shown(HistoryFilter(players = setOf("Bea", "Cal"))))
+        assertEquals(listOf("other", "two", "all"), shown(HistoryFilter()))
+    }
+
+    @Test
+    fun theBestScoreIsTheLowestWhereLessIsBetterAndAGameWithoutOneComesLast() {
+        ended("41", "Score 41")
+        ended("none")
+        ended("9", "Score 9")
+        val best = HistoryFilter(game = "Golf", bestFirst = true)
+
+        assertEquals(listOf("9", "41", "none"), shown(best))
+        assertEquals("where more is better", listOf("41", "9", "none"), shown(best, listOf(object : Game<Countdown.State> by golf {
+            override fun meritOf(score: String) = amountIn(score)
+        })))
+    }
+
+    @Test
+    fun onlyOthersWhoGaveANameAreSomeoneToHavePlayedWith() {
+        ended("table")
+        ended("one phone", players = listOf("", "Bea"), own = null)
+        ended("alone", players = listOf("Ann"), own = null)
+
+        assertEquals(listOf(emptyList(), listOf("Bea"), listOf("Bea")), history.read().map { it.others })
+    }
+}
