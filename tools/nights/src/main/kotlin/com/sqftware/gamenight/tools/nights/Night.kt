@@ -592,6 +592,8 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
         for ((seat, screen) in screens()) {
             if (seat in screen.now.handled && random.nextBoolean()) screen.link.handle { lies -> lies.put(lies.order.shuffled(random), lies.order.filterTo(mutableSetOf()) { random.nextBoolean() }) }
         }
+        // Whom the game waits on the longest is nudged by everyone at once, of whom the host lets one
+        for ((_, screen) in screens()) screen.link.nudge()
         if (random.nextBoolean()) waited()
         world.pass(if (hasty == 1) random.nextInt(60) else 10_000)
 

@@ -97,7 +97,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
                 "showing" -> if (isSeated) untrue(message, seat, deals)?.let { return "$it: $text" } else return "shown a game before a seat: $text"
                 "missed" -> unpacked(message.getValue("packed").jsonPrimitive.content).firstNotNullOfOrNull { untrue(it.jsonObject, seat, deals) }?.let { return "$it, of what it missed" }
                 "confided" -> if (message.getValue("confidences").jsonArray.any { "${seat?.index}" !in it.jsonObject.getValue("text").jsonPrimitive.content.split(' ') }) return "$seat hears what is not for it: $text"
-                "parted", "call", "said", "drawn" -> Unit
+                "parted", "call", "said", "drawn", "nudges" -> Unit
                 else -> return "said something unheard of: $text"
             }
         }
