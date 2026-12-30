@@ -82,7 +82,8 @@ function enlarged(at, isRace, pileOf, noteOn) {
     copy.querySelectorAll('canvas').forEach((canvas, at) => canvas.getContext('2d')?.drawImage(canvases[at], 0, 0));
     const back = note && overleaf(print, note);
     if (back) looked.append(back);
-    const node = h('div', { class: 'closeup' }, h('div', {}, copy));
+    // With a listener of its own, or Safari on an iPhone tells the window of no click on it
+    const node = h('div', { class: 'closeup', onclick() {} }, h('div', {}, copy));
     document.body.append(node);
 
     // All of it is measured by how wide a card is there, which Safari zooms rightly only once it is in pixels, as any margin tells it
