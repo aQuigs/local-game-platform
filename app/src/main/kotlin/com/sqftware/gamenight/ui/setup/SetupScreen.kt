@@ -225,20 +225,25 @@ private fun Names(setup: Screen.Setup, onChange: (Screen.Setup) -> Unit) {
 private fun RuleChoice(option: RuleOption<*>, rules: Rules, played: Rules, players: Int?, sharing: Boolean, enabled: Boolean, onTell: (String) -> Unit, onRules: (Rules) -> Unit) {
     val resources = LocalResources.current
 
+    fun <T : Any> RuleOption<T>.refusalByNumber(choice: T, said: String): String? = limit(choice, players)?.let { limit ->
+        resources.getQuantityString(if (limit < players!!) R.plurals.setup_too_many else R.plurals.setup_too_few, limit, limit, label, said)
+    }
+
     when (option) {
-        is RuleOption.Switch -> SwitchRow(option.label, played[option], option.key, enabled = enabled) { onRules(rules.with(option, it)) }
+        is RuleOption.Switch -> {
+            val isOn = played[option]
+            val refusal = option.refusalByNumber(!isOn, resources.getString(if (isOn) R.string.how_to_play_off else R.string.how_to_play_on))
+
+            SwitchRow(option.label, isOn, option.key, enabled = enabled, isGray = refusal != null) { refusal?.let(onTell) ?: onRules(rules.with(option, it)) }
+        }
 
         is RuleOption.Pick -> {
             // Why it cannot be chosen, if it cannot
             fun refusal(choice: Int): String? {
-                val limit = option.limit(choice, players)
-                val needed = option.part?.needs(choice, played)
+                if (sharing && choice in option.apart) return resources.getString(R.string.setup_apart, option.label, option.said(choice))
 
-                return when {
-                    sharing && choice in option.apart -> resources.getString(R.string.setup_apart, option.label, option.said(choice))
-                    limit != null -> resources.getQuantityString(if (limit < players!!) R.plurals.setup_too_many else R.plurals.setup_too_few, limit, limit, option.label, option.said(choice))
-                    needed != null -> option.part?.whole?.run { resources.getString(R.string.setup_too_much, option.label, option.said(choice), label, said(needed)) }
-                    else -> null
+                return option.refusalByNumber(choice, option.said(choice)) ?: option.part?.run {
+                    needs(choice, played)?.let { resources.getString(R.string.setup_too_much, option.label, option.said(choice), whole.label, whole.said(it)) }
                 }
             }
 
