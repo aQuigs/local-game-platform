@@ -31,9 +31,9 @@ function card(name, x, y) {
         <text x="8.500" y="15.500" text-anchor="middle" font-family="Open Sans" font-weight="800" font-size="15" fill="${ink}"${rank === '10' ? ' letter-spacing="-1.500"' : ''}>${rank}</text><path transform="translate(8.500 25.500) scale(.68)" fill="${ink}" d="${suit}"/></g>`;
 }
 
-/** What to do, for a goal that no cards of its own show, in lines around the middle of the card. */
-function told(ink, ...lines) {
-    return lines.map((line, at) => `<text x="50" y="${92 + (at - (lines.length - 1) / 2) * 21.5 + 6}" text-anchor="middle" font-size="16.500" fill="${ink}">${line}</text>`).join('');
+/** What to do, where cards alone don't show it, in lines around `y`. */
+function told(ink, y, ...lines) {
+    return lines.map((line, at) => `<text x="50" y="${y + (at - (lines.length - 1) / 2) * 21.5 + 6}" text-anchor="middle" font-size="16.500" fill="${ink}">${line}</text>`).join('');
 }
 
 /** A row of them around the middle of the card, each so far on from the last, and `up` from it. */
@@ -52,12 +52,12 @@ const GOALS = [
     ['#c26a12', ['STRAIGHT'], row('5H 6C 7D 8S', 86, 18, 11)],
     ['#b3202c', ['FLUSH'], row('2H 6H 9H JH', 68, 18)],
     ['#1f4fa0', ['THREE', 'PAIR'], row('5S 5D', 46, 17) + row('9H 9C', 73, 17) + row('KS KH', 100, 17)],
-    ['#b02a7c', ['SUITED', '21'], row('4S 7S KS', 70, 20)],
+    ['#b02a7c', ['SUITED', '21'], row('4S 7S KS', 49, 20) + told('#b02a7c', 112, 'EXACTLY', '3 CARDS')],
     ['#1d1d1f', ['EIGHT OF', 'ONE COLOR'], row('3H 5D 6H 8D', 49, 17) + row('9H JD QH AD', 91, 17), '#c8202f'],
     ['#7b4a25', ['FOUR', 'FACE CARDS'], row('JS QH QC KD', 70, 17)],
     ['#66721b', ['SIX', 'EVENS'], row('2S 4H 4C', 49, 20) + row('6D 8S 10H', 91, 20)],
-    ['#0f7fc4', ['KICKER'], told('#0f7fc4', 'KICK', 'SOMEONE', 'BACK')],
-    ['#41454d', ['JUMP', 'AHEAD'], told('#41454d', 'DO YOUR', 'FINAL', 'GOAL')],
+    ['#0f7fc4', ['KICKER'], told('#0f7fc4', 92, 'KICK', 'SOMEONE', 'BACK')],
+    ['#41454d', ['JUMP', 'AHEAD'], told('#41454d', 92, 'DO YOUR', 'FINAL', 'GOAL')],
 ];
 
 const SIZES = { STRAIGHT: 14, FLUSH: 20, 'OF A KIND': 13.5, 'EIGHT OF': 16, 'ONE COLOR': 13.5, 'FACE CARDS': 13 };

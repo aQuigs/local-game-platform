@@ -36,7 +36,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson("Be the first to finish ${numeral(rules.toFinish)} goals, dealt by chance from twelve. ${whose(rules)}. You choose the order you do yours in."),
     Lesson(
         "These ten goals are sets of cards. Four of a kind counts as two pairs. A straight can be of any suits, and a flush of any ranks, and each takes ${rules.long} cards. " +
-            "In a straight, an ace goes below a 2 or above a king, but never between the two. A suited 21 is 3 cards of one suit that add up to 21, where a jack, queen or king is 10, and an ace is 1 or 11. " +
+            "In a straight, an ace goes below a 2 or above a king, but never between the two. A suited 21 is exactly 3 cards of one suit that add up to 21, where a jack, queen or king is 10, and an ace is 1 or 11. " +
             "Eight of one color are all red or all black. Four face cards are any mix of jacks, queens and kings, and six evens are any mix of 2s, 4s, 6s, 8s and 10s. The other two goals are Kicker and Jump Ahead, which come further down.",
         title = "The goals",
         shows = goals(rules.long),

@@ -73,7 +73,7 @@ enum class Goal(val says: String, private val print: Print, private val size: In
         STRAIGHT -> listOf("Any mix of suits.", "An ace is low or high, never in the middle.")
         FLUSH -> listOf("Any ${numeral(size(long))} cards of the same suit.")
         FULL_HOUSE -> listOf("Three cards of one rank and two of another.")
-        SUITED_21 -> listOf("Three cards of one suit.", "J, Q and K are 10.", "An ace is 1 or 11.")
+        SUITED_21 -> listOf("Exactly three cards of one suit.", "J, Q and K are 10.", "An ace is 1 or 11.")
         EIGHT_OF_ONE_COLOR -> listOf("All red or all black, in any mix of suits.")
         FOUR_FACE_CARDS -> listOf("Any mix of J, Q and K.", "Aces don't count.")
         SIX_EVENS -> listOf("Any mix of 2, 4, 6, 8 and 10.", "Face cards don't count.")
