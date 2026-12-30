@@ -445,6 +445,7 @@ enum class Glow {
  * [tags] are what has been told of those at these positions, whoever sees them. A phone that is passed around shows the others only what everyone has been told.
  * One that [tellsSize] says how many there are to whoever holds it too, as a hand that has to come to so many.
  * Where it [isNumbered], each place along its row says which it is, from 1st on, and an empty one is outlined for what is yet to come there.
+ * Its [heading] is a few words over it, which tell its rows from others that are there for something else.
  * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
  * Everyone is then kept in view, so a game says it from start to end, of an empty hand too.
  */
@@ -480,6 +481,7 @@ data class PileView(
     val tags: Map<Int, Tag> = emptyMap(),
     val isNumbered: Boolean = false,
     val tellsSize: Boolean = false,
+    val heading: String = "",
 ) {
     /** The pile that all of it came from, as a hand that has changed seats. */
     val cameFrom: PileId? get() = sources.singleOrNull()?.takeIf { place !is PilePlace.Cell }

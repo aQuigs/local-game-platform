@@ -163,7 +163,7 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
             spot.loose -> spot.inHandful(index) * card.toPx()
             spot.held -> Offset(spreadOf(spot, card, width).x(places[index], scroll = 0f), 0f)
             spot.stacked || spot.heaped -> Offset.Zero
-            spot.rows > 1 -> spot.inRows(index).let { Offset((step * it.x).toPx(), (card * spot.rowStep * it.y).toPx()) }
+            spot.rows > 1 -> spot.inRows(index).let { Offset((step * it.x).toPx(), (card * (spot.head + spot.rowStep * it.y)).toPx()) }
             else -> Offset((step * places[index]).toPx(), (card * spot.head).toPx())
         }
 
@@ -177,7 +177,10 @@ fun SpotPiles(spot: Spot, owner: SeatUi?, touches: Map<PileId, Touch>, card: Dp,
 
                 TokenFace(it, Modifier.size(size).then(turned).clip(RoundedCornerShape(card * CARD_CORNER)), speaks = false)
             }
-            if (spot.head > 0 && pile == spot.pile) NumberedPlaces(pile, card, step, card * spot.head)
+            if (spot.head > 0 && pile == spot.pile) {
+                if (spot.headingRoom > 0) Heading(pile.heading, card, Modifier.size(width, card * spot.headingRoom))
+                if (spot.head > spot.headingRoom) NumberedPlaces(pile, card, step, card * spot.headingRoom, card * spot.head)
+            }
         }
     }
 

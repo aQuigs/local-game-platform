@@ -137,6 +137,18 @@ fun relaid(before: TableView, now: TableView): Set<PiecePlace> {
     return now.lying().filter { (place, laid) -> before[place] == now[place] && lay[place] != laid }.keys
 }
 
+/** Where the pieces lay [before] that stay in their pile but go to another place there, where places are numbered. Once they are, or no longer are, all of them do. */
+fun reordered(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> = now.piles.flatMap { pile ->
+    val was = before.pile(pile.id) ?: return@flatMap emptyList()
+    if (!pile.isNumbered && !was.isNumbered) return@flatMap emptyList()
+
+    pile.pieces.mapIndexedNotNull { at, piece ->
+        val from = if (piece == null) -1 else was.pieces.indexOf(piece)
+
+        if (from < 0 || from == at && pile.isNumbered == was.isNumbered) null else PiecePlace(pile.id, at) to PiecePlace(pile.id, from)
+    }
+}.toMap()
+
 /** Where each card of a hand that has just come whole from another seat lay there. */
 private fun handedOn(before: TableView, now: TableView): Map<PiecePlace, PiecePlace> = now.piles
     .mapNotNull { pile -> pile.cameFrom?.takeIf { it != before.pile(pile.id)?.cameFrom }?.let(before::pile)?.let { pile to it } }

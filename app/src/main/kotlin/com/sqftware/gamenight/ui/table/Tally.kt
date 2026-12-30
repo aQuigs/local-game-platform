@@ -39,6 +39,7 @@ import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Tag
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.pieces.inkOn
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.paint
@@ -69,10 +70,15 @@ private const val WORD_ON_CARD = 0.3f
 /** The room that a word takes under its card, and that which place it is in takes over it, in card widths, and how large that is written. */
 internal const val WORD_ROOM = 0.22f
 internal const val PLACE_ROOM = 0.36f
+internal const val HEADING_ROOM = 0.4f
 private const val PLACE = 0.2f
 private const val SMALL_PLACE = 0.25f
+private const val HEADING = 0.24f
+private const val SMALL_HEADING = 0.3f
+private const val LONGEST_HEADING = 40
 
 private val SmallestPlace = 11.dp
+private val SmallestHeading = 14.dp
 
 /** How high a line on a card is, for how large it is written. */
 private const val LINE = 1.2f
@@ -161,19 +167,31 @@ fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
     }
 }
 
-/** Which place along the row of [pile] each is, in so much [room] over cards so wide that lie a [step] apart, with an outline where one is empty. */
+/** What is written over a pile of cards so wide, which may be wider than they are. */
 @Composable
-fun NumberedPlaces(pile: PileView, card: Dp, step: Dp, room: Dp) {
+fun Heading(words: String, card: Dp, modifier: Modifier) = Text(
+    LocalWording.current.of(words.shown(LONGEST_HEADING)),
+    modifier.wrapContentSize(Alignment.TopCenter, unbounded = true),
+    color = MaterialTheme.colorScheme.onBackground,
+    fontSize = with(LocalDensity.current) { lettering(card, HEADING, SmallestHeading, SMALL_HEADING).toSp() },
+    lineHeight = LINE.em,
+    fontWeight = FontWeight.Bold,
+    softWrap = false,
+)
+
+/** Which place along the row of [pile] each is, from the [top] down to the [foot] over cards so wide that lie a [step] apart, with an outline where one is empty. */
+@Composable
+fun NumberedPlaces(pile: PileView, card: Dp, step: Dp, top: Dp, foot: Dp) {
     for (place in 0 until pile.breadth) {
         Text(
             nth(place),
-            Modifier.offset(x = step * place).size(card, room).wrapContentSize(Alignment.TopCenter, unbounded = true),
+            Modifier.offset(step * place, top).size(card, foot - top).wrapContentSize(Alignment.TopCenter, unbounded = true),
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = with(LocalDensity.current) { lettering(card, PLACE, SmallestPlace, SMALL_PLACE).toSp() },
             lineHeight = LINE.em,
             fontWeight = FontWeight.Bold,
             softWrap = false,
         )
-        if (place in pile.gaps) Box(Modifier.offset(step * place, room).size(card, card * pile.kind.look.aspect).emptyPlace(pile, card, wide = Ring))
+        if (place in pile.gaps) Box(Modifier.offset(step * place, foot).size(card, card * pile.kind.look.aspect).emptyPlace(pile, card, wide = Ring))
     }
 }

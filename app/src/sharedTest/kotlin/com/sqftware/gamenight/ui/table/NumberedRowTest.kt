@@ -40,7 +40,7 @@ class NumberedRowTest {
     private val cards = listOf(Print.TWO_PAIR, Print.STRAIGHT, Print.FLUSH).map(::PrintedCard)
     private val view = TableView(
         listOf(
-            PileView(row, "Row", PileLayout.ROW, cards.take(2), PilePlace.InMiddle, gaps = setOf(2, 3), deck = Deck.GOALS, tags = mapOf(0 to Tag("Required"), 1 to Tag("Your pick", Dye.YELLOW)), isNumbered = true),
+            PileView(row, "Row", PileLayout.ROW, cards.take(2), PilePlace.InMiddle, gaps = setOf(2, 3), deck = Deck.GOALS, tags = mapOf(0 to Tag("Required"), 1 to Tag("Your pick", Dye.YELLOW)), isNumbered = true, heading = "In any order"),
             PileView(offer, "Offer", PileLayout.ROW, cards.drop(1), PilePlace.InMiddle, deck = Deck.GOALS, tags = mapOf(0 to Tag("✓ Picked", Dye.YELLOW), 1 to Tag("Optional", Dye.WHITE))),
         ),
     )
@@ -60,6 +60,14 @@ class NumberedRowTest {
 
         assertTrue("$places", places.zipWithNext().all { (one, next) -> one.right < next.left })
         assertTrue("clear of the cards", places.all { it.bottom <= piece(row, 0).getUnclippedBoundsInRoot().top })
+    }
+
+    @Test
+    fun aHeadingIsOverAllOfItsRow() {
+        play()
+        val heading = compose.onNodeWithText("In any order", useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        assertTrue(heading.bottom <= compose.onNodeWithText("1st", useUnmergedTree = true).getUnclippedBoundsInRoot().top)
     }
 
     @Test

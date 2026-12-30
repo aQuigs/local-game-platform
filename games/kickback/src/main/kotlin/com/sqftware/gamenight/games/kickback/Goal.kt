@@ -152,10 +152,10 @@ internal fun Collection<Goal>.madeOf(cards: List<Card>, long: Int): Set<Goal> =
 
 /**
  * How far a seat is with its goals: it put them in this [order], and has [finished] the first few. Each that it has [lost] once, or that counts as lost once, is
- * locked while it is finished. Those on offer that it has not picked are [left].
+ * locked while it is finished. Those on offer that it has not picked are [left], and it [isRepicking] while it goes over its picks again, though it has enough.
  */
 @Serializable
-data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val finished: Int = 0, val lost: Set<Goal> = emptySet(), val left: List<Goal> = emptyList()) {
+data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val finished: Int = 0, val lost: Set<Goal> = emptySet(), val left: List<Goal> = emptyList(), val isRepicking: Boolean = false) {
     val current: Goal? get() = order.getOrNull(finished)
 
     /** Whether it has finished them all, which it has not while it has yet to pick any. */
@@ -166,6 +166,9 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
 
     /** The set of cards that it is on, as someone else's [Kicker][Goal.KICKER] has it, if any. */
     val set: Goal? get() = current?.let(::aimOf)?.takeIf { it.isSet }
+
+    /** Whether it is still to pick, of so many goals [toFinish]. Only what it then has is put in order. */
+    fun isPicking(toFinish: Int): Boolean = isRepicking || order.size < toFinish
 
     /** Why it cannot be ready with this order of so many goals [toFinish], or null if it can. */
     fun whyNotReady(toFinish: Int): String? = when {
@@ -205,6 +208,22 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     /** Whether it may pick [goal] of those on offer, until it has as many as it is [toFinish], or put it back. */
     fun mayToggle(goal: Goal, toFinish: Int): Boolean = order.size < toFinish || goal in order
 
-    /** With [goal] picked too, as the last, or put back if it was. */
-    fun toggling(goal: Goal): Progress = if (goal in order) copy(order = order - goal, left = left + goal) else copy(order = order + goal, left = left - goal)
+    /**
+     * With [goal] put back, or else picked too, of so many goals [toFinish] of which so many are [shared]. Picks go in among the shared ones, or the places at one
+     * end would seem to be for them alone. The last makes an order that is allowed.
+     */
+    fun toggling(goal: Goal, shared: Int, toFinish: Int): Progress {
+        if (goal in order) return copy(order = order - goal, left = left + goal, isRepicking = false)
+        val at = minOf(2 * (order.size - shared), order.size)
+        val picked = copy(order = order.take(at) + goal + order.drop(at), left = left - goal)
+
+        return if (picked.order.size < toFinish || picked.whyNotReady(toFinish) == null) picked else picked.copy(order = picked.order.sortedBy(::alwaysAllowed))
+    }
+
+    /** What it is sorted by for an order that is allowed whatever else is in it. */
+    private fun alwaysAllowed(goal: Goal) = when (goal) {
+        Goal.JUMP_AHEAD -> 0
+        Goal.KICKER -> 2
+        else -> 1
+    }
 }

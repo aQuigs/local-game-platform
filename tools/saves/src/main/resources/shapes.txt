@@ -626,7 +626,7 @@ games.kerplunk.Marble at:table.Vector3 speed:table.Vector3= wait:kotlin.Int= tra
 games.kickback.Effects by:table.Seat made:games.kickback.Goal goals:list<table.Seat> done:kotlin.Int=
 games.kickback.Goal TWO_PAIR THREE_OF_A_KIND STRAIGHT FLUSH FULL_HOUSE THREE_PAIR SUITED_21 EIGHT_OF_ONE_COLOR FOUR_FACE_CARDS SIX_EVENS KICKER JUMP_AHEAD
 games.kickback.KickbackState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long progress:list<games.kickback.Progress> ready:list<table.Seat> turn:table.Seat draws:kotlin.Int extra:list<kotlin.Int>= firstTurns:kotlin.Int= drewFromDeck:kotlin.Boolean= effects:games.kickback.Effects?= notice:table.Notice?= shared:list<games.kickback.Goal>=
-games.kickback.Progress order:list<games.kickback.Goal>= finished:kotlin.Int= lost:list<games.kickback.Goal>= left:list<games.kickback.Goal>=
+games.kickback.Progress order:list<games.kickback.Goal>= finished:kotlin.Int= lost:list<games.kickback.Goal>= left:list<games.kickback.Goal>= isRepicking:kotlin.Boolean=
 games.kings.KingsState table:cards.TableOf<card> players:kotlin.Int turn:table.Seat moved:kotlin.Boolean idle:kotlin.Int notice:table.Notice? rules:kotlinx.serialization.ContextualSerializer<Rules>
 games.labyrinth.Board at:table.Vector= speed:table.Vector= along:kotlin.Double= aside:kotlin.Int= ahead:kotlin.Int= hole:kotlin.Int?= isHome:kotlin.Boolean= knocks:kotlin.Int=
 games.labyrinth.LabyrinthState rounds:kotlin.Int boards:list<games.labyrinth.Board> round:kotlin.Int= count:kotlin.Int= ticks:kotlin.Int= scores:list<list<kotlin.Int>>=
