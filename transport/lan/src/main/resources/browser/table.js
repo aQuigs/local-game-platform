@@ -436,7 +436,8 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         // As of a bid
         const isCountedBeside = pile.pieces[0]?.type === 'die';
 
-        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${pile.deck && isInRows(pile, view) ? 'in-rows' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${pile === hand && isKept(pile) && !lookOf(pile).isRacked ? 'kept' : ''} ${handling?.isClosed ? 'closed' : ''} ${pile.isNumbered ? 'numbered' : ''}`, 'data-at': keyOf(pile.id), 'data-sources': cameBy(pile), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
+        return h('div', { class: `pile ${pile.layout.toLowerCase()} ${kind} ${fanned ? 'fanned' : ''} ${pile.deck && isInRows(pile, view) ? 'in-rows' : ''} ${over ? 'covered' : ''} ${isForChips(pile) ? 'for-chips' : ''} ${handling ? 'handled' : ''} ${pile === hand && isKept(pile) && !lookOf(pile).isRacked ? 'kept' : ''} ${handling?.isClosed ? 'closed' : ''} ${pile.isNumbered ? 'numbered' : ''} ${pile.heading ? 'headed' : ''}`, 'data-at': keyOf(pile.id), 'data-sources': cameBy(pile), ...(isForChips(pile) && { 'data-purse': keyOf(pile.id), 'data-chips': pile.chips?.join(' ') ?? '' }), ...won(pile), style: style({ count: slots.length }), ...(isOne && { role: 'img', 'aria-label': pile.label }) },
+            pile.heading && h('p', { class: 'heading' }, named(pile.heading)),
             h('div', { class: `cards ${pile.pieces.length > 1 && !isCountedBeside && !card ? 'deep' : ''} ${card ? 'on-card' : ''}`, style: card?.picture, ...(pressed ? { onclick: ({ target }) => target.closest('button') || pressed() } : opening(pile)), 'data-tally': isLoose && !isNamed(pile) && pile.pieces.length ? `${pile.pieces.length}` : pile.tally }, isCountedBeside && stacked && pile.pieces.length > 0 && h('strong', {}, `${pile.pieces.length} ×`), slots),
             (isNamed(pile) || (fanned && pile.label)) && h('small', {}, isCountedBeside ? pile.label : `${pile.label} ${pile.pieces.length > (fanned ? 0 : 1) ? pile.pieces.length : ''}`),
             isForChips(pile) ? drawStacks(pile.chips) : drawChips(pile.chips),
@@ -717,7 +718,8 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         if (offer.turn || offer.tried) return 'Click it again to turn it';
         // Which brings back what else there is to do, as what it asks for says
         if (offer.withheld.length) return 'Click its place to put it back';
-        if (near.toAct && view.ask) return named(view.ask);
+        // Unless a heading already says it, where that is done
+        if (near.toAct && view.ask) return view.piles.some(({ heading }) => heading === view.ask) ? '' : named(view.ask);
         if (offer.tilt) return 'Press and hold to tilt the board';
         if (offer.ready.size > 1 || [...offer.ready].some(([key, { word }]) => isCell(key) && !word)) return 'Click where it goes';
         if (offer.score) return '';

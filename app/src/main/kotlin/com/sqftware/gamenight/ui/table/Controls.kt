@@ -470,7 +470,8 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String? {
         offer.turn != null || offer.tried != null -> stringResource(R.string.table_turn_picked)
         // Which brings back what else there is to do, as what it asks for says
         offer.withheld.isNotEmpty() -> stringResource(R.string.table_held)
-        seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
+        // Unless a heading already says it, where that is done
+        seat.toAct && ui.view.ask.isNotEmpty() -> if (ui.view.piles.any { it.heading == ui.view.ask }) "" else LocalWording.current.of(ui.view.ask)
         // As the board is tilted on this phone, which a phone that cannot tell how it is held leaves to a finger
         offer.tilt != null -> stringResource(if (LocalGravity.current?.up != null) R.string.table_tilt_phone else R.string.table_tilt_press)
         offer.points.isNotEmpty() && !offer.picks -> stringResource(R.string.table_point)

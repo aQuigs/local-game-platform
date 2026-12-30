@@ -18,6 +18,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
+import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Soldier
@@ -143,6 +144,19 @@ class TravelsTest {
         assertEquals("only marked, or no more", emptyMap<PiecePlace, Glow>(), lit(goals(won), goals(1 to Glow.MOVED)))
         assertEquals("another goal", emptyMap<PiecePlace, Glow>(), lit(goals(pieces = listOf(Print.STRAIGHT).faces), goals(won)))
         assertEquals("not a goal", emptyMap<PiecePlace, Glow>(), listOf(king).let { lit(goals(deck = null, pieces = it), goals(won, deck = null, pieces = it)) })
+    }
+
+    @Test
+    fun aPieceGoesToAnotherPlaceInItsOwnRowOnlyWherePlacesAreNumbered() {
+        fun row(vararg prints: Print?, isNumbered: Boolean = true) =
+            TableView(listOf(PileView(PileId("row"), "", PileLayout.ROW, prints.map { print -> print?.let(::PrintedCard) }, isNumbered = isNumbered)))
+        val (flush, straight, kicker) = listOf(Print.FLUSH, Print.STRAIGHT, Print.KICKER)
+
+        assertTravels(row(flush, straight, kicker), row(kicker, straight, flush), ("row" at 0) to ("row" at 2), ("row" at 2) to ("row" at 0))
+        assertTravels(row(flush, flush, kicker), row(kicker, flush, flush), ("row" at 0) to ("row" at 2), ("row" at 1) to ("row" at 0), ("row" at 2) to ("row" at 1))
+        assertTravels(row(null, straight), row(null, straight))
+        assertTravels(row(flush, kicker, isNumbered = false), row(kicker, flush, isNumbered = false))
+        assertTravels(row(flush, straight, isNumbered = false), row(flush, straight), ("row" at 0) to ("row" at 0), ("row" at 1) to ("row" at 1))
     }
 
     @Test

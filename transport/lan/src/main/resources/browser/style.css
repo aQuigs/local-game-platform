@@ -1958,9 +1958,11 @@ body > svg { position: absolute; width: 0; height: 0; }
 .slot:has(> .card.dim) > .tag.word { opacity: .5; }
 .slot:has(> .tag.word) { margin-bottom: calc(var(--card) * .22); }
 /* Which place along the row each is. What lies beside that row is level with its foot */
-.group:has(> .numbered) { align-items: flex-end; }
+.group:has(> :is(.numbered, .headed)) { align-items: flex-end; }
 /* As large as they fit in a row, where nothing lies in the middle of the table */
-.table:not(:has(.shared .pile)) .group:has(> .numbered) { --card: min(calc(var(--base) * 1.3), calc((100vw - 16px) / var(--across) - 6px)); }
+.table:not(:has(.shared .pile)) .group:has(> :is(.numbered, .headed)) { --card: min(calc(var(--base) * 1.3), calc((100vw - 16px) / var(--across) - 6px)); }
+/* As large as in the app's Heading */
+.pile > .heading { margin: 0 0 calc(var(--card) * .06); font: 700 max(calc(var(--card) * .24), 14px)/1.2 system-ui; white-space: nowrap; }
 .numbered .slot { position: relative; margin-top: calc(var(--card) * .36); }
 .nth { position: absolute; bottom: calc(100% + var(--card) * .1); left: 0; width: var(--card); font: 700 max(calc(var(--card) * .2), 11px)/1 system-ui; text-align: center; pointer-events: none; }
 /* Under the name, clear of its numbers */

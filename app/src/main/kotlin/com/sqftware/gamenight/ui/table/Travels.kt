@@ -35,7 +35,7 @@ private fun TableView.sharesBoardWith(other: TableView): Boolean {
 internal val TableView.withoutFacts: TableView get() = copy(facts = emptyList())
 
 /** Without what is only marked on it, which may change while something is on its way, as when the host answers a move made here, or the way a piece glides there, which it may still be on when that is dropped. */
-internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tags = emptyMap(), tally = "", faded = emptySet(), paid = 0, via = emptyList())
+internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tags = emptyMap(), tally = "", faded = emptySet(), paid = 0, via = emptyList(), heading = "")
 
 private fun TableView.offBoard(other: TableView) = copy(piles = piles.filter { pile -> pile.place !is PilePlace.Cell || other.piles.any { it.id == pile.id } })
 
@@ -123,9 +123,11 @@ fun travels(before: TableView, now: TableView, played: Set<PiecePlace> = emptySe
     // A face seen for the first time can only have come from where none was seen
     val unknown = arrived.sortedBy { now[it] == null }.groupBy { now.sortOf(it) }.flatMap { (sort, places) -> places.zip(gone.filter { before.sortOf(it) == sort }.sortedBy { before[it] != null }) }
 
-    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another
-    val chains = now.piles.filter { it.isChained }.map { it.id }
-    val moved = (known + unknown).filter { (to, from) -> to.pile != from.pile || to != from && to.pile in chains }.toMap()
+    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another, and in a row whose places are numbered, at another of
+    // them. Once they are, or no longer are, all of them do
+    val placed = now.piles.filter { it.isChained || it.isNumbered }.map { it.id }
+    val renumbered = now.piles.filter { it.isNumbered != (before.pile(it.id) ?: it).isNumbered }.map { it.id }
+    val moved = (known + unknown).filter { (to, from) -> to.pile != from.pile || to != from && to.pile in placed || to.pile in renumbered }.toMap()
     return moved + copied(before, now).filterKeys { it !in moved }
 }
 

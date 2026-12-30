@@ -205,8 +205,9 @@ data class Spot(
     val widthInCards: Float get() = maxOf(firstInCards, bounds.width)
     val heightInCards: Float get() = if (over == null) bounds.height else look.aspect + peek
 
-    /** The room over its pieces to say which place each is in, in card widths. */
-    val head: Float get() = if (pile.isNumbered && rows == 1) PLACE_ROOM else 0f
+    /** The room for its heading, and all that there is over its pieces with that which says which place each is in, in card widths. */
+    val headingRoom: Float get() = if (pile.heading.isEmpty()) 0f else HEADING_ROOM
+    val head: Float get() = headingRoom + if (pile.isNumbered && rows == 1) PLACE_ROOM else 0f
 
     /** How high its own rows are, in card widths, with what is written over and under them. */
     val high: Float get() = spots?.let { firstInCards * it.tall } ?: (head + look.aspect + rowStep * (rows - 1) + if (pile.tags.values.any { it.isWord }) WORD_ROOM else 0f)

@@ -56,7 +56,7 @@ function look(page, played = []) {
 
         if (!piles.has(pile)) piles.set(pile, { count: Number(count), of, kind, from, cards: [] });
         const cell = node.closest('.cell');
-        piles.get(pile).cards.push({ node, place: number, face, first, glow: ['won', 'threatened'].find((glow) => classList.contains(glow)), position: Number(position), isPlayed: played.includes(`${pile}@${position}`), turn, lies: node.closest('.chains > div')?.style.cssText, box: node.getBoundingClientRect(), cell, html: (cell || face) && node.outerHTML });
+        piles.get(pile).cards.push({ node, place: number, face, first, glow: ['won', 'threatened'].find((glow) => classList.contains(glow)), position: Number(position), isPlayed: played.includes(`${pile}@${position}`), turn, lies: node.closest('.chains > div')?.style.cssText ?? (node.closest('.numbered') ? number : undefined), box: node.getBoundingClientRect(), cell, html: (cell || face) && node.outerHTML });
     }
 
     return piles;
@@ -260,7 +260,7 @@ function moved(before, now) {
         return at < 0 ? undefined : were.splice(at, 1)[0];
     };
 
-    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another or it makes room for more
+    // In a line of dominoes, one that stays may still lie elsewhere, where the line now goes out from another or it makes room for more, and in a row whose places are numbered, at another of them
     const come = seen(now).filter(({ key, face, lies }) => !take((card) => card.key === key && card.face === face && card.lies === lies));
 
     const copied = ({ key, node, position, face }) => (before.get(key)?.cards.some((was) => was.position === position) ? undefined : sourcesOf(node.closest('.cell, .pile')).flatMap((source) => before.get(source)?.cards ?? []).find((card) => card.face === face));
