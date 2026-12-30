@@ -5,6 +5,7 @@ import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Vector
@@ -14,8 +15,10 @@ import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.outlines
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.seenAt
 import com.sqftware.gamenight.table.results
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.turns
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,6 +43,13 @@ class TicTacToe3DTest : GameContract<TicTacToe3DState>(TicTacToe3D) {
     /** Marbles placed in these spaces in turn, the first of them Ann's. */
     private fun TicTacToe3DState.place(names: String) = spaces(names).fold(this) { state, space ->
         TicTacToe3D.making(state, state.turn, TicTacToe3D.legalMoves(state, state.turn).single { it is Move.Play && it.to == space.pile })
+    }
+
+    /** What there is to know of the game once marbles were placed in these spaces in turn, the first of them Ann's. */
+    private fun TicTacToe3DState.results(names: String): Results {
+        val moves = spaces(names).mapIndexed { turn, space -> Seat(turn % players).let { it to Move.Play(TicTacToe3D.supply(it), listOf(left(it) - 1 - turn / players), space.pile) } }
+
+        return TicTacToe3D.results(this, players, *moves.toTypedArray())
     }
 
     private fun TicTacToe3DState.marked(glow: Glow) = TicTacToe3D.view(this, ann).piles.filter { it.glow[0] == glow }.map { it.id.name }.toSet()
@@ -193,6 +203,61 @@ class TicTacToe3DTest : GameContract<TicTacToe3DState>(TicTacToe3D) {
     }
 
     @Test
+    fun threeOrFourPlayInTurnWithAColorEach() {
+        fun turns(players: Int) = listOf("111", "112", "211", "212").runningFold(TicTacToe3DState(bob, isIn4D = true, players = players)) { state, space -> state.place(space) }.map { it.turn.index }
+        fun colors(players: Int) = TicTacToe3D.view(TicTacToe3DState(bob, isIn4D = true, players = players), ann).facts.take(players).map { it.label }
+
+        assertEquals(listOf(1, 2, 0, 1, 2), turns(3))
+        assertEquals(listOf(1, 2, 3, 0, 1), turns(4))
+        assertEquals(listOf("Yellow", "Red", "Blue"), colors(3))
+        assertEquals(listOf("Green", "Red", "Blue", "Yellow"), colors(4))
+    }
+
+    @Test
+    fun theMarblesAreSharedOutInTurn() {
+        fun shares(players: Int, isIn4D: Boolean) = seats(players).map(TicTacToe3DState(ann, isIn4D = isIn4D, players = players)::left)
+
+        assertEquals(listOf(14, 13), shares(2, isIn4D = false))
+        assertEquals(listOf(9, 9, 9), shares(3, isIn4D = false))
+        assertEquals(listOf(27, 27, 26), shares(3, isIn4D = true))
+        assertEquals(listOf(20, 20, 20, 20), shares(4, isIn4D = true))
+    }
+
+    @Test
+    fun onlyFourAlwaysPlayIn4D() {
+        fun isIn4D(players: Int, rules: Rules = Rules.DEFAULT) = TicTacToe3D.start(players, rules.playedBy(TicTacToe3D, players), seed = 1).isIn4D
+
+        assertEquals(listOf(false, false, true), (2..4).map { isIn4D(it) })
+        assertEquals(listOf(true, true, true), (2..4).map { isIn4D(it, in4D) })
+    }
+
+    @Test
+    fun threeArePlacedByTheirLines() {
+        // In order, but for the first and the fifth, or each would fill a side of its own
+        val full = start.copy(players = 3).place("122 112 113 121 111 123 131 132 133 211 212 213 221 222 223 231 232 233 311 312 313 321 322 323 331 332 333")
+
+        assertEquals("wins, 8 to 6 to 5", full.said?.text)
+        assertEquals(outcomeOf(listOf(setOf(Seat(2)), setOf(bob), setOf(ann))), TicTacToe3D.outcome(full))
+    }
+
+    @Test
+    fun threeTieWhereNobodyHasALineBeforeEverySpaceIsFull() {
+        val full = start.copy(players = 3, endsAtLine = true).place("333 233 133 112 331 121 122 111 313 113 231 211 222 132 322 213 321 232 123 223 212 312 323 311 221 332 131")
+
+        assertEquals(listOf(0, 0, 0), seats(3).map { full.lines(it).size })
+        assertEquals("It's a tie", full.said?.text)
+        assertEquals(outcomeOf(listOf(seats(3).toSet())), TicTacToe3D.outcome(full))
+    }
+
+    @Test
+    fun aMarbleBlocksTheLinesOfAnyoneElse() {
+        // Cy takes the space that both Ann and Bob need, before Ann makes a line elsewhere
+        val results = start.copy(players = 3, endsAtLine = true).results("111 123 321 112 133 113 211 322 213 311")
+
+        assertEquals(listOf(0, 0, 2), results.line("Lines blocked"))
+    }
+
+    @Test
     fun aMarbleSitsInTheSpaceItWasPutInAndClearOfThoseAroundIt() {
         for (state in listOf(start, start4D)) {
             val board = state.shelves.print
@@ -211,9 +276,7 @@ class TicTacToe3DTest : GameContract<TicTacToe3DState>(TicTacToe3D) {
     @Test
     fun linesAreBlockedAndMissed() {
         // Bob takes the third of a row of Ann's and then makes one of his own, though Ann could have made one through all three shelves
-        val names = "111 211 112 113 331 212 233 213"
-        val moves = spaces(names).mapIndexed { turn, space -> Seat(turn % 2).let { it to Move.Play(TicTacToe3D.supply(it), listOf(if (it == ann) 13 - turn / 2 else 12 - turn / 2), space.pile) } }
-        val results = TicTacToe3D.results(start.copy(endsAtLine = true), players = 2, *moves.toTypedArray())
+        val results = start.copy(endsAtLine = true).results("111 211 112 113 331 212 233 213")
 
         assertEquals(listOf(null, 1), results.line("Most lines at once"))
         assertEquals(listOf(0, 1), results.line("Lines blocked"))

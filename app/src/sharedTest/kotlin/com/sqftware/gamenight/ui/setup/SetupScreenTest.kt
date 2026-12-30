@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
@@ -46,6 +47,7 @@ import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.speed.Speed
+import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.games.twister.Mats
 import com.sqftware.gamenight.games.twister.Twister
 import com.sqftware.gamenight.games.war.War
@@ -348,6 +350,16 @@ class SetupScreenTest {
         compose.choose("snap.pace", 1)
 
         assertEquals(listOf("To set Pace to 1, play with 4 or fewer players."), told)
+        assertEquals(emptyList<Screen.Setup>(), changes)
+    }
+
+    @Test
+    fun aSwitchThatCannotBeOffForSoManyPlayersIsOnAndTouchingItSaysWhatToChange() {
+        show(Screen.Setup(TicTacToe3D, players = 4, Rules.DEFAULT, sharing = true))
+
+        compose.onNodeWithTag(TicTacToe3D.fourthOption.key).assertIsOn().performClick()
+
+        assertEquals(listOf("To set 4D to Off, play with 3 or fewer players."), told)
         assertEquals(emptyList<Screen.Setup>(), changes)
     }
 

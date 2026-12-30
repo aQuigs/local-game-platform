@@ -13,8 +13,23 @@ sealed interface RuleOption<T : Any> {
     /** Whether it makes a difference by what is chosen of the others: where not, it is beside the point, and cannot be changed. */
     val onlyWith: (Rules) -> Boolean
 
-    data class Switch(override val key: String, override val label: String, override val default: Boolean, override val onlyWith: (Rules) -> Boolean = { true }) : RuleOption<Boolean> {
+    /** The number of players nearest to [players] that [choice] is for, if it is known to be not for so many. */
+    fun limit(choice: T, players: Int?): Int?
+
+    /** Whether [choice] can be played by so many [players], if it is known how many, maybe [sharing] one device, with what else [rules] choose. */
+    fun fits(choice: T, rules: Rules, players: Int?, sharing: Boolean): Boolean = limit(choice, players) == null
+
+    /** [mostOff] is how many players it can be off for, if not any number. */
+    data class Switch(
+        override val key: String,
+        override val label: String,
+        override val default: Boolean,
+        private val mostOff: Int? = null,
+        override val onlyWith: (Rules) -> Boolean = { true },
+    ) : RuleOption<Boolean> {
         override val choices get() = listOf(false, true)
+
+        override fun limit(choice: Boolean, players: Int?): Int? = mostOff?.takeIf { !choice && players != null && it < players }
     }
 
     /** So many [times] a choice may come to no more than what is chosen of [whole]. */
@@ -41,11 +56,12 @@ sealed interface RuleOption<T : Any> {
     ) : RuleOption<Int> {
         fun said(choice: Int): String = words[choice] ?: choice.grouped
 
-        /** The number of players nearest to [players] that [choice] is for, if it is known to be not for so many. */
-        fun limit(choice: Int, players: Int?): Int? = if (players == null) null else most[choice]?.takeIf { it < players } ?: least[choice]?.takeIf { it > players }
+        override fun limit(choice: Int, players: Int?): Int? = if (players == null) null else most[choice]?.takeIf { it < players } ?: least[choice]?.takeIf { it > players }
 
         /** Whether [choice] is for so many [players], if it is known how many, maybe [sharing] one device. */
         fun suits(choice: Int, players: Int?, sharing: Boolean): Boolean = limit(choice, players) == null && !(sharing && choice in apart)
+
+        override fun fits(choice: Int, rules: Rules, players: Int?, sharing: Boolean): Boolean = suits(choice, players, sharing) && part?.needs(choice, rules) == null
 
         init {
             require(default in choices) { "$key defaults to $default, which is not among $choices" }
@@ -81,10 +97,12 @@ data class Rules private constructor(private val chosen: Map<String, Any>) {
      * What [players] play by, if it is known how many: of [options], a choice that is not for so many, or for the one device they are [sharing], or too much of
      * what it is a part of, gives way to the first that is not.
      */
-    fun fitted(options: List<RuleOption<*>>, players: Int?, sharing: Boolean = false): Rules = options.filterIsInstance<RuleOption.Pick>().fold(this) { rules, option ->
-        fun fits(choice: Int) = option.suits(choice, players, sharing) && option.part?.needs(choice, rules) == null
+    fun fitted(options: List<RuleOption<*>>, players: Int?, sharing: Boolean = false): Rules = options.fold(this) { rules, option -> rules.fitted(option, players, sharing) }
 
-        if (fits(rules[option])) rules else rules.with(option, option.choices.first(::fits))
+    private fun <T : Any> fitted(option: RuleOption<T>, players: Int?, sharing: Boolean): Rules {
+        fun fits(choice: T) = option.fits(choice, this, players, sharing)
+
+        return if (fits(this[option])) this else with(option, option.choices.first(::fits))
     }
 
     companion object {

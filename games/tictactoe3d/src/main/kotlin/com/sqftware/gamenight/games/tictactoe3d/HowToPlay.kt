@@ -25,7 +25,11 @@ internal fun lessons(rules: Rules): List<Lesson> {
 
     return listOf(Lesson(if (endsAtLine) "Be the first to get three of your marbles in a line." else "Get three of your marbles in a line, as often as you can.")) +
         turnAndLines +
-        listOfNotNull(Lesson("The game ends when every space is full. Whoever has made the most lines wins.", title = "Winning").takeIf { !endsAtLine })
+        if (endsAtLine) {
+            Lesson("With three players, every space can fill up before anyone has a line. Then it's a tie.")
+        } else {
+            Lesson("The game ends when every space is full. Whoever has made the most lines wins.", title = "Winning")
+        }
 }
 
 private val ways get() = Illustration(

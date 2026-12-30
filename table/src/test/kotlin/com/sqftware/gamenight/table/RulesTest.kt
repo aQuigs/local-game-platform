@@ -41,6 +41,15 @@ class RulesTest {
     }
 
     @Test
+    fun aSwitchThatIsOffOnlyForAFewIsOnForMore() {
+        val wide = RuleOption.Switch("wide", "Wide board", default = false, mostOff = 3)
+
+        assertEquals(listOf(false, true, false), listOf(3, 4, null).map { Rules.DEFAULT.fitted(listOf(wide), it)[wide] })
+        assertEquals(true, Rules.DEFAULT.with(wide, true).fitted(listOf(wide), players = 2)[wide])
+        assertEquals(listOf(null, 3), listOf(3, 4).map { wide.limit(false, it) })
+    }
+
+    @Test
     fun aChoiceForADeviceEachGivesWayAtOneDevice() {
         val way = RuleOption.Pick("way", "Way", choices = listOf(0, 1), default = 0, most = mapOf(0 to 2), apart = setOf(1))
         val rules = Rules.DEFAULT.with(way, 1)

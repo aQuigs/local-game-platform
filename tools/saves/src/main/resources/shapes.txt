@@ -1107,7 +1107,7 @@ games.thinice.ThinIceState letters:list<kotlin.Int> tweezers:tweezers laid:games
 games.threecardpoker.Bet PAIR_PLUS ANTE PLAY
 games.threecardpoker.ThreeCardPokerState table:cards.TableOf<card> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long stakes:table.Stakes<games.threecardpoker.Bet> hands:kotlin.Int= isPlaying:kotlin.Boolean= toAnswer:list<table.Seat>=
 games.tictactoe3d.Space shelf:kotlin.Int row:kotlin.Int column:kotlin.Int
-games.tictactoe3d.TicTacToe3DState red:table.Seat endsAtLine:kotlin.Boolean= marbles:map<games.tictactoe3d.Space,table.Seat>= winners:list<table.Seat>= said:table.Notice?= isIn4D:kotlin.Boolean=
+games.tictactoe3d.TicTacToe3DState red:table.Seat endsAtLine:kotlin.Boolean= marbles:map<games.tictactoe3d.Space,table.Seat>= winners:list<table.Seat>= said:table.Notice?= isIn4D:kotlin.Boolean= players:kotlin.Int=
 games.triominoes.Place across:kotlin.Int down:kotlin.Int
 games.triominoes.TriominoesState hands:map<table.Seat,list<triomino>> pool:list<triomino> laid:map<games.triominoes.Place,triomino>= turn:table.Seat?= drawn:kotlin.Int= notice:table.Notice?= scores:map<list<table.Seat>,kotlin.Int> rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long
 games.tsuro.Ending OPEN EDGE MET
