@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.Worth
 import com.sqftware.gamenight.table.adding
+import com.sqftware.gamenight.table.amountIn
 import com.sqftware.gamenight.table.choices
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.drawsFrom
@@ -228,6 +229,8 @@ object Phase10 : DeckGame<Phase10State, ColorCard> {
     }
 
     override fun outcome(state: Phase10State): Outcome? = state.ranked?.takeIf { it.places.first().size == 1 }
+
+    override fun meritOf(score: String) = if ("phase" in score) amountIn(score) else null
 
     override val stats: Stats<Phase10State> = Stats(
         count("Times went out") { seat -> isHandOver && seat in after.playing && after.table[hand(seat)].isEmpty() },

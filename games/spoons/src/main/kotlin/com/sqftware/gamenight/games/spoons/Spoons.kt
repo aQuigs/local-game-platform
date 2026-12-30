@@ -171,6 +171,9 @@ object Spoons : CardGame<SpoonsState> {
 
     override fun outcome(state: SpoonsState): Outcome? = state.contenders.outcome
 
+    // Nothing is said of one that lost no round
+    override fun meritOf(score: String): Double? = null
+
     override val stats: Stats<SpoonsState> = Stats(
         count("First to a spoon") { seat -> starts { it.spooned.firstOrNull() == seat } },
         count("Got the last spoon") { seat -> this.seat == seat && isRoundOver },

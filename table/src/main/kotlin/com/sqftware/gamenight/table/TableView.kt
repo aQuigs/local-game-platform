@@ -599,7 +599,23 @@ data class Fact(val label: String, val value: String = "", val seats: Set<Seat> 
     val words: String get() = "$label $value".trim()
 }
 
-private val Amount = Regex("^[−-]?\\$?\\d")
+private val Amount = Regex("([−-]?)\\$?(\\d[\\d,]*(?:\\.\\d+)?)(½|[KM]\\b)?")
+
+/** The first number in the [words] of a [score][TableView.scoreOf], as 64,000 in $64K, or null where they have none. */
+fun amountIn(words: String): Double? = Amount.find(words)?.destructured?.let { (minus, digits, end) ->
+    val told = digits.replace(",", "").toDouble()
+    val amount = when (end) {
+        "½" -> told + 0.5
+        "K" -> told * 1_000
+        "M" -> told * 1_000_000
+        else -> told
+    }
+
+    if (minus.isEmpty()) amount else -amount
+}
+
+/** The [merit][Game.meritOf] of a [score] of which less is better, as of strokes in golf. */
+fun theLessTheBetter(score: String): Double? = amountIn(score)?.unaryMinus()
 
 /** What the last hand brought, which a score may say after what it came to. */
 private val Gain = Regex(" \\([+−-]?[\\d,]+\\)$")
@@ -691,7 +707,7 @@ data class TableView(
         val kept = scores.associate { it.side to it.points }.facts() + facts.filterNot { it.isSecret } + total
 
         // What partners share is said of the one who looks alone
-        return (seats - partners).map { seat -> kept.firstOrNull { seat in it.seats && Amount.containsMatchIn(it.value.ifEmpty { it.label }) }?.words?.replace(Gain, "") }.distinct().singleOrNull()
+        return (seats - partners).map { seat -> kept.firstOrNull { seat in it.seats && Amount.matchesAt(it.value.ifEmpty { it.label }, 0) }?.words?.replace(Gain, "") }.distinct().singleOrNull()
     }
 
     /** Whether [move] is made with pieces that are only seen by peeking, so that what can be made would tell of them. */

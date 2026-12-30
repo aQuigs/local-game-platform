@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.TowerPicture
 import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.table.Traits
+import com.sqftware.gamenight.table.amountIn
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.seats
@@ -91,6 +92,9 @@ object DarkTower : Game<DarkTowerState> {
     override fun view(state: DarkTowerState, seat: Seat): TableView = state.seenBy(seat)
 
     override fun outcome(state: DarkTowerState): Outcome? = state.outcome
+
+    // Else it is how many warriors are left
+    override fun meritOf(score: String) = if ("Score" in score) amountIn(score) else null
 
     override val stats: Stats<DarkTowerState> = Stats(
         times("Battles won") { it.battleWon != null },

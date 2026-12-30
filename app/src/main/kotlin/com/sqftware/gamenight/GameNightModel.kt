@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sqftware.gamenight.platform.CueSettings
+import com.sqftware.gamenight.platform.EndedGames
 import com.sqftware.gamenight.platform.GameFilter
+import com.sqftware.gamenight.platform.GameHistory
 import com.sqftware.gamenight.platform.HostedTable
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
@@ -17,6 +19,7 @@ import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Pace
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.PastGame
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.Presence
@@ -42,6 +45,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.nearestTo
 import com.sqftware.gamenight.table.playedBy
+import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sharers
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.Wording
@@ -93,6 +97,9 @@ sealed interface Screen {
     ) : Screen {
         /** How many play, where that is known before anyone sits down: the [players] sharing this phone. */
         val sharers: Int? get() = players.takeIf { sharing }
+
+        /** Those sharing this phone, in seat order, each by the name they gave or none, or nobody where one plays alone. */
+        val sharedBy: List<String> get() = if (players == 1) emptyList() else seats(players).map { names[it].orEmpty() }
 
         /** What is played by, where the [rules] chosen are not enough for those sharing this phone. */
         val played: Rules get() = rules.playedBy(game, sharers, sharing)
@@ -177,6 +184,7 @@ class GameNightModel(
     private val savedFavorites: SavedFavorites,
     private val houseRules: HouseRules,
     private val stats: PlayerStats,
+    private val history: GameHistory,
     private val looks: SavedLook,
     private val wordings: SavedWording,
     private val savedCues: SavedCueSettings,
@@ -239,6 +247,11 @@ class GameNightModel(
 
     /** Whether a table could not be opened before its game was picked, until the player has been told. */
     var unopened: Boolean by mutableStateOf(false)
+
+    private val ended = EndedGames {
+        stats.count(it)
+        history.keep(it)
+    }
 
     private var resumingAt: Screen? = null
 
@@ -398,6 +411,9 @@ class GameNightModel(
 
     fun stats() = show(Screen.Stats(stats.tallies))
 
+    /** Every game that ended on this phone, the last one first. */
+    suspend fun pastGames(): List<PastGame> = withContext(Dispatchers.IO) { history.read() }
+
     fun changeLook() = show(Screen.Look)
 
     fun wear(chosen: Look) {
@@ -431,8 +447,14 @@ class GameNightModel(
 
     private fun play(setup: Screen.Setup, live: LiveGame) {
         var isLeft = false
-        show(Screen.Playing(setup, live.kept, live.hosted(pace, isPutAway = { isLeft })))
-        leaveTable = { isLeft = true }
+        val links = live.hosted(pace, isPutAway = { isLeft })
+        show(Screen.Playing(setup, live.kept, links))
+        // Whose phone it is does not say which seat is theirs
+        val following = viewModelScope.launch { ended.follow(live.kept.id, setup.game.name, setup.sharedBy.ifEmpty { listOf(player.name) }, own = null, links.first()) }
+        leaveTable = {
+            isLeft = true
+            following.cancel()
+        }
     }
 
     /** Leaves a game played on this phone, which ends with it. */
@@ -500,7 +522,7 @@ class GameNightModel(
         leaveTable = table::leave
         viewModelScope.launch {
             try {
-                stats.during(table.place) { table.stay(neighborhood, presence) }
+                ended.during(table.place) { table.stay(neighborhood, presence) }
             } catch (failed: IOException) {
                 // Or the time of a game resumed there would run on
                 table.pause()
@@ -554,7 +576,7 @@ class GameNightModel(
         putOff(table)
         show(Screen.Visiting(visited, from))
         leaveTable = viewModelScope.launch {
-            stats.during(visited.visit.map { it.place }) { visited.stay(player.name, patience, internet, neighborhood, presence) }
+            ended.during(visited.visit.map { it.place }) { visited.stay(player.name, patience, internet, neighborhood, presence) }
         }::cancel
     }
 

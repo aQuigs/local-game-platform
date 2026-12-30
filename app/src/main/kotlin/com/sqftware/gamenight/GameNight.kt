@@ -1,6 +1,7 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.GameHistory
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Journals
@@ -37,6 +38,7 @@ fun gameNight(
     SavedFavorites(store("favorites")),
     HouseRules(store("rules")),
     PlayerStats(store("stats")),
+    GameHistory(journals("history")["games"], Catalog),
     SavedLook(store("look")),
     SavedWording(store("wording")),
     SavedCueSettings(store("cues")),

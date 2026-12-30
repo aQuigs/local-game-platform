@@ -56,30 +56,31 @@ const val FILTERS_TAG = "filters"
 
 /** Opens what a list of games can be narrowed by, and is lit while its [filter] is on, which leaves so [many]. */
 @Composable
-fun FilterButton(filter: GameFilter, many: Int, onFilter: (GameFilter) -> Unit) {
+fun FilterButton(filter: GameFilter, many: Int, onFilter: (GameFilter) -> Unit) = FilterButton(filter.isOn, many, onClear = { onFilter(filter.cleared) }) {
+    val playing = setOfNotNull(filter.playing?.coerceAtMost(MANY))
+
+    Picks(R.string.setup_players, (1..MANY).toList(), playing, { if (it == MANY) stringResource(R.string.home_or_more, it) else "$it" }) { onFilter(filter.copy(playing = it.takeIf { it !in playing })) }
+    Picks(R.string.difficulty, Difficulty.entries, filter.difficulties, { stringResource(it.title) }) { onFilter(filter.copy(difficulties = filter.difficulties.toggled(it))) }
+    Picks(R.string.length, Length.entries, filter.lengths, { stringResource(it.title) }) { onFilter(filter.copy(lengths = filter.lengths.toggled(it))) }
+    filter.sharing?.let { SwitchRow(stringResource(R.string.pass_and_play), it, "sharing") { isOn -> onFilter(filter.copy(sharing = isOn)) } }
+}
+
+/** Opens the [choices] that narrow a list of games, and is lit while that [isOn], which leaves so [many] until it is [cleared][onClear]. */
+@Composable
+fun FilterButton(isOn: Boolean, many: Int, onClear: () -> Unit, choices: @Composable () -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
 
     Named(stringResource(R.string.filters)) {
         IconButton(onClick = { isOpen = true }) {
-            Icon(painterResource(R.drawable.ic_filter), stringResource(R.string.filters), tint = if (filter.isOn) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+            Icon(painterResource(R.drawable.ic_filter), stringResource(R.string.filters), tint = if (isOn) MaterialTheme.colorScheme.primary else LocalContentColor.current)
         }
     }
 
-    if (isOpen) FilterSheet(filter, many, onFilter, onClose = { isOpen = false })
-}
-
-@Composable
-private fun FilterSheet(filter: GameFilter, many: Int, onFilter: (GameFilter) -> Unit, onClose: () -> Unit) {
-    Sheet(onClose, Modifier.testTag(FILTERS_TAG).verticalScroll(rememberScrollState())) { close ->
-        val playing = setOfNotNull(filter.playing?.coerceAtMost(MANY))
-
-        Picks(R.string.setup_players, (1..MANY).toList(), playing, { if (it == MANY) stringResource(R.string.home_or_more, it) else "$it" }) { onFilter(filter.copy(playing = it.takeIf { it !in playing })) }
-        Picks(R.string.difficulty, Difficulty.entries, filter.difficulties, { stringResource(it.title) }) { onFilter(filter.copy(difficulties = filter.difficulties.toggled(it))) }
-        Picks(R.string.length, Length.entries, filter.lengths, { stringResource(it.title) }) { onFilter(filter.copy(lengths = filter.lengths.toggled(it))) }
-        filter.sharing?.let { SwitchRow(stringResource(R.string.pass_and_play), it, "sharing") { isOn -> onFilter(filter.copy(sharing = isOn)) } }
+    if (isOpen) Sheet(onClose = { isOpen = false }, Modifier.testTag(FILTERS_TAG).verticalScroll(rememberScrollState())) { close ->
+        choices()
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { onFilter(filter.cleared) }, enabled = filter.isOn) { Text(stringResource(R.string.filters_clear)) }
+            OutlinedButton(onClick = onClear, enabled = isOn) { Text(stringResource(R.string.filters_clear)) }
             Button(onClick = close, Modifier.weight(1f)) {
                 Text(if (many == 0) stringResource(R.string.search_none) else pluralStringResource(R.plurals.filters_show, many, many), textAlign = TextAlign.Center)
             }
@@ -87,10 +88,9 @@ private fun FilterSheet(filter: GameFilter, many: Int, onFilter: (GameFilter) ->
     }
 }
 
-
 /** A chip for each of [all], under what they are [called], with those [picked] lit. [onPick] is told of the one touched. */
 @Composable
-private fun <T> Picks(called: Int, all: List<T>, picked: Set<T>, title: @Composable (T) -> String, onPick: (T) -> Unit) {
+internal fun <T> Picks(called: Int, all: List<T>, picked: Set<T>, title: @Composable (T) -> String, onPick: (T) -> Unit) {
     Column {
         Heading(stringResource(called))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,9 +106,7 @@ private fun <T> Picks(called: Int, all: List<T>, picked: Set<T>, title: @Composa
 fun FiltersOn(filter: GameFilter, onFilter: (GameFilter) -> Unit) {
     if (!filter.isOn) return
 
-    val scroll = rememberScrollState()
-
-    Row(Modifier.fadingEdges(scroll, Orientation.Horizontal).horizontalScroll(scroll), Arrangement.spacedBy(8.dp)) {
+    FiltersOn {
         filter.playing?.let { On(if (it == MANY) stringResource(R.string.filter_many, it) else playersOf(it..it)) { onFilter(filter.copy(playing = null)) } }
         if (filter.difficulties.isNotEmpty()) On(filter.difficulties.sorted().map { stringResource(it.title) }.joinToString()) { onFilter(filter.copy(difficulties = emptySet())) }
         if (filter.lengths.isNotEmpty()) On(filter.lengths.sorted().map { stringResource(it.title) }.joinToString()) { onFilter(filter.copy(lengths = emptySet())) }
@@ -116,6 +114,14 @@ fun FiltersOn(filter: GameFilter, onFilter: (GameFilter) -> Unit) {
     }
 }
 
+/** One row of what a list is narrowed by, each an [On]. */
 @Composable
-private fun On(words: String, onOff: () -> Unit) =
+internal fun FiltersOn(filters: @Composable () -> Unit) {
+    val scroll = rememberScrollState()
+
+    Row(Modifier.fadingEdges(scroll, Orientation.Horizontal).horizontalScroll(scroll), Arrangement.spacedBy(8.dp)) { filters() }
+}
+
+@Composable
+internal fun On(words: String, onOff: () -> Unit) =
     InputChip(selected = true, onClick = onOff, label = { Text(words) }, trailingIcon = { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.filter_off), Modifier.size(InputChipDefaults.IconSize)) })

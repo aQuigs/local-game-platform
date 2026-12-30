@@ -226,6 +226,9 @@ abstract class Pool<T : Kept>(private val fresh: T) : Game<PoolState<T>> {
 
     override fun outcome(state: PoolState<T>): Outcome? = state.winner?.let { wonBy(setOf(it)) }
 
+    // How many balls or fouls whoever won had left says little of how well they played
+    override fun meritOf(score: String): Double? = null
+
     override val stats: Stats<PoolState<T>> = Stats(
         sum("Balls sunk") { seat -> if (before.isRolling && before.seat == seat) before.left.size - after.left.size else 0 },
         mostInARow("Most shots in a row") { seat -> if (before.isRolling && !after.isRolling && before.seat == seat) (after.winner ?: after.seat) == seat else null },
