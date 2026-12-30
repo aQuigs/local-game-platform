@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.wonBy
 import kotlin.time.Duration
@@ -136,6 +137,20 @@ class LastMoveTest {
         match.play(ann, done)
         match.play(bea, okay)
         assertEquals("what was let go on is seen only now", 7 to 5, match.shown.run { version to replaysFrom })
+    }
+
+    @Test
+    fun aTryThatIsRefusedLeavesTheMoveBeforeIt() {
+        val cheat = Move.Say("Cheat")
+        val match = Hosted(object : Game<Laid> by laying {
+            override fun tries(state: Laid, seat: Seat) = listOf(Try(cheat, always = true))
+        })
+        match.play(ann, lay)
+        match.goOn()
+        match.play(ann, cheat)
+        match.play(ann, okay)
+
+        assertEquals(5 to 0, match.shown.run { version to replaysFrom })
     }
 
     @Test

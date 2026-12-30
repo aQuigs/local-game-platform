@@ -440,11 +440,15 @@ object Kickback : CardGame<KickbackState> {
 
     private fun KickbackState.madeOf(cards: List<Card>) = setGoals.madeOf(cards, rules.long)
 
-    /** What ends the turn, with as many cards in hand as there are between turns. */
-    private fun KickbackState.ending(): Choice<KickbackState> = when {
-        spare > 0 -> Move.Play(hand(turn), table[hand(turn)].indices.toList(), discard, most = spare, word = "Discard $spare & end turn", least = spare).then { discarding(it.positions) }
-        spare < 0 -> Move.Say("Draw ${-spare} & end turn").then { refilling() }
-        else -> endTurn.then { ended() }
+    /** What ends the turn, with as many cards in hand as there are between turns. After a set, that set is still the last move to see again. */
+    private fun KickbackState.ending(): Choice<KickbackState> {
+        val isPassing = effects != null
+
+        return when {
+            spare > 0 -> Move.Play(hand(turn), table[hand(turn)].indices.toList(), discard, most = spare, word = "Discard $spare & end turn", least = spare).then(isPassing = isPassing) { discarding(it.positions) }
+            spare < 0 -> Move.Say("Draw ${-spare} & end turn").then(isPassing = isPassing) { refilling() }
+            else -> endTurn.then(isPassing = isPassing) { ended() }
+        }
     }
 
     private fun KickbackState.refusal(cards: List<Card>): String {

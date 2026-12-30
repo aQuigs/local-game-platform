@@ -720,6 +720,21 @@ class KickbackTest {
     }
 
     @Test
+    fun whatEndsTheTurnOfASetLeavesItTheLastMoveToSeeAgain() {
+        val house = "7C 7H 7S 2C 2D"
+        val rest = listOf("3H", "4H", "5H", "6S", "8D", "9D", "10D", "JC", "QS", "KS")
+
+        for (kept in listOf(10, 9, 5)) {
+            val held = game("$house ${rest.take(kept).joinToString(" ")}", "6H", progress = listOf(on(FULL_HOUSE), on(TWO_PAIR)))
+            val played = held.playing(house)
+            fun KickbackState.isPassing(end: Move) = Kickback.choices(this, a).single { it.move == end }.isPassing
+
+            assertEquals("after a set, with $kept cards left", true, played.isPassing(played.moves().first()))
+            assertEquals("with no set, with ${kept + 5} cards", false, held.isPassing(held.moves().first()))
+        }
+    }
+
+    @Test
     fun manyGoalsGoByQuicker() {
         fun paused(goals: Int) = List(goals) { Kickback.pause(game("5H", "6H").copy(effects = Effects(a, FLUSH, List(goals) { b }, done = it))) }
 
