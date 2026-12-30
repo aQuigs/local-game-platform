@@ -35,6 +35,7 @@ object FourSouls : Game<Table> {
     override val traits = Traits(Length.LONG, Difficulty.HARD)
     override val serializer = Table.serializer()
     override val players = 2..6
+    override val usualMost = 4
     override val category = GameCategory.CARDS
     override val isNiche = true
     override val wire = 221

@@ -61,6 +61,7 @@ object Catan : Game<CatanState> {
     override val inPlay get() = recorded
     override val wire = 227
     override val players = 2..6
+    override val usualMost = 4
     override val category = GameCategory.BOARD
     override val hasHands = true
 
