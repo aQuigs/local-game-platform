@@ -32,6 +32,7 @@ import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
@@ -136,6 +137,8 @@ object Mastermind : Game<MastermindState> {
     override fun onward(state: MastermindState): MastermindState? = if (state.stage == Stage.SCORING) state.scored() else null
 
     override fun outcome(state: MastermindState): Outcome? = if (state.isOver) placedByLowest(players.last) { state.needed[it.index] } else null
+
+    override fun meritOf(score: String) = theLessTheBetter(score)
 
     override val stats: Stats<MastermindState> = Stats(
         most("Best first guess") { seat -> guessed(seat)?.takeIf { before.guesses.size == 1 }?.let { before.code.key(it) }?.run { right + misplaced } },

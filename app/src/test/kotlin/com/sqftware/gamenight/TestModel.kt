@@ -1,5 +1,7 @@
 package com.sqftware.gamenight
 
+import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.platform.GameHistory
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Pace
 import com.sqftware.gamenight.platform.PlayerStats
@@ -7,6 +9,7 @@ import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SavedPremoves
+import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestPresence
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.TestUpdates
@@ -27,6 +30,7 @@ internal fun testModel(playerName: TestStore = TestStore(), pace: Pace = Pace.UN
     SavedFavorites(TestStore()),
     HouseRules(TestStore()),
     PlayerStats(TestStore()),
+    GameHistory(TestJournals()["games"], Catalog),
     SavedLook(TestStore()),
     SavedWording(TestStore()),
     SavedCueSettings(TestStore()),

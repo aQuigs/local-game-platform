@@ -41,6 +41,7 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
@@ -183,6 +184,8 @@ object MexicanTrain : Game<MexicanTrainState> {
 
     override fun outcome(state: MexicanTrainState): Outcome? =
         if (state.turn == null && state.round >= state.rules[roundsOption]) state.scores.outcome(lowestWins = true) else null
+
+    override fun meritOf(score: String) = theLessTheBetter(score)
 
     override val stats: Stats<MexicanTrainState> = Stats(
         count("Went out") { seat -> isRoundOver && after.hands.getValue(seat).isEmpty() },

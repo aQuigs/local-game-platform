@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -92,6 +93,11 @@ class NearbyPlayTest : PhonesNearby() {
         shoot("host-game-over")
         tap("Play again")
         await("a new deal") { !compose.shows("Game over") }
+
+        compose.openAtTable("Past games")
+        await("the game with Bea, who is at the table") { compose.shows(hasText("War") and hasText("1st")) && compose.shows(hasText("Bea") and isSelected()) }
+        shoot("history-at-the-table")
+        compose.closeOverAll()
         compose.onAllNodesWithContentDescription("Deck, 26 cards", substring = true).assertCountEquals(2)
 
         playToTheEnd(here = Seat(0), other = bea)

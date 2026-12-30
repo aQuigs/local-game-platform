@@ -41,6 +41,7 @@ import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import com.sqftware.gamenight.table.tryAny
@@ -181,6 +182,8 @@ object Tens : CardGame<TensState> {
     override fun outcome(state: TensState): Outcome? = with(state) {
         if (stillIn.size > 1) null else placedByHighest(scores.size, Tiebreaker("lower score") { -scores.getValue(setOf(it)) }) { outIn[it] ?: Int.MAX_VALUE }
     }
+
+    override fun meritOf(score: String) = if ("Score" in score) theLessTheBetter(score) else null
 
     override val stats: Stats<TensState> = Stats(
         count("Rounds won") { seat -> isRoundDone && moveOf(seat) is Move.Play },

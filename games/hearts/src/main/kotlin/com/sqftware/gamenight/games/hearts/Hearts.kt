@@ -33,6 +33,7 @@ import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.outcome
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.sum
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import kotlinx.serialization.Serializable
@@ -111,6 +112,8 @@ object Hearts : TrickGame<HeartsState>() {
 
     override fun outcome(state: HeartsState): Outcome? =
         if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome(lowestWins = true) else null
+
+    override fun meritOf(score: String) = theLessTheBetter(score)
 
     override val stats: Stats<HeartsState> = Stats(
         count("Hands won") { seat -> isHandOver && after.scored(seat) == after.tricks.playing.minOf { after.scored(it) } },

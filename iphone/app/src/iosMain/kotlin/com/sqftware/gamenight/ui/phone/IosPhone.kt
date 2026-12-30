@@ -23,6 +23,7 @@ import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSBundle
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitDay
+import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSTemporaryDirectory
@@ -51,7 +52,7 @@ private object IosPhone : Phone {
             days <= 0 -> "Today"
             days == 1L -> "Yesterday"
             days < 7 -> "$days days ago"
-            else -> NSDateFormatter().apply { setLocalizedDateFormatFromTemplate("MMMd") }.stringFromDate(moment.date)
+            else -> (if (moment.isThisYear) DayThisYear else Day).stringFromDate(moment.date)
         }
     }
 
@@ -113,5 +114,11 @@ private object IosPhone : Phone {
 private fun daysSince(moment: Instant): Long = NSCalendar.currentCalendar.run {
     components(NSCalendarUnitDay, fromDate = startOfDayForDate(moment.date), toDate = startOfDayForDate(NSDate()), options = 0u).day
 }
+
+// Slow to make, and a long list asks for many days
+private val DayThisYear by lazy { NSDateFormatter().apply { setLocalizedDateFormatFromTemplate("MMMd") } }
+private val Day by lazy { NSDateFormatter().apply { setLocalizedDateFormatFromTemplate("yMMMd") } }
+
+private val Instant.isThisYear get() = NSCalendar.currentCalendar.isDate(date, equalToDate = NSDate(), toUnitGranularity = NSCalendarUnitYear)
 
 private val Instant.date get() = NSDate.dateWithTimeIntervalSince1970(toEpochMilliseconds() / 1000.0)

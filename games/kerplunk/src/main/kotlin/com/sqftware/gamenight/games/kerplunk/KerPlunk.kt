@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.quarter
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.toldAsSpin
 import kotlin.math.roundToInt
@@ -205,6 +206,8 @@ object KerPlunk : Game<KerPlunkState> {
     )
 
     override fun outcome(state: KerPlunkState) = if (state.marbles.any { it.tray == null }) null else placedByLowest(state.players, score = state::score)
+
+    override fun meritOf(score: String) = theLessTheBetter(score)
 
     override val stats: Stats<KerPlunkState> = Stats(
         count("Safe pulls") { seat -> isPullOver && dropped(seat) == 0 },

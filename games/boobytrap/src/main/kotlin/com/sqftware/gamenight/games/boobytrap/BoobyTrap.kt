@@ -22,6 +22,7 @@ import com.sqftware.gamenight.table.SpringTray
 import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Traits
+import com.sqftware.gamenight.table.amountIn
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.inTurnAfter
@@ -29,6 +30,7 @@ import com.sqftware.gamenight.table.listed
 import com.sqftware.gamenight.table.mostInARow
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
@@ -174,6 +176,8 @@ object BoobyTrap : Game<BoobyTrapState> {
     override fun pause(state: BoobyTrapState) = if (state.shown?.bar == SpringTray.PULLED) 1.seconds else 400.milliseconds
 
     override fun outcome(state: BoobyTrapState) = if (state.isOver) placedByHighest(state.players) { state.score(it) } else null
+
+    override fun meritOf(score: String) = if ("Springs left" in score) theLessTheBetter(score) else amountIn(score)
 
     override val stats: Stats<BoobyTrapState> = Stats(
         atTheEnd("Points kept") { seat -> keptPoints(seat) },

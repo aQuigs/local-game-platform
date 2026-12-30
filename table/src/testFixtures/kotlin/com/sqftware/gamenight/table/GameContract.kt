@@ -126,6 +126,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open fun checks(playthrough: Playthrough<S>): List<MatchCheck<S>> = listOf(
         ::theEndPlacesEverySeatOnceAndLeavesNoMoves,
         ::aPlaceAheadOfOneThatCameToTheSameNamesItsTiebreaker,
+        ::whoeverWonHasTheBetterScore,
         thoseWhoWinTogetherCouldPickTo(playthrough),
         partnersAreShownAsSuch(playthrough),
         ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
@@ -268,6 +269,16 @@ abstract class GameContract<S>(private val game: Game<S>) {
         for ((place, score) in scores.dropLast(1).withIndex()) {
             assertTrue("$told: $score in both place $place and the next, with no Tiebreaker", score == null || score != scores[place + 1] || place in tiebreaks)
         }
+    }
+
+    /** For past games to be listed with the best first. */
+    private fun whoeverWonHasTheBetterScore(match: Match<S>, told: String) {
+        val places = match.outcome?.places ?: return
+        val view = match.snapshot(match.seats.first()).view
+        val (won, lost) = listOf(places.first(), places.last()).map { view.scoreOf(it) ?: return }
+        val (more, less) = listOf(won, lost).map { game.meritOf(it) ?: return }
+
+        assertTrue("$told: won with $won over $lost, which Game.meritOf says is better", more >= less)
     }
 
     private fun thoseWhoWinTogetherCouldPickTo(playthrough: Playthrough<S>): MatchCheck<S> = { match, told ->

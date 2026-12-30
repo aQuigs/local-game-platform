@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -32,6 +33,7 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
+import com.sqftware.gamenight.platform.PastGame
 import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.PlayerName
 import com.sqftware.gamenight.platform.SeatLink
@@ -41,6 +43,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LeaveDialog
 import com.sqftware.gamenight.ui.LocalExample
+import com.sqftware.gamenight.ui.LocalPastGames
 import com.sqftware.gamenight.ui.LocalSettings
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.NightScores
@@ -64,6 +67,7 @@ import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
+import com.sqftware.gamenight.ui.stats.HistoryScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
 import com.sqftware.gamenight.ui.table.LocalGravity
 import com.sqftware.gamenight.ui.table.LocalHeard
@@ -196,7 +200,12 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
             )
         }
 
-        is Screen.Stats -> StatsScreen(screen.tallies, onBack = model::home)
+        is Screen.Stats -> {
+            var isLookingBack by rememberSaveable { mutableStateOf(false) }
+
+            StatsScreen(screen.tallies, onHistory = { isLookingBack = true }, onBack = model::home)
+            if (isLookingBack) PastGames(model) { isLookingBack = false }
+        }
 
         Screen.Look -> SettingScreen(Setting.LOOK, model, onBack = model::home)
 
@@ -274,17 +283,27 @@ private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () ->
     Setting.LOOK -> LookScreen(model.look, model.wording, onChange = model::wear, onReword = model::reword, onBack)
 }
 
-/** A [table] whose menu and lobby open those [offered] over it, where what its player alone hears is given by [cues]. They are kept out of it, to stay open as it turns to another player or game. */
+/** Every game that ended on this phone, over the whole screen, narrowed at first to those that all of [with] were in. */
 @Composable
-private fun WithSettings(model: GameNightModel, cues: Cues, offered: List<Setting> = Setting.entries, table: @Composable () -> Unit) {
+private fun PastGames(model: GameNightModel, with: Set<String> = emptySet(), onClose: () -> Unit) = OverAll(onClose) {
+    val past by produceState<List<PastGame>?>(initialValue = null, model) { value = model.pastGames() }
+
+    past?.let { HistoryScreen(it, Catalog, with, onBack = onClose) }
+}
+
+/** A [table] whose menu and lobby open those [offered] over it, and its menu the past games of [everyone] there, where what its player alone hears is given by [cues]. They are kept out of it, to stay open as it turns to another player or game. */
+@Composable
+private fun WithSettings(model: GameNightModel, cues: Cues, everyone: Collection<String>, offered: List<Setting> = Setting.entries, table: @Composable () -> Unit) {
     var opened by rememberSaveable { mutableStateOf<Setting?>(null) }
+    var isLookingBack by rememberSaveable { mutableStateOf(false) }
     val close = { opened = null }
     val heard = remember(model, cues) { { cue: Heard -> model.tableCues.hear(cue, cues) } }
     val kept = remember(model, cues) { { kept: Heard, part: Float, pace: Float -> model.tableCues.keep(kept, part, pace, cues) } }
 
-    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.associateWith { setting -> { opened = setting } } }, LocalHeard provides heard, LocalKept provides kept, content = table)
+    CompositionLocalProvider(LocalSettings provides remember(offered) { offered.associateWith { setting -> { opened = setting } } }, LocalPastGames provides { isLookingBack = true }, LocalHeard provides heard, LocalKept provides kept, content = table)
 
     opened?.let { OverAll(close) { SettingScreen(it, model, onBack = close) } }
+    if (isLookingBack) PastGames(model, everyone.toSet()) { isLookingBack = false }
 }
 
 @Composable
@@ -298,7 +317,7 @@ private fun OnThisPhone(screen: Screen.Playing, model: GameNightModel, cues: Cue
         TableScreen(players, links, role, game.name, guide, model.handOrders, onlookers, model.told.notices) { model.notebooks[screen.game.id, it] }
     }
 
-    WithSettings(model, cues) {
+    WithSettings(model, cues, setup.sharedBy.filter { it.isNotEmpty() }) {
         if (game.isPassedAround) {
             PassedAround(players, screen.links, role, screen.looker, onLook = { screen.looker = it }) { link, onlookers -> table(listOf(link), if (game.isPeeked) onlookers else emptyList()) }
         } else {
@@ -317,7 +336,7 @@ private fun Hosted(screen: Screen.Hosting, model: GameNightModel, cues: Cues, on
 
     val place = screen.table.place.collectAsState(initial = null).value ?: return
 
-    Chatting(screen.chat, place.me, watchers = place.watchers) { WithSettings(model, cues) { Hosted(screen, place, model, onTell) } }
+    Chatting(screen.chat, place.me, watchers = place.watchers) { WithSettings(model, cues, place.others) { Hosted(screen, place, model, onTell) } }
 }
 
 @Composable
@@ -450,7 +469,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, network: Acc
                 else -> Chatting(screen.chat, place.me, visit.returning, place.watchers) {
                     SideEffect { isSeated = true }
                     // Not their look, which is the host's here
-                    WithSettings(model, cues, listOf(Setting.SOUND)) {
+                    WithSettings(model, cues, place.others, listOf(Setting.SOUND)) {
                         if (link == null) {
                             GuestLobby(place, visit.returning, model.favorites, onVote = screen.visited::vote, onPick = { pick -> place.game?.let { screen.visited.pick(it, pick) } }, onLeave = model::home)
                         } else {
@@ -464,6 +483,9 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, network: Acc
         }
     }
 }
+
+/** All who play but this phone's player, whom every game of theirs has. */
+private val Place.others get() = players - me
 
 private fun Place.seated() = players.mapIndexed { index, name -> Player(Seat(index), name, away = Seat(index) in away) }
 

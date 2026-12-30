@@ -217,7 +217,7 @@ class SavedGames(
     private fun kept(id: String, lastPlayed: Instant): KeptGame {
         val lines = read(id)
         val dealt = format.decodeFromString<Dealt>(lines.first())
-        val game = games.first { dealt.game == it.name || dealt.game == it.formerName }
+        val game = checkNotNull(games.called(dealt.game))
         val (names, table) = lines.asReversed().firstNotNullOf { line -> line.takeIf { it.startsWith("""{"type":"seated"""") }?.asLine() as Seated? }
 
         return KeptGame(id, game, dealt.players, game.options.read(dealt.rules::get), names, table, lastPlayed)

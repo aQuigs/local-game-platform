@@ -219,6 +219,9 @@ object Clue : Game<ClueState> {
 
     override fun outcome(state: ClueState): Outcome? = wonBy(state.winners, state.hands.size)
 
+    // How many cards one holds
+    override fun meritOf(score: String): Double? = null
+
     override val stats: Stats<ClueState> = Stats(
         count("Suggestions") { seat -> starts { it.phase == Phase.Suggested } && before.turn == seat },
         count("Nobody had any") { seat -> before.phase is Phase.Passed && after.phase == Phase.Answered && before.turn == seat },

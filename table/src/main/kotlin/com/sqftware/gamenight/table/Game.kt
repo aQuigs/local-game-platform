@@ -314,6 +314,9 @@ interface Game<S> {
     /** Null while the game is still being played. */
     fun outcome(state: S): Outcome?
 
+    /** How good a [score] is, in the words that its [view] has for it at the end: the higher the better, whatever wins the game. Null where it does not tell a better game from a worse. */
+    fun meritOf(score: String): Double? = amountIn(score)
+
     /**
      * What [state] leaves each seat with, or null for a game that is not played for money, or not for each seat's own. Asked once the game is over.
      */
