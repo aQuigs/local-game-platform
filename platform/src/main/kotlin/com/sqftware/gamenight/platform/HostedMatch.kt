@@ -47,6 +47,9 @@ internal val LONGEST_CLOSE = 3.seconds
 /** How long a match that held goes on holding once it need not, for everyone to look back at it. */
 internal val COUNTDOWN = 3.seconds
 
+/** How long a seat that was nudged is not nudged again, by anyone. */
+internal val BETWEEN_NUDGES = 20.seconds
+
 /** More than any hand has, for no card to go by the number of one in an earlier hand that its player last put. */
 private const val MOST_IN_HAND = 1_000
 
@@ -69,7 +72,7 @@ internal data class Moment(val since: Int, val after: Long)
  * A move raced for there counts the time it was offered before, up to the last of them.
  *
  * Where it [isRealTime][Match.isRealTime], it holds while a seat it waits on is [away], with its time standing still, unless the host
- * [goes on without them][goOnWithout], and goes on a [COUNTDOWN] after.
+ * [goes on without them][goOnWithout], and goes on a [COUNTDOWN] after. Only the seats that are [nudgeable] can be nudged.
  */
 internal class HostedMatch(
     match: Match<*>,
@@ -80,6 +83,7 @@ internal class HostedMatch(
     private val onOver: (Outcome, Takings?) -> Unit = { _, _ -> },
     private val changes: GameLog = GameLog(match),
     private val away: () -> Set<Seat> = { emptySet() },
+    private val nudgeable: () -> Set<Seat> = { emptySet() },
 ) {
     private class Held(val seat: Seat, val move: Move, val seen: Int, val made: ComparableTimeMark, val took: Duration)
 
@@ -110,6 +114,10 @@ internal class HostedMatch(
     private val drawn = MutableStateFlow(changes.drawn)
     // By all who hear it. In no journal and no log, for nobody else ever to read it
     private val confided = MutableStateFlow(emptyMap<Set<Seat>, List<Confidence>>())
+    // Who nudged each seat that was lately, or null once the game has stopped waiting on it since
+    private val nudged = MutableStateFlow(emptyMap<Seat, Seat?>())
+    // Those a nudge reaches now. One whose line drops is still not to be nudged again too soon once it is back
+    private val reached = MutableStateFlow(nudgeable())
     private val lock = SynchronizedObject()
     private val time = MatchTime(clock)
     // How long each version had lasted when the match was cut short, which a race counts
@@ -148,6 +156,8 @@ internal class HostedMatch(
             override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.sizeBy(seat.index) ?: 0, more)
 
             override fun confide(text: String, to: Set<Seat>) = confide(seat, text, to)
+
+            override fun nudge() = nudge(seat)
         }
     }
 
@@ -172,6 +182,8 @@ internal class HostedMatch(
         override val drawings = views.map { it.sketches }.distinctUntilChanged().combine(drawn) { seen, all -> all.filterKeys { it in seen } }.distinctUntilChanged()
 
         override val confidences = views.map { it.confides }.distinctUntilChanged().combine(confided) { others, all -> if (others.isEmpty()) null else all[others + listOfNotNull(seat)].orEmpty() }.distinctUntilChanged()
+
+        override val nudges = reached.combine(nudged) { seats, by -> seats.filter { it !in by || by[it] != null }.associateWith(by::get) }.distinctUntilChanged()
 
         override fun play(move: Move, seen: Int) = Unit
     }
@@ -198,8 +210,11 @@ internal class HostedMatch(
         }
     }
 
-    /** Holds, or goes on, as the seats [away] now call for. */
-    fun awayChanged() = synchronized(lock) { reconsider() }
+    /** Holds, or goes on, as the seats [away] now call for, with those that are now [nudgeable]. */
+    fun awayChanged() = synchronized(lock) {
+        reached.value = nudgeable()
+        reconsider()
+    }
 
     /** Times [seat], back on a new line, from now on whatever came up before. */
     fun comesBack(seat: Seat) = synchronized(lock) {
@@ -327,6 +342,17 @@ internal class HostedMatch(
         if (to.isNotEmpty() && to == playing.snapshot(seat).view.confides) confided.update { it + (to + seat).let { heard -> heard to it[heard].orEmpty().saying(seat, text) } }
     }
 
+    /** As [SeatLink.nudge]. */
+    fun nudge(by: Seat) = synchronized(lock) {
+        val waitedOn = playing.toAct
+        val free = (waitedOn intersect reached.value) - nudged.value.keys
+
+        if (holding == null && by !in waitedOn && free.isNotEmpty()) {
+            nudged.update { it + free.associateWith { by } }
+            pace.after(BETWEEN_NUDGES) { nudged.update { it - free } }
+        }
+    }
+
     /** What this stops, if anything, runs by the match's timer, and so for no longer than that has. A line that is slow makes it less, by however much. */
     private fun Move.possible() =
         if (this is Move.Press && after > 0) copy(after = minOf(after.toLong(), (shown[playing.timerSince].elapsedNow() + LONGEST_WAIT).inWholeMilliseconds).toInt()) else this
@@ -383,6 +409,7 @@ internal class HostedMatch(
         shown += now
         made += clock.markNow().takeIf { !next.isRace && (step !is Step.Made || next.able.isEmpty()) }
         lastMoves.took(step, before, next, shown)
+        nudged.update { all -> all.mapValues { (seat, by) -> by.takeIf { seat in next.toAct } } }
         val isOver = next.outcome != null
         reconsider(next, if (isOver && !next.areResultsSlow) resultsOf(next) else null)
         lastMoves.shows(state.value::seenBy)

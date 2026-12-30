@@ -728,6 +728,8 @@ class TableCuesTest {
         override val seat = me
         override val snapshots = MutableStateFlow(now)
 
+        override val nudges = MutableStateFlow(emptyMap<Seat, Seat?>())
+
         override fun play(move: Move, seen: Int) = Unit
     }
 
@@ -1057,6 +1059,46 @@ class TableCuesTest {
         show(link, shown("7H 8H", over = true))
 
         assertEquals(listOf(Cue.YOUR_TURN), cues.feltInSight)
+    }
+
+    private fun TestScope.nudge(link: WrittenLink, by: Seat?) {
+        link.nudges.value = mapOf(me to by)
+        runCurrent()
+    }
+
+    @Test
+    fun aNudgeIsHeardAndFeltInSightAndCallsAPlayerBackAsTheirSettingsHaveIt() = runTest {
+        val link = WrittenLink(shown(mine = true))
+        follow(link)
+        nudge(link, by = null)
+        assertEquals("before anyone nudges", emptyList<Cue>(), cues.feltInSight)
+        // The turn itself
+        cues.heard.clear()
+        cues.felt.clear()
+
+        nudge(link, by = Seat(1))
+        assertEquals(listOf(listOf(Cue.YOUR_TURN), listOf(Cue.YOUR_TURN)), listOf(cues.heard, cues.feltInSight))
+        assertEquals(listOf(true, true), listOf(cues.isCalling, cues.isCallLoud))
+
+        nudge(link, by = null)
+        settings = CueSettings(sound = false, reminder = null)
+        nudge(link, by = Seat(1))
+        assertEquals("with sound off", listOf(1, 2), listOf(cues.heard.size, cues.felt.size))
+
+        nudge(link, by = null)
+        settings = CueSettings(turnSound = false, vibration = false)
+        nudge(link, by = Seat(1))
+        assertEquals("with neither", listOf(1, 2), listOf(cues.heard.size, cues.felt.size))
+        assertEquals(false, cues.isCallLoud)
+    }
+
+    @Test
+    fun aNudgeAlreadyHeardIsNotHeardAgainAsTheTableIsFollowedAnew() = runTest {
+        val link = WrittenLink(shown(mine = true))
+        nudge(link, by = Seat(1))
+        follow(link)
+
+        assertEquals("the turn alone", listOf(listOf(Cue.YOUR_TURN), emptyList<Cue>()), listOf(cues.heard, cues.feltInSight))
     }
 
     @Test

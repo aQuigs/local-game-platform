@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -311,9 +312,12 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                         if (controlled && !onlyNamed) {
                             val aside = ui.premoves.queued
 
+                            val asked = hint(seat, ui, offer)
+                            val waitedOn = ui.seats.filter { it.toAct }
+
                             // Over the hint, whose lines hold everything where it is
                             Box {
-                                Hint(hint(seat, ui, offer), isSecret = ui.view.secretFacts.isNotEmpty(), Modifier.alpha(if (aside == null) 1f else 0f))
+                                Hint(asked ?: waitingWords(waitedOn, areNudged = waitedOn.all { it.isNudged || it.away }), isSecret = ui.view.secretFacts.isNotEmpty(), ui.onNudge.takeIf { asked == null && aside == null }, Modifier.alpha(if (aside == null) 1f else 0f))
                                 // By its last move, which is what it comes to
                                 if (aside != null) PremoveChip(ui.naming(aside.moves.last(), seat.seat), ui.premoves.onTakeBack, Modifier.matchParentSize().wrapContentHeight(Alignment.Top, unbounded = true).wrapContentWidth(Alignment.Start))
                             }
@@ -429,23 +433,26 @@ const val WORD_PAGES = "words"
 /** The dots under those. */
 const val WORD_DOTS = "dots"
 
-/** It shrinks before it takes more than its row has left for it. One that [isSecret] is not read out to the room by itself. */
+/** It shrinks before it takes more than its row has left for it. One that [isSecret] is not read out to the room by itself. A touch on it may [nudge][onNudge] those it names. */
 @Composable
-private fun Hint(words: String, isSecret: Boolean, modifier: Modifier = Modifier) {
+private fun Hint(words: String, isSecret: Boolean, onNudge: (() -> Unit)?, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.hint
+    var end by remember { mutableStateOf(Offset.Zero) }
+    val nudges = if (onNudge == null) Modifier else Modifier.padding(end = TrailRoom).wrapContentWidth(Alignment.Start).clickable(onClickLabel = stringResource(R.string.table_nudge), role = Role.Button, onClick = onNudge).trailed(painterResource(R.drawable.ic_nudge)) { end }
 
     Text(
         words,
-        modifier.fillMaxWidth().then(if (isSecret) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }),
+        modifier.fillMaxWidth().then(nudges).then(if (isSecret) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }),
         style = style.copy(lineHeight = 1.2.em),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+        onTextLayout = { end = it.end() },
     )
 }
 
+/** What a seat is told of what it can do, or null where that is only whom the table waits on. */
 @Composable
-private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
-    val waitingOn = ui.seats.filter { it.toAct }
+private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String? {
     val touchesPiles = offer.touchesPiles && offer.pick == null
     // Of all it is offered, as what it is to do is the same in the moment before it can be touched
     val moves = ui.moves[seat.seat].orEmpty()
@@ -458,7 +465,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         ui.holdup?.words != null -> ui.holdup.words
         ui.view.secretFacts.isNotEmpty() -> LocalWording.current.of(ui.view.secretFacts.joinToString(" · "))
         // Its turn has yet to come, whatever it may pick for it, unless only a touch on the table says where that goes
-        ui.premoves.areOffered && (offer.ready.isEmpty() || offer.played != null) -> waitingWords(waitingOn)
+        ui.premoves.areOffered && (offer.ready.isEmpty() || offer.played != null) -> null
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
         offer.turn != null || offer.tried != null -> stringResource(R.string.table_turn_picked)
         // Which brings back what else there is to do, as what it asks for says
@@ -471,15 +478,15 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         offer.score != null -> ""
         seat.toAct && offer.scores.isNotEmpty() -> stringResource(if (offer.keeps) R.string.table_keep_or_score else R.string.table_score_hint)
         // Until a pick is a whole play there is nothing to press, which a player new to the table should not have to guess
-        !seat.toAct && moves.all { it is Move.PointAt || it is Move.Say || it is Move.Write } -> waitingWords(waitingOn)
+        !seat.toAct && moves.all { it is Move.PointAt || it is Move.Say || it is Move.Write } -> null
         offer.picks && offer.onlyTurn == null -> if (offer.ready.isEmpty() && !offer.staysPicked) ui.view.piles.first { it.id in offer.sources }.kind.let { stringResource(if (touchesPiles && it.isCard) R.string.table_pick_or_tap_pile else it.look.pick) } else ""
         seat.toAct && offer.turns.isNotEmpty() && turn != null -> stringResource(turn)
         seat.toAct && offer.turns.isNotEmpty() && null !in offer.turns -> stringResource(R.string.table_tap_named, oneOf(offer.turns.filterNotNull()))
         seat.toAct && choice != null -> stringResource(choice)
         seat.toAct && !offer.isEmpty -> if (touchesPiles || offer.turns.isNotEmpty()) stringResource(R.string.table_tap_pile) else if (ui.turn == TurnSign.BAR) "" else stringResource(R.string.table_your_turn)
         // A seat to act is waited on itself, even in the moment before what it is offered can be touched
-        seat.toAct || waitingOn.isEmpty() -> ""
-        else -> waitingWords(waitingOn)
+        seat.toAct -> ""
+        else -> null
     }
 }
 

@@ -70,6 +70,9 @@ const val HOST_TOLD = 210
 /** The first version whose app takes in what it [missed][FromHost.Missed]. */
 const val FILLING_IN = 296
 
+/** The first version whose app hears a nudge. */
+const val NUDGING = 301
+
 /** The most letters in one [FromHost.Missed] before they are packed, which leaves about a second's worth of a line that is barely up to a game. */
 private const val MOST_MISSED = 10_000
 
@@ -119,6 +122,11 @@ internal sealed interface FromGuest {
     @Serializable
     @SerialName("confide")
     data class Confide(val match: Int, val text: String, val to: Set<Seat>) : FromGuest
+
+    /** Nudges those whom the match waits on, as [SeatLink.nudge]. */
+    @Serializable
+    @SerialName("nudge")
+    data class Nudge(val match: Int) : FromGuest
 
     /** Answers a [FromHost.Call], once every move made up to its moment has been sent. */
     @Serializable
@@ -246,6 +254,11 @@ internal sealed interface FromHost {
     @Serializable
     @SerialName("confided")
     data class Confided(val confidences: List<Confidence>) : FromHost
+
+    /** As [SeatLink.nudges] in this match, sent when a guest is shown it and again whenever they change. */
+    @Serializable
+    @SerialName("nudges")
+    data class Nudges(val by: Map<Seat, Seat?>) : FromHost
 
     @Serializable
     @SerialName("parted")

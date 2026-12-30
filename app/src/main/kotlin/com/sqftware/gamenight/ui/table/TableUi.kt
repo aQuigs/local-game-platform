@@ -30,9 +30,9 @@ import com.sqftware.gamenight.ui.pieces.look
 
 /**
  * A seat as the table shows it. [here] is a seat played on this device, whose piles can be touched, and [away] one whose
- * player's device has lost its line.
+ * player's device has lost its line. One that [isNudged] has been since the table waits on it.
  */
-data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here: Boolean, val away: Boolean = false)
+data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here: Boolean, val away: Boolean = false, val isNudged: Boolean = false)
 
 /**
  * Everything the table draws, with the [moves] each seat played on this device is offered, of which it can make those that
@@ -45,6 +45,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * While it is the [turn] of the seat here, that is shown this way, and never at a table of seats that share a device.
  * What each seat has [chosen] or typed so far is kept there, if it is to outlast this table.
  * One that [isExample] is of a game that nobody here plays, whichever seat it is seen from.
+ * Those the table waits on are nudged [onNudge], where any can be for now.
  * The [notes] are those of its [Guide][com.sqftware.gamenight.platform.Guide].
  */
 data class TableUi(
@@ -71,6 +72,7 @@ data class TableUi(
     val onHandle: (Seat, change: (Handling) -> Handling) -> Unit = { _, _ -> },
     val chosen: MutableMap<Seat, Move>? = null,
     val notes: Map<String, List<String>> = emptyMap(),
+    val onNudge: (() -> Unit)? = null,
 )
 
 /** What there is to read on the back of a [piece], if anything. */

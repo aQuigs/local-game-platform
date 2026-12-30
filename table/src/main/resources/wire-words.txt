@@ -700,3 +700,6 @@
 298 token.picture 73000 73001 73002 73003
 299 PrintedBoard STRATEGO_LAKE_FOR_THREE STRATEGO_LAKE_FOR_FOUR
 300 Guide notes:map<String,list<String>>=
+301 FromGuest.nudge match:Int
+301 FromHost.nudges by:map<Seat,Seat?>
+301 type FromGuest.nudge FromHost.nudges

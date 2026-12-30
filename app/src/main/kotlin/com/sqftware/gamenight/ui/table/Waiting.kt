@@ -32,17 +32,19 @@ internal fun nth(place: Int): String {
 @Composable
 internal fun TableUi.holdupWords(): String = holdup?.words ?: waitingWords(seats.filter { it.toAct && it.away })
 
+/** That the table waits on [seats], or that they [areNudged]. */
 @Composable
-fun waitingWords(seats: List<SeatUi>): String {
+fun waitingWords(seats: List<SeatUi>, areNudged: Boolean = false): String {
     val (away, slow) = seats.partition { it.away }
     val names = allOf(away.map { it.name })
+    val waiting = if (areNudged) R.string.table_nudged else R.string.table_waiting_on
 
     return listOfNotNull(
         if (away.isEmpty()) null else pluralStringResource(R.plurals.table_offline, away.size, names),
         when {
             slow.isEmpty() -> null
-            slow.size > MOST_NAMED -> stringResource(R.string.table_waiting_on, pluralStringResource(R.plurals.home_players_just, slow.size, slow.size))
-            else -> stringResource(R.string.table_waiting_on, slow.joinToString { it.name })
+            slow.size > MOST_NAMED -> stringResource(waiting, pluralStringResource(R.plurals.home_players_just, slow.size, slow.size))
+            else -> stringResource(waiting, slow.joinToString { it.name })
         },
     ).joinToString(". ")
 }
