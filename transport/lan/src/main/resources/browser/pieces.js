@@ -251,7 +251,7 @@ function printed(deck, print) {
     const all = [...Object.keys(PRINTS[deck]), undefined];
     const [file, across, down] = SHEETS[deck];
 
-    return h('i', { class: 'picture', style: sheetAt(file, all.indexOf(print), across, down) });
+    return h('i', { class: 'picture', style: sheetAt(file, all.indexOf(print), across, down, PAST) });
 }
 
 /** What a card with a sign says, in full. */
@@ -443,8 +443,16 @@ const POSES = { DOT: 'dot up', PLAIN: 'dot down', RAZORBACK: 'razorback', TROTTE
 /** Where a picture is among so many `across` and `down`. */
 export const pictureAt = (picture, across, down) => `${(picture % across) * 100 / Math.max(across - 1, 1)}% ${(Math.floor(picture / across) % down) * 100 / Math.max(down - 1, 1)}%`;
 
-/** Shows one of the pictures of a `sheet`, which has so many `across` and `down`. */
-const sheetAt = (sheet, picture, across, down = 1) => `background: url(${sheet}) ${pictureAt(picture, across, down)} / ${across * 100}% ${down * 100}%`;
+/** How many pixels a picture that fills a card goes on past each edge, or a card that ends within a pixel shows a line of the next picture. */
+const PAST = 1;
+
+/** Shows one of the pictures of a `sheet`, which has so many `across` and `down`, going on so many pixels `past` each edge. */
+function sheetAt(sheet, picture, across, down = 1, past = 0) {
+    const [left, top] = pictureAt(picture, across, down).split(' ').map((at) => `calc(${at} + ${(parseFloat(at) / 50 - 1) * past}px)`);
+    const [wide, high] = [across, down].map((many) => `calc(${many * 100}% + ${many * 2 * past}px)`);
+
+    return `background: url(${sheet}) ${left} ${top} / ${wide} ${high}`;
+}
 
 function drawPig(pile, position) {
     const { pose, isTurned, isTouching } = pile.pieces[position];
@@ -649,7 +657,7 @@ function drawBadge(pile, position, looks = '', onclick = undefined) {
     const letters = [...(word ?? '').toUpperCase()].reduce((sum, letter) => sum + ({ M: 1.3, W: 1.3, I: .5 }[letter] ?? 1), 0);
 
     return h(onclick ? 'button' : 'div', { class: `card badge ${agent ?? ''} ${looks}`, onclick, 'aria-label': LOOKS.BADGE.spoken(pile.pieces[position]), ...followed(pile, word ?? name) },
-        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: sheetAt('agents.svg', picture, 7) }),
+        word ? h('span', { style: `--size: ${Math.min(.18, 1.15 / letters)}` }, h('i', {}, word), h('b', {}, word)) : h('em', { class: 'picture', style: sheetAt('agents.svg', picture, 7, 1, PAST) }),
     );
 }
 
