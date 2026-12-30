@@ -74,7 +74,8 @@ data class Takings(val each: List<Int>, val worth: Int = 1, val boughtIn: List<I
  *
  * One made [together] has its effect once every seat offered one has made it, or [Match.PATIENCE] after the first did.
  *
- * One that [isPassing] only lets what others did go on, as an OK to it, so that the [last move to see again][Game.isReplayed] is still theirs.
+ * One that [isPassing] only lets what was done before it go on, as an OK to it, or ends the turn that was done in, so that the
+ * [last move to see again][Game.isReplayed] is still that one.
  */
 class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: Any?, val together: Boolean = false, val isPassing: Boolean = false, val effect: (made: Move) -> S)
 

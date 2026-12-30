@@ -28,7 +28,7 @@ private val STILL = 1.seconds
 
 /**
  * What each seat is told to show the last move again, as a match goes on. One that is only [passing][Match.isPassing] is part of what came of the one
- * before it, as is time that runs out.
+ * before it, as is time that runs out or a try that is refused.
  */
 internal class LastMoves(match: Match<*>) {
     // The version just before the last move, and who handles a toy by it
@@ -67,7 +67,7 @@ internal class LastMoves(match: Match<*>) {
         // What a game lets be seen for longer is no wait, though it may name whose turn it still is
         at += minOf(lasted, if (step is Step.Made) WAITING else maxOf(before.pause, WAITING))
 
-        if (step is Step.Made && !before.isPassing(step.seat, step.move)) {
+        if (step is Step.Made && !next.wasTried && !before.isPassing(step.seat, step.move)) {
             val handled = step.seat.takeIf { step.move.isOngoing }
             val goesOn = handled != null && handled == handling && lasted < STILL
 
