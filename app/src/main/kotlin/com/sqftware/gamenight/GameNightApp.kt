@@ -291,7 +291,7 @@ private fun PastGames(model: GameNightModel, with: Set<String> = emptySet(), onC
     past?.let { HistoryScreen(it, Catalog, with, onBack = onClose) }
 }
 
-/** A [table] whose menu and lobby open those [offered] over it, and its menu the past games of [everyone] there, where what its player alone hears is given by [cues]. They are kept out of it, to stay open as it turns to another player or game. */
+/** A [table] whose menu and lobby open those [offered] over it, and its menu and result the past games of [everyone] there, where what its player alone hears is given by [cues]. They are kept out of it, to stay open as it turns to another player or game. */
 @Composable
 private fun WithSettings(model: GameNightModel, cues: Cues, everyone: Collection<String>, offered: List<Setting> = Setting.entries, table: @Composable () -> Unit) {
     var opened by rememberSaveable { mutableStateOf<Setting?>(null) }

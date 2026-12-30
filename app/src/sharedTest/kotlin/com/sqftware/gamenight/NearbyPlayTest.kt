@@ -91,6 +91,9 @@ class NearbyPlayTest : PhonesNearby() {
         playToTheEnd(here = Seat(0), other = bea)
         compose.onNodeWithText("1st", substring = true).assertExists()
         shoot("host-game-over")
+        tap("Past games")
+        await("the game just played") { compose.shows(hasText("War") and hasText("1st")) }
+        compose.closeOverAll()
         tap("Play again")
         await("a new deal") { !compose.shows("Game over") }
 

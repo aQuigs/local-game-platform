@@ -644,6 +644,7 @@ private fun WhatNext(role: Role, isAlone: Boolean, onLeave: () -> Unit, onStats:
         }
 
         onStats?.let { TextButton(it) { Text(stringResource(R.string.over_stats)) } }
+        LocalPastGames.current?.let { TextButton(it) { Text(stringResource(R.string.history_title)) } }
         TextButton(onAside) { Text(stringResource(R.string.over_aside)) }
         ChatButton()
     }

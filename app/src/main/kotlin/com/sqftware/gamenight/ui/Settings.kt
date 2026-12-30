@@ -15,7 +15,7 @@ enum class Setting(@get:StringRes val title: Int, @get:DrawableRes val icon: Int
 /** The settings that can be changed from the table on screen, in its lobby too, each with what opens it. */
 val LocalSettings = staticCompositionLocalOf { emptyMap<Setting, () -> Unit>() }
 
-/** Opens the past games of everyone at the table on screen, for its menu alone. */
+/** Opens the past games of everyone at the table on screen, for its menu and its result. */
 val LocalPastGames = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
