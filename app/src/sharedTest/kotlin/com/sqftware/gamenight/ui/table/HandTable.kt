@@ -108,7 +108,7 @@ fun TableView.withGaps(pile: PileId, vararg gaps: Int) = with(pile) { copy(gaps 
 
 /**
  * [seat]'s link to a table that shows [view] and offers [moves], changed only by a test writing to [snapshots]. What its
- * player plays is kept in [played], since nothing answers it, and what they say in private in [confided].
+ * player plays is kept in [played], since nothing answers it, and what they say in private in [confided], and how often they nudge in [nudged].
  */
 class WrittenLink(
     override val seat: Seat,
@@ -123,6 +123,12 @@ class WrittenLink(
     val used = mutableListOf<Feature>()
     val confided = mutableListOf<Pair<String, Set<Seat>>>()
     override val confidences = MutableStateFlow<List<Confidence>?>(null)
+    override val nudges = MutableStateFlow(emptyMap<Seat, Seat?>())
+    var nudged = 0
+
+    override fun nudge() {
+        nudged++
+    }
 
     override fun confide(text: String, to: Set<Seat>) {
         confided += text to to

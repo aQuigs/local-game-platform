@@ -9,6 +9,7 @@ import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.Tune
 import com.sqftware.gamenight.platform.cue
 import com.sqftware.gamenight.platform.heard
+import com.sqftware.gamenight.platform.nudgedBy
 import com.sqftware.gamenight.platform.sounds
 import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.BlockTower
@@ -638,6 +639,7 @@ class TableCues(private val settings: () -> CueSettings) {
         // Not on a phone everyone plays around, where it is always someone's turn
         if (own != null) {
             launch { remind(link, own, cues) }
+            launch { link.nudgedBy.collect { cues.give(Cue.YOUR_TURN, isReminder = true) } }
         }
 
         launch { link.snapshots.map { it.view.sounds }.distinctUntilChanged().collect(cues::ready) }

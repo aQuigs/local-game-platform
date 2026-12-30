@@ -422,6 +422,9 @@
     <string name="player_name">Player %1$d</string>
 
     <string name="table_waiting_on">Waiting on %1$s</string>
+    <string name="table_nudge">Nudge</string>
+    <string name="table_nudged">Nudged %1$s</string>
+    <string name="table_nudged_you">%1$s nudged you</string>
     <string name="premove">Premove: %1$s</string>
     <string name="premove_take_back">Take back</string>
     <string name="premove_goes_here">Where the premove goes</string>

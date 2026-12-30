@@ -142,6 +142,12 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             outbox.trySend(FromGuest.Confide(match, text, to).written())
         }
 
+        override val nudges = nudged
+
+        override fun nudge() {
+            outbox.trySend(FromGuest.Nudge(match).written())
+        }
+
         override fun draw(sketch: Int, more: List<Int>) {
             own.update { last ->
                 val mine = if (last.sketch == sketch) last else Own(sketch)
@@ -220,6 +226,9 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
     // And what it says this seat has heard in private there, kept while it hears no more, for that not to be news once it does
     private val confided = MutableStateFlow<List<Confidence>?>(null)
+
+    // And whom it says are nudged there
+    private val nudged = MutableStateFlow(emptyMap<Seat, Seat?>())
 
     // A move is made from a screen, which cannot wait on the line, so it is queued for the one coroutine that sends
     private val outbox = Channel<String>(Channel.UNLIMITED)
@@ -402,6 +411,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
                 if (link == null) {
                     drawn.value = emptyMap()
                     confided.value = null
+                    nudged.value = emptyMap()
                 }
                 // An older host numbers the games at its own table alone, and a key is to one seat at one table
                 val match = message.match?.let { "${message.key} $it" }
@@ -434,6 +444,8 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             is FromHost.Said -> said.value = message.remarks.shown()
 
             is FromHost.Confided -> confided.value = message.confidences.shown()
+
+            is FromHost.Nudges -> nudged.value = message.by
 
             is FromHost.Drawn -> {
                 // As the host has it from there on, which was cut short if it lacks any that was told before

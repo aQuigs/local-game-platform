@@ -416,8 +416,10 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 .shared { flex: 1 0 auto; justify-content: center; --card: clamp(32px, calc(240vw / var(--length)), var(--base)); }
 .notice { min-height: 1.6rem; font-size: 1.15rem; line-height: 1.6rem; font-weight: 700; text-align: center; }
 /* The icon after its last word takes no room, and is in the margin where that line is full */
-.notice button { max-width: calc(100vw - 32px); padding: 0; border: 0; border-radius: 6px; font-weight: inherit; }
-.notice button::after { content: ""; display: inline-block; width: 13px; height: 13px; margin: 0 -16px 0 3px; background: var(--soft); mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 5l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2V8z'/></svg>"); vertical-align: -1px; }
+:is(.notice, .hint) button { padding: 0; border: 0; border-radius: 6px; }
+:is(.notice, .hint) button::after { content: ""; display: inline-block; width: 13px; height: 13px; margin-left: 3px; background: var(--soft); mask: var(--icon); vertical-align: -1px; }
+.notice button { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 5l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2V8z'/></svg>"); max-width: calc(100vw - 32px); font-weight: inherit; }
+.notice button::after { margin-right: -16px; }
 .notice button:empty { min-width: 48px; }
 .notice button:empty::after { width: 18px; height: 18px; margin: 0; }
 /* As large as its line has room for, at about half as wide as tall to a letter */
@@ -463,6 +465,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .controls.turn:has(> .keyboard) { z-index: 5; }
 .controls.turn > .keyboard { background: var(--felt); box-shadow: 0 0 0 8px var(--felt); }
 .hint { color: var(--soft); }
+/* A button lays out lines of its own, so it is cut to two as the hint is, for the cards to stay where they are */
+.hint button { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 8 6 11v5l-2 2v1h16v-1z'/></svg>"); display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-align: inherit; }
 /* Across the foot of the page, where a seat's cards and buttons would be, and under a replay */
 .watching, .replay .bar { min-height: 56px; padding: 0 16px; border-top: 1px solid #ffffff1f; background: var(--felt-raised); font-size: 1.1rem; }
 .watching { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 -16px; }

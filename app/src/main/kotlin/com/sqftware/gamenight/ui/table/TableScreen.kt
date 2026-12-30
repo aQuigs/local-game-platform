@@ -55,6 +55,7 @@ import com.sqftware.gamenight.platform.Premoving
 import com.sqftware.gamenight.platform.Remark
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.TurnSign
+import com.sqftware.gamenight.platform.nudgedBy
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Hold
 import com.sqftware.gamenight.table.Move
@@ -87,6 +88,7 @@ import com.sqftware.gamenight.ui.pieces.seconds
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -249,6 +251,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
 
     Confiding(chat, links.first(), players, shown?.view?.confides.orEmpty())
+    Nudged(links.first(), players)
+    val nudges by links.first().nudges.collectAsState(emptyMap())
 
     // While it holds, or once it is over, no game offers anything
     val readingIsAMove = readingIsAMove(shown?.takeIf { own != null && it.hold == null && !over }?.moves)
@@ -290,7 +294,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 GameTable(
                     TableUi(
                         view = (if (hidden) checkNotNull(open) else checkNotNull(peeked).keptFrom(onlookers.mapNotNull { it.seat }.zip(others).toMap().filterKeys { it in shown.toAct })).marking(newlyCome, own),
-                        seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away) },
+                        seats = players.map { SeatUi(it.seat, it.name, toAct = it.seat in shown.toAct, here = it.seat in settled, it.away, isNudged = nudges[it.seat] != null) },
                         moves = settled.mapValues { openly(it.value.moves) + first },
                         holdup = when {
                             // The card over the table says what holds it, and how to go on
@@ -319,6 +323,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         onHandle = { seat, change -> links.first { it.seat == seat }.handle(change) },
                         chosen = chosen.takeUnless { isReplay },
                         notes = guide.notes,
+                        onNudge = links.first()::nudge.takeIf { !isReplay && hold == null && shown.toAct.any { it in nudges && nudges[it] == null } },
                     ),
                     onMove = { seat, move ->
                         val link = links.first { it.seat == seat }
@@ -402,6 +407,17 @@ private fun Confiding(chat: ChatState?, link: SeatLink, players: List<Player>, c
         talk.only = confides.mapNotNull(names::get)
         chat?.confide(talk.takeIf { confides.isNotEmpty() })
         onDispose { chat?.confide(null) }
+    }
+}
+
+/** Says which of the [players] nudges the seat here over its [link], beside what is heard and felt of that. */
+@Composable
+private fun Nudged(link: SeatLink, players: List<Player>) {
+    val popUps = LocalPopUps.current ?: return
+    val said by rememberUpdatedState(players.associate { it.seat to stringResource(R.string.table_nudged_you, it.name) })
+
+    LaunchedEffect(link) {
+        link.nudgedBy.collectLatest { by -> said[by]?.let { popUps.showSnackbar(PopUp(title = null, it, onTouch = {})) } }
     }
 }
 
