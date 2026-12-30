@@ -1,5 +1,5 @@
 // The disks on a long lane, whatever they are slid on, traced for each point of a picture. The app and the page both draw a lane with this, each with a main of its
-// own around traced(), in what GLSL and Android's AGSL have in common, as icetray.glsl does. What the lane itself looks like and how its disks are shaped comes
+// own around traced(), in what GLSL and Android's AGSL have in common. What the lane itself looks like and how its disks are shaped comes
 // after this, in the bed's own file, as lanetable.glsl, and before it how many DISKS there may be, and the sizes that the rules go by too: how LONG the lane is, half as wide as it, how far a disk
 // reaches from its middle, R, and how TALL it is. All is in meters: to the right of the middle of the lane, along it from the near end, and up from it.
 // Each bed's own file defines what lanetraced.glsl calls: profile(), the disk's shape across and up from its middle, its stuffOf() at a point, and bed(), all else seen.

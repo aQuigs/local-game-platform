@@ -304,6 +304,13 @@ internal fun readFromGuest(text: String): FromGuest? = runCatching { format.deco
 
 internal fun readFromHost(text: String): FromHost? = runCatching { format.decodeFromString(FromHost.serializer(), text) }.getOrNull()
 
+/** What it takes to know whether an app can show the table that a guest is seated at. */
+@Serializable
+internal class SeatedAt(val game: String, val players: List<String>)
+
+/** What table [text] seats a guest at, if it does, even to an app that cannot read the rest of what it says of the game. */
+internal fun tableIn(text: String): SeatedAt? = runCatching { format.decodeFromString(SeatedAt.serializer(), text) }.getOrNull()?.takeIf { it.game.isNotEmpty() }
+
 /** Whether [text] shows a game, even to an app that cannot read it. */
 internal fun isShowing(text: String): Boolean = runCatching { format.parseToJsonElement(text).jsonObject["type"] == JsonPrimitive("showing") }.getOrDefault(false)
 

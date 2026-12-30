@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.ui.pieces
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -18,7 +19,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -35,7 +35,6 @@ import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Paints
-import com.sqftware.gamenight.ui.Picture
 import com.sqftware.gamenight.ui.Xml
 
 internal val Dye.paint: Color get() = when (this) {
@@ -56,7 +55,7 @@ internal val Dye.paint: Color get() = when (this) {
 private val DieShape.scale: Float get() = when (this) {
     DieShape.SMALL -> 0.6f
     DieShape.MEDIUM -> 0.8f
-    DieShape.CUBE, DieShape.ROUNDED -> 0.87f
+    DieShape.CUBE -> 0.87f
     else -> 1f
 }
 
@@ -75,7 +74,7 @@ fun OddDie.spoken(): String {
     val shape = shape.name.lowercase()
     val made = when {
         this.shape.isSpotted -> "$shape ${color.word} die"
-        this.shape == DieShape.CUBE || this.shape == DieShape.ROUNDED -> "${color.word} die"
+        this.shape == DieShape.CUBE -> "${color.word} die"
         else -> "${color.word} $shape-sided die"
     }
 
@@ -85,9 +84,7 @@ fun OddDie.spoken(): String {
 /** One die [width] wide, as [PlayingCard] is one card. */
 @Composable
 fun OddDieFace(die: OddDie, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean) {
-    // Those of wood are painted in light colors, but for orange
-    val body = if (die.shape == DieShape.ROUNDED && die.color != Dye.ORANGE) lerp(die.color.paint, Color.White, 0.45f) else die.color.paint
-    // As on those of a Farkle set
+    val body = die.color.paint
     val ink = if (die.shape == DieShape.LARGE && die.color == Dye.ORANGE) Color.White else inkOn(body)
     val engraved = die.ink
     val rank = Rank.entries.find { it.symbol == die.face }
@@ -105,7 +102,6 @@ fun OddDieFace(die: OddDie, width: Dp, modifier: Modifier, said: String?, dimmed
     CarvedFace(drawing, width, modifier, said, Modifier.alpha(if (dimmed) 0.45f else 1f).scale(die.shape.scale)) {
         when {
             die.face.isEmpty() -> Unit
-            die.isPictured -> Picture(boardPictures.getValue("DIE_${die.face.uppercase()}"), Modifier.size(width * 0.86f), engraved?.paint ?: ink)
             rank != null && engraved != null -> PokerFace(rank, engraved, width)
             die.shape.isSpotted -> Box(Modifier.size(width).drawBehind { drawSpots(die.face.toInt(), center, ink) })
             colors.isNotEmpty() -> ColorsMark(Modifier.size(width / 2).border(width * 0.02f, Ink, CircleShape), colors.map { it.paint })
@@ -152,4 +148,14 @@ private fun Written(die: OddDie, width: Dp, ink: Color) {
     val underline = TextDecoration.Underline.takeIf { die.face in listOf("6", "9", "M", "N", "W") && die.shape != DieShape.CUBE }
 
     Text(die.face, Modifier.offset(y = width * if (isLetter) -0.02f else down), style = lettering(ink, width * size * if (die.face.length > 1) 0.86f else 1f, if (isLetter) Lettering else FontFamily.Serif), textDecoration = underline, softWrap = false)
+}
+
+/** Every one of [colors] at once. */
+@Composable
+internal fun ColorsMark(modifier: Modifier, colors: List<Color>) {
+    val sweep = 360f / colors.size
+
+    Canvas(modifier) {
+        colors.forEachIndexed { index, color -> drawArc(color, startAngle = sweep * index, sweepAngle = sweep, useCenter = true) }
+    }
 }

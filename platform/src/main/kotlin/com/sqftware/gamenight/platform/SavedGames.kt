@@ -102,7 +102,7 @@ class SavedGames(
 ) {
     /** The first line. */
     @Serializable
-    private data class Dealt(val game: String, val players: Int, val rules: Map<String, String>, val seed: Long, val had: List<String>, val teams: List<Int>? = null, val purses: List<Int>? = null)
+    private data class Dealt(val game: String, val players: Int, val rules: Map<String, String>, val seed: Long, val had: List<String>, val teams: List<Int>? = null)
 
     /** Any line after it. */
     @Serializable
@@ -186,7 +186,7 @@ class SavedGames(
     private fun keep(deal: Deal<*>, seated: Seated): LiveGame {
         val kept = deal.run { KeptGame(Uuid.random().toString(), game, players, rules, seated.names, seated.table) }
         val writer = Writer(kept.id)
-        writer.add(deal.run { Dealt(game.name, players, game.options.written(rules), seed, had, teams, purses) })
+        writer.add(deal.run { Dealt(game.name, players, game.options.written(rules), seed, had, teams) })
         writer.add(seated)
 
         return Track(kept, writer, deal.match.atHome(kept)).live()
@@ -247,7 +247,7 @@ class SavedGames(
             // Some of its steps cannot be read, or were never written, or were lost as the phone went off
             if (null in told || last != null && last.steps > came.size) return null
 
-            val start = stood?.let { from(it.stand) } ?: format.decodeFromString<Dealt>(lines.first()).run { Deal(kept.game, players, kept.rules, seed, had, teams, purses).match.atHome(kept) }
+            val start = stood?.let { from(it.stand) } ?: format.decodeFromString<Dealt>(lines.first()).run { Deal(kept.game, players, kept.rules, seed, had, teams).match.atHome(kept) }
             val track = Track(kept, writer, start, time)
             var atLast = start
 

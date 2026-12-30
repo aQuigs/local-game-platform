@@ -1,14 +1,11 @@
 package com.sqftware.gamenight.transport.lan
 
-import com.sqftware.gamenight.platform.MoneyCue
-import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.hardDeadline
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.TokenSheet
-import com.sqftware.gamenight.table.TowerTune
 import com.sqftware.gamenight.transport.socket.freePort
 import java.io.File
 import java.net.HttpURLConnection
@@ -128,7 +125,7 @@ class PageTest {
 
     @Test
     fun aBrowserIsServedEveryPictureAndFontByItsNameAndNoOtherFile() = hosting(browsers) { address ->
-        for ((file, type) in mapOf("desk.webp" to "image/webp", "craps.svg" to "image/svg+xml", "jost.ttf" to "font/ttf", "music_lofi.ogg" to "audio/ogg")) {
+        for ((file, type) in mapOf("desk.webp" to "image/webp", "shelves.svg" to "image/svg+xml", "jost.ttf" to "font/ttf", "music_lofi.ogg" to "audio/ogg")) {
             val answer = get("$address/$file")
 
             assertEquals(file, type, answer.contentType)
@@ -138,8 +135,8 @@ class PageTest {
     }
 
     @Test
-    fun everyBoardDeckAndTokenHasAPictureButTheBoardThePageDraws() {
-        val files = (PrintedBoard.entries - PrintedBoard.STUDIO).map { it.picture } + Print.sheets.keys.map { it.picture } + TokenSheet.entries.map { it.picture }
+    fun everyBoardDeckAndTokenHasAPicture() {
+        val files = PrintedBoard.entries.map { it.picture } + Print.sheets.keys.map { it.picture } + TokenSheet.entries.map { it.picture }
 
         for (file in files) assertNotNull(file, packedMedia.read(file))
     }
@@ -149,9 +146,8 @@ class PageTest {
         val scripts = modules(address).values
         val named = scripts.flatMap { Regex("""sound\('(\w+)'(?:, (\d))?""").findAll(it) }.map { it.destructured }
         val kept = scripts.flatMap { Regex("""kept(?:At|Going)?\('(\w+)'""").findAll(it) }.map { "${it.groupValues[1]}_1" }
-        val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + kept + TowerTune.entries.map { "tower_${it.name.lowercase()}_1" } +
-            OceanCue.entries.map { "slot_${it.name.lowercase()}_1" } + MoneyCue.entries.map { "${it.name.lowercase()}_1" }
-        assertTrue("$files", files.containsAll(listOf("dice_3", "game_over", "puck_roll_1", "paper_slide_1", "card_5", "your_turn")))
+        val files = named.flatMap { (name, takes) -> if (takes.isEmpty()) listOf(name) else (1..takes.toInt()).map { "${name}_$it" } } + kept
+        assertTrue("$files", files.containsAll(listOf("dice_3", "game_over", "marble_1", "paper_slide_1", "card_5", "your_turn")))
 
         for (file in files) assertEquals(file, "OggS", get("$address/$file.ogg").bytes().decodeToString(0, 4))
     }

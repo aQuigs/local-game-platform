@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.inset
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -23,7 +22,6 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.roundToIntSize
 import com.sqftware.gamenight.ui.phone.picture
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -52,20 +50,8 @@ internal class PictureSheet(@param:AnyRes private val id: Int, private val colum
 /** Draws one picture of [sheet], read as [image], into a part of this alone. */
 internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) =
     inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row, alpha = alpha, blendMode = blendMode, colorFilter = colorFilter) } }
-
-/** Likewise in a drawing whose units are so many pixels each, which are what a picture is placed and sized in: in whole units, a piece 1.4 inches wide would be drawn 1 inch wide. */
-internal fun DrawScope.putIn(unit: Float, sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) =
-    withTransform({
-        translate(at.left, at.top)
-        scale(1 / unit, 1 / unit, Offset.Zero)
-    }) { put(sheet, image, Rect(Offset.Zero, at.size * unit), column, row, alpha, blendMode, colorFilter) }
-
 /** Eased in and out, from 0 to 1 as [done] goes from 0 to 1, as `eased` in `live.js`. */
 internal fun eased(done: Float) = done.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-
-/** As good as random from 0 to 1, but always the same for one [seed], as `uneven` in `live.js`. */
-internal fun uneven(seed: Double) = (abs(sin(seed) * 43_758.5453) % 1).toFloat()
-
 /** Shows one picture of [sheet], counted along its rows. */
 @Composable
 internal fun Modifier.pictured(sheet: PictureSheet, picture: Int = 0, colorFilter: ColorFilter? = null): Modifier {

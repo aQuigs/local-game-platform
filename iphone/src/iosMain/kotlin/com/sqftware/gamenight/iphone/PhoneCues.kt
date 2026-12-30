@@ -5,7 +5,6 @@ import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.KeptSounds
 import com.sqftware.gamenight.platform.Softly
-import com.sqftware.gamenight.platform.anyPace
 import com.sqftware.gamenight.platform.recordings
 import com.sqftware.gamenight.table.Recent
 import kotlin.time.Duration.Companion.milliseconds
@@ -14,7 +13,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import platform.AVFAudio.AVAudioEngineConfigurationChangeNotification
@@ -27,7 +25,7 @@ import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIApplicationDidEnterBackgroundNotification
 import platform.UIKit.UIApplicationState
 
-/** As many sounds at a time as on Android: the blocks of a tower that falls strike so often that fewer would run out. */
+/** As many sounds at a time as on Android: the balls of a rack that is broken strike so often that fewer would run out. */
 private const val VOICES = 32
 
 /** Until it vibrates the second of two times. */
@@ -58,9 +56,6 @@ class PhoneCues(private val speaker: Speaker, private val yourTurn: String) : Cu
             voices += it
         },
     )
-
-    /** Whether a game's own music is kept going, which the app's gives way to. */
-    val playsMusic: StateFlow<Boolean> get() = kept.playsMusic
 
     private val isInSight get() = UIApplication.sharedApplication.applicationState != UIApplicationState.UIApplicationStateBackground
 
@@ -98,7 +93,7 @@ class PhoneCues(private val speaker: Speaker, private val yourTurn: String) : Cu
 
     override fun sound(heard: Heard, volume: Float) {
         if (heard is Softly) return sound(heard.what, volume * heard.percent / 100)
-        if (isInSight) voices += freeVoice().apply { play(soundOf(heard), volume, heard.anyPace()) }
+        if (isInSight) voices += freeVoice().apply { play(soundOf(heard), volume, pace = 1f) }
     }
 
     override fun keep(heard: Heard, volume: Float, pace: Float) = kept.keep(heard, if (isInSight) volume else 0f, pace)

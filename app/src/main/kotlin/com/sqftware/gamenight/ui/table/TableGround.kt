@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
@@ -38,11 +39,11 @@ class Racks {
 /**
  * These places, now that the hand is [hand]: what is new comes last, and while its player [isLaying] some of it, what has left keeps its place, to be taken
  * back. Of several alike, those that were [played] have left, and those that are back come after the rest in the hand. One with many new at once has been
- * dealt, and is as it came, unless it [refills] as it is played. The page's `rack.js` has it the same.
+ * dealt, and is as it came. The page's `rack.js` has it the same.
  */
-fun List<RackPlace>.holding(hand: List<Piece?>, isLaying: Boolean = false, refills: Boolean = false, played: (position: Int) -> Boolean = { false }): List<RackPlace> {
+fun List<RackPlace>.holding(hand: List<Piece?>, isLaying: Boolean = false, played: (position: Int) -> Boolean = { false }): List<RackPlace> {
     val new = hand.count { piece -> none { it.piece == piece } }
-    val kept = if (new > 0 && new == hand.size || !refills && new > maxOf(1, hand.size / 3)) emptyList() else this
+    val kept = if (new > 0 && new == hand.size || new > maxOf(1, hand.size / 3)) emptyList() else this
 
     val positions = kept.indices.groupBy { kept[it].piece }.flatMap { (piece, places) ->
         val alike = hand.indices.filter { hand[it] == piece }
@@ -55,6 +56,9 @@ fun List<RackPlace>.holding(hand: List<Piece?>, isLaying: Boolean = false, refil
 
     return if (isLaying) all else all.filter { it.position != null }
 }
+
+/** How far it is from anywhere in this. */
+private fun Rect.away(point: Offset) = (point - Offset(point.x.coerceIn(left, right), point.y.coerceIn(top, bottom))).getDistance()
 
 /** How far up a piece is dragged to be raised, in heights of it. */
 private const val RAISED_BY = 0.2f
@@ -92,7 +96,7 @@ class TableGround(
 
     override fun pieceAt(at: Offset): PiecePlace? = places.lastOrNull { !isCovered() && drawn[it]?.contains(at.inRoot) == true }
 
-    override fun nearest(at: Offset, wanted: (PiecePlace) -> Boolean): PiecePlace? = places.filter(wanted).minByOrNull { drawn[it]?.box?.distanceTo(at.inRoot) ?: Float.MAX_VALUE }
+    override fun nearest(at: Offset, wanted: (PiecePlace) -> Boolean): PiecePlace? = places.filter(wanted).minByOrNull { drawn[it]?.box?.away(at.inRoot) ?: Float.MAX_VALUE }
 
     override fun isDraggedOff(piece: PiecePlace, by: Offset): Boolean = !isScrolled(piece.pile) || abs(by.y) > abs(by.x)
 
@@ -115,7 +119,7 @@ class TableGround(
 
         // A chain among others goes on from its last piece, and has no place of its own
         val lies = to.mapNotNull { pile -> (if (pile.isAmongOthers) drawn[PiecePlace(pile.id, pile.pieces.lastIndex)] else drawn.piles[pile.id])?.let { pile.id to it } }.toMap()
-        fun far(pile: PileId) = lies.getValue(pile).box.run { distanceTo(point + lift) / height }
+        fun far(pile: PileId) = lies.getValue(pile).box.run { away(point + lift) / height }
         // Those that lie over each other by their middles
         val near = lies.keys.filter { far(it) < NEAR }.sortedWith(compareBy(::far, { (lies.getValue(it).middle - point - lift).getDistance() }))
 

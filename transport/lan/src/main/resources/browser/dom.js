@@ -102,7 +102,7 @@ export function update(old, fresh) {
         const keys = new Set(children.map((child) => child.dataset?.key));
         [...old.children].filter(({ dataset: { key } }) => key && !keys.has(key)).forEach((node) => node.remove());
     }
-    // What is drawn over a piece as it turns, and chips on their way, go by themselves
+    // What is drawn over a piece as it turns, and a card on its way, go by themselves
     const were = [...old.childNodes].filter((node) => !node.matches?.('.was, .thrown'));
     were.splice(children.length).forEach((node) => node.remove());
     children.forEach((child, index) => {

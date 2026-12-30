@@ -192,6 +192,9 @@ internal data class CuePose(val at: Offset, val heading: Float, val pitch: Float
     }
 }
 
+/** As an [angle] in radians, but at most half a turn either way. */
+private fun nearest(angle: Float) = (angle + PI.toFloat()).mod(2 * PI.toFloat()) - PI.toFloat()
+
 private fun between(from: CuePose, to: CuePose, by: Float) = CuePose(
     androidx.compose.ui.geometry.lerp(from.at, to.at, by), from.heading + nearest(to.heading - from.heading) * by, lerp(from.pitch, to.pitch, by), lerp(from.far, to.far, by),
     lerp(from.degrees, to.degrees, by), lerp(from.down, to.down, by),

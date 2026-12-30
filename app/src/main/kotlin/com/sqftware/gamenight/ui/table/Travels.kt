@@ -12,10 +12,7 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.chips
 import com.sqftware.gamenight.table.seats
-import com.sqftware.gamenight.ui.pieces.bills
-import com.sqftware.gamenight.ui.pieces.pennies
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.abs
 
@@ -34,7 +31,7 @@ private fun TableView.sharesBoardWith(other: TableView): Boolean {
 internal val TableView.withoutFacts: TableView get() = copy(facts = emptyList())
 
 /** Without what is only marked on it, which may change while something is on its way, as when the host answers a move made here, or the way a piece glides there, which it may still be on when that is dropped. */
-internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tags = emptyMap(), tally = "", faded = emptySet(), paid = 0, via = emptyList())
+internal val PileView.unmarked: PileView get() = copy(glow = emptyMap(), tags = emptyMap(), tally = "", faded = emptySet(), via = emptyList())
 
 private fun TableView.offBoard(other: TableView) = copy(piles = piles.filter { pile -> pile.place !is PilePlace.Cell || other.piles.any { it.id == pile.id } })
 
@@ -165,64 +162,10 @@ fun facesOnTheWay(before: TableView, now: TableView, travels: Map<PiecePlace, Pi
 
 private val PileView.hidden: Int get() = pieces.count { it == null }
 
-enum class Money { CHIPS, BILLS, PENNIES }
-
-/** So much [money] of such [worths] that goes [from] one place for it [to] another. */
-data class Payment(val from: PileId, val to: PileId, val worths: List<Int>, val money: Money = Money.CHIPS)
-
-/** Where the cash of [seat] is, or with none the bank's. */
+/** Where what is said of [seat] is, or with none the board. */
 fun purse(seat: Seat?): PileId = PileId("$", seat)
 
-/** More than sit at any table: another one's host could send any number. */
-private const val SEATS = 32
 
-private val TableView.stakes get() = piles.filter { it.isForChips }.associate { it.id to it.chips }
-
-private val TableView.purses get() = if (cash.isEmpty()) emptyMap() else cash.take(SEATS).withIndex().associate { (seat, amount) -> purse(Seat(seat)) to amount } + (purse(null) to -cash.sum())
-
-/** What has been paid since [before], by whatever has less than it had to whatever has more. */
-fun payments(before: TableView, now: TableView): List<Payment> {
-    val staked = before.stakes
-
-    return passed(staked.mapValues { it.value.sum() }, now.stakes.mapValues { it.value.sum() }) { from, to, amount -> Payment(from, to, chips(amount, most = staked.getValue(from).max())) } +
-        passed(before.purses, now.purses) { from, to, amount -> if (now.inPennies) Payment(from, to, pennies(amount), Money.PENNIES) else Payment(from, to, bills(amount), Money.BILLS) }
-}
-
-/** The places whose bets have won since [before], be it as much as the last time. */
-fun paid(before: TableView, now: TableView): List<PileView> {
-    val were = before.piles.associate { it.id to it.paid }
-
-    return now.piles.filter { it.paid > 0 && (it.paid != were[it.id] || now.bankrolls != before.bankrolls) }
-}
-
-/** What [seat] has just won: what its [bets] were paid, by where they lie, and the [sum] of it, which counts nothing that it lost by others. */
-data class Win(val seat: Seat, val bets: Map<PileId, Int>, val sum: Int)
-
-/**
- * Who has won since [before], as the table of [own] seat shows it: by the bets that can be told to be theirs, or by how much more they have in all, as from a pot.
- * The browser's page works out the same in `heard.js`.
- */
-fun wins(before: TableView, now: TableView, own: Seat?): List<Win> {
-    val paid = paid(before, now).groupBy { it.id.seat ?: own }
-    val more = now.bankrolls.zip(before.bankrolls) { has, had -> has - had }
-
-    // Over every seat there may be, as an older host tells only what bets were paid
-    return seats(SEATS).map { seat ->
-        val bets = paid[seat].orEmpty().associate { it.id to it.paid }
-
-        Win(seat, bets, maxOf(bets.values.sum(), more.getOrElse(seat.index) { 0 }))
-    }.filter { it.sum > 0 }
-}
-
-/** How many pennies more or less each seat has than [before], if not as many. The browser's page works out the same in `heard.js`. */
-fun gains(before: TableView, now: TableView): Map<Seat, Int> =
-    if (now.inPennies) before.cash.zip(now.cash) { had, has -> has - had }.take(SEATS).withIndex().filter { it.value != 0 }.associate { (seat, more) -> Seat(seat) to more } else emptyMap()
-
-private fun passed(had: Map<PileId, Int>, has: Map<PileId, Int>, payment: (from: PileId, to: PileId, amount: Int) -> Payment): List<Payment> {
-    val (gained, lost) = has.filterKeys { it in had }.map { (id, amount) -> id to amount - had.getValue(id) }.filter { it.second != 0 }.partition { it.second > 0 }
-
-    return gained.flatMap { (to, more) -> lost.map { (from, less) -> payment(from, to, minOf(more, -less)) } }
-}
 
 /** Cards alike, each with where it lay: first as many as may have stayed in their piles, then the rest in the order they lie. */
 private fun paired(now: List<PiecePlace>, before: List<PiecePlace>): List<Pair<PiecePlace, PiecePlace>> {

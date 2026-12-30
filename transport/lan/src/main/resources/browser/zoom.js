@@ -1,6 +1,6 @@
 // How a board goes from one look at it to another, all of it or a part of it to look at closely, as a camera zooms, as the app's Zoom.kt has it
 
-export const ZOOM = 400;
+const ZOOM = 400;
 const IN_AND_OUT = 'cubic-bezier(.65, 0, .35, 1)';
 
 // How often it is measured on its way. In between, the browser has it go straight
@@ -9,7 +9,7 @@ const FRAMES = 20;
 // Its way there, while it is on it
 let going = [];
 
-const cutOf = (board) => ['--near', '--past', '--x', '--y'].map((name) => board.style.getPropertyValue(name)).join();
+const cutOf = (board) => ['--near', '--past'].map((name) => board.style.getPropertyValue(name)).join();
 
 /** What is to be done once `page` is as `fresh` is, for its board to zoom if another part of it is in sight. */
 export function zooming(page, fresh) {
@@ -27,10 +27,10 @@ export function zooming(page, fresh) {
     };
 }
 
-/** Has a `board` zoom to where it now lies from where it lay, `from`, after so many milliseconds. */
-export function zoom(board, from, delay = 0) {
+/** Has a `board` zoom to where it now lies from where it lay, `from`. */
+function zoom(board, from) {
     const at = board.getBoundingClientRect();
-    const timing = { duration: ZOOM, delay, easing: IN_AND_OUT, fill: 'backwards' };
+    const timing = { duration: ZOOM, easing: IN_AND_OUT };
 
     return [
         board.animate(Array.from({ length: FRAMES + 1 }, (_, frame) => ({ transformOrigin: '0 0', transform: seen(from, at, frame / FRAMES) })), timing),

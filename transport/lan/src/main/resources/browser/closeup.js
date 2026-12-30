@@ -18,7 +18,7 @@ const WRITTEN = { most: .12, least: .06, step: .004 };
 const FILLED = .85;
 
 // As the app's `Piece.isFaceSeen`
-const FACE_SEEN = ':is(.card[data-face]:not(.orb, .model, [data-face$=undefined]), .flap:not(.shut), .portrait:not(:has(> i)), .headshot:not(.faceless))';
+const FACE_SEEN = ':is(.card[data-face]:not(.orb, .model, [data-face$=undefined]), .flap:not(.shut))';
 const FACE_UP = `.table ${FACE_SEEN}`;
 
 // Flagged once the tip on holding a piece has been shown, as the app's `HOLD_TIP`
@@ -66,7 +66,7 @@ function enlarged(at, isRace, pileOf, noteOn) {
     const piece = found?.closest(FACE_UP);
     const board = piece && isCard(piece, pileOf) ? null : found?.closest('.board.printed');
     const held = board ?? piece;
-    if (!held || isRace && !held.matches('.worded')) return null;
+    if (!held || isRace) return null;
     const note = !board && noteOn(held);
     const { print } = held.dataset;
 
@@ -75,7 +75,7 @@ function enlarged(at, isRace, pileOf, noteOn) {
     const looked = copy.querySelectorAll('*')[[...page.querySelectorAll('*')].indexOf(held)];
     looked.classList.add('looked-at');
     // One that lies sideways is shown upright
-    looked.classList.remove('can', 'dim', 'sideways', ...(looked.matches('.scanned.turned') ? ['broad', 'turned'] : []));
+    looked.classList.remove('can', 'dim', 'sideways');
     Object.assign(copy.style, { width: `${width}px`, height: `${height}px` });
     const canvases = page.querySelectorAll('canvas');
     // A copy of one is blank
@@ -154,7 +154,7 @@ export function tipHold(pileOf) {
 
 /**
  * Lets the pointer be held on a piece or a printed board to see it large until it is let go, which is then no click. One that moves is a drag wherever it can be.
- * While seats race, as `isRace` tells, a click may be slow, and nothing lies over the table but a card with words to read. One with a note, as `noteOn` has it, comes
+ * While seats race, as `isRace` tells, a click may be slow, and nothing lies over the table. One with a note, as `noteOn` has it, comes
  * up at a click too, where that does nothing else, and stays until the next. While a move `isAhead` of the host, that cannot be told.
  */
 export function lookClosely(isRace, isAhead, pileOf, noteOn) {
@@ -190,8 +190,7 @@ export function lookClosely(isRace, isAhead, pileOf, noteOn) {
     });
 
     onHold((down) => {
-        // A finger that is kept there does something else
-        if (read || down.target.closest?.('.cell.kept')) return false;
+        if (read) return false;
 
         let at = down;
         let closeup = null;

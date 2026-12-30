@@ -13,7 +13,6 @@ private const val BACK = "back"
 private const val FACES = "faces"
 private const val DICE = "dice"
 private const val DOMINOES = "dominoes"
-private const val BLOCKS = "blocks"
 private const val DISCS = "discs"
 private const val MARBLES = "marbles"
 private const val POOL = "pool"
@@ -26,7 +25,6 @@ data class Look(
     val faces: FaceStyle = FaceStyle.STORYBOOK,
     val dice: DiceSet = DiceSet.IVORY,
     val dominoes: DominoSet = DominoSet.COLORS,
-    val blocks: BlockSet = BlockSet.WHITE,
     val discs: DiscSet = DiscSet.CLASSIC,
     val marbles: MarbleMake = MarbleMake.CLASSIC,
     val pool: PoolMake = PoolMake.CLASSIC,
@@ -40,7 +38,6 @@ data class Look(
             FACES to faces.name,
             DICE to dice.name,
             DOMINOES to dominoes.name,
-            BLOCKS to blocks.name,
             DISCS to discs.name,
             MARBLES to marbles.name,
             POOL to pool.name,
@@ -54,7 +51,6 @@ data class Look(
         FaceStyle.entries.find { it.name == written(FACES) } ?: faces,
         DiceSet.entries.find { it.name == written(DICE) } ?: dice,
         DominoSet.entries.find { it.name == written(DOMINOES) } ?: dominoes,
-        BlockSet.entries.find { it.name == written(BLOCKS) } ?: blocks,
         DiscSet.entries.find { it.name == written(DISCS) } ?: discs,
         MarbleMake.entries.find { it.name == written(MARBLES) } ?: marbles,
         PoolMake.entries.find { it.name == written(POOL) } ?: pool,
@@ -129,14 +125,6 @@ enum class DominoSet(
 
     /** What the spots of a half with [count] are painted with. */
     fun spotOf(count: Int) = hues.getOrElse(count - 1) { spot }
-}
-
-/** The blocks of two seats, by those of the first, in the order of their pictures. */
-enum class BlockSet(@get:StringRes val title: Int) {
-    WHITE(R.string.blocks_white),
-    MAPLE(R.string.blocks_maple),
-    RUBY(R.string.blocks_ruby),
-    GOLD(R.string.blocks_gold),
 }
 
 /** The disks of the two sides that are slid down a lane, as its shader counts them. Classic ones are as each bed's are sold, and the rest alike on every bed. */

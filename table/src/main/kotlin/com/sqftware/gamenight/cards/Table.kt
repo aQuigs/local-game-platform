@@ -100,10 +100,6 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
         return move(from, (held - 1 downTo held - count).toList(), to)
     }
 
-    /** Slides the top card of [id] under the rest of it. */
-    fun tucked(id: PileId): TableOf<C> =
-        TableOf(piles + (id to pile(id).run { copy(cards = cards.takeLast(1) + cards.dropLast(1), covered = covered.mapTo(mutableSetOf()) { (it + 1) % cards.size }) }))
-
     /** All but the top card of [discards] shuffled by [seed] under [deck], as a deck that has run out is, with the seed of the next shuffle. */
     fun restocked(deck: PileId, discards: PileId, seed: Long): Pair<TableOf<C>, Long> {
         val random = Random(seed)
@@ -175,8 +171,8 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
 
     fun covered(id: PileId): Set<Int> = pile(id).covered
 
-    /** The piles as [seat] sees them, with the chips staked on each. */
-    fun viewFor(seat: Seat, stakes: Map<PileId, List<Int>> = emptyMap()): List<PileView> = piles.map { (id, pile) ->
+    /** The piles as [seat] sees them. */
+    fun viewFor(seat: Seat): List<PileView> = piles.map { (id, pile) ->
         val shown = pile.faces == Faces.UP || pile.faces == if (id.seat == seat) Faces.OWNER else Faces.OTHERS
         val secret = if (!shown && seat in pile.peekers) pile.cards else emptyList()
 
@@ -186,7 +182,7 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
             else -> pile.cards.map { null }
         }
 
-        PileView(id, pile.label, pile.layout, pieces, pile.place, pile.gaps, stakes[id].orEmpty(), pile.kind, secret = secret)
+        PileView(id, pile.label, pile.layout, pieces, pile.place, pile.gaps, kind = pile.kind, secret = secret)
     }
 
     private fun pile(id: PileId) = piles[id] ?: throw IllegalArgumentException("No pile $id on the table, only ${piles.keys}")

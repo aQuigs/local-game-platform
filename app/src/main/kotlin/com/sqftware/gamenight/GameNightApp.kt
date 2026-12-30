@@ -27,7 +27,6 @@ import com.sqftware.gamenight.platform.CodeScanner
 import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Cues
 import com.sqftware.gamenight.platform.Examples
-import com.sqftware.gamenight.platform.Gravity
 import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.Music
 import com.sqftware.gamenight.platform.OpenTable
@@ -65,7 +64,6 @@ import com.sqftware.gamenight.ui.setup.SetupScreen
 import com.sqftware.gamenight.ui.setup.nameOf
 import com.sqftware.gamenight.ui.sound.SoundScreen
 import com.sqftware.gamenight.ui.stats.StatsScreen
-import com.sqftware.gamenight.ui.table.LocalGravity
 import com.sqftware.gamenight.ui.table.LocalHeard
 import com.sqftware.gamenight.ui.table.LocalKept
 import com.sqftware.gamenight.ui.table.PassedAround
@@ -85,12 +83,11 @@ import kotlinx.coroutines.flow.flowOf
 
 /**
  * The screen the model says the app is on. [network] is asked for before anything that reaches phones nearby, and [notices]
- * before sitting at a table, where [cues] tell of what happens and there may be [music]. A host's code is read with [scanner],
- * and a board tilted by [gravity].
+ * before sitting at a table, where [cues] tell of what happens and there may be [music]. A host's code is read with [scanner].
  */
 @Composable
-fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner, gravity: Gravity) =
-    CompositionLocalProvider(LocalGravity provides gravity) { ShowingOnce(model.shownOnce::first) { PoppingUp { Screens(model, network, notices, cues, music, scanner) } } }
+fun GameNightApp(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner) =
+    ShowingOnce(model.shownOnce::first) { PoppingUp { Screens(model, network, notices, cues, music, scanner) } }
 
 @Composable
 private fun Screens(model: GameNightModel, network: Access, notices: Access, cues: Cues, music: Music, scanner: CodeScanner) {
@@ -396,7 +393,6 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             onNight = model.unlessResuming { screen.isPickingGoal = true },
             onDeal = model.unlessResuming(table::deal),
             onPick = table::pick,
-            onTopUp = table::topUp,
             onClear = table::clearBoard,
             onClose = model::home,
             onTell = onTell,
@@ -442,7 +438,7 @@ private fun Visited(screen: Screen.Visiting, model: GameNightModel, network: Acc
         // Over the root's, for what pops up to be in the host's look too
         PoppingUp {
             when {
-                parted != null -> PartedScreen(table, parted, isLive = parted == Parting.LOST && isLive(table, model, network), onRejoin = { model.visit(table) }, onTell, onUpdate = model::update, onLeave = { model.leave(screen) })
+                parted != null -> PartedScreen(table, parted, lacks = visit.lacks, isLive = parted == Parting.LOST && isLive(table, model, network), onRejoin = { model.visit(table) }, onTell, onUpdate = model::update, onLeave = { model.leave(screen) })
 
                 // Nor while a game that is dealt is yet to be shown, which is all there is to see of joining one under way
                 place == null || link == null && place.match != null && !isSeated -> JoiningScreen(table, onLeave = model::home)

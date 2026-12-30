@@ -95,15 +95,10 @@ class TablePlanTest {
 
     @Test
     fun seatsThatHaveToBeSeenAtOnceDoNotScroll() {
-        val others = seats(10) - ann
         fun scrolls(vararg piles: PileView, here: Set<Int> = setOf(0)) = plan(*piles, players = 10, here = here).scrolls
 
         assertFalse("each read by its own player", scrolls(down(bea), here = (0..9).toSet()))
-        for (whose in listOf(bea, null)) {
-            assertFalse("with bets on each, though all is in the pot", scrolls(down(bea, count = 1), PileView(PileId("chips", bea), "", PileLayout.STACK, emptyList()), PileView(PileId("chips", whose), "", PileLayout.STACK, emptyList(), chips = listOf(5))))
-        }
         assertFalse("each handled for the rest to see", scrolls(hand(bea, null, null).copy(isHandled = true)))
-        assertFalse("a toy each", scrolls(*others.map { stack("maze", it).copy(kind = PieceKind.MAZE) }.toTypedArray()))
     }
 
     @Test
@@ -278,7 +273,7 @@ class TablePlanTest {
         val both = setOf(ann, bea)
 
         assertEquals("Score 43", score(setOf(ann), Fact("Dealer", seats = setOf(ann)), Fact("Score", "43", setOf(ann)), Fact("This hand", "10", setOf(ann))))
-        assertEquals("$1,010", score(setOf(ann), Fact("Car", seats = setOf(ann)), Fact("$1,010", seats = setOf(ann))))
+        assertEquals("1,010", score(setOf(ann), Fact("Car", seats = setOf(ann)), Fact("1,010", seats = setOf(ann))))
         assertNull(score(setOf(ann), Fact("White", seats = setOf(ann))))
         assertNull(score(both, Fact("Score", "3", setOf(ann)), Fact("Score", "4", setOf(bea))))
         assertEquals("a tie by hands that differ", "Score 16", score(both, Fact("Score", "16 (+11)", setOf(ann)), Fact("Score", "16 (+10)", setOf(bea))))
@@ -400,21 +395,6 @@ class TablePlanTest {
     }
 
     @Test
-    fun cardsThatAreAllFaceLieClearOfEachOtherInAsManyRowsAsTheyTakeAndEachPileOnALineOfItsOwn() {
-        fun seats(deck: Deck) = plan(*seats(3).flatMap { listOf(down(it, 1), down(it, 7).copy(id = PileId("numbers", it))) }.toTypedArray(), players = 3, deck = deck).run { nearTable.groups + farTable.groups }
-
-        val (near, far) = seats(Deck.DECO)
-        assertEquals(listOf(7 to 1, 3 to 3), listOf(near, far).map { it.spots.last() }.map { it.places to it.rows })
-        assertTrue("each row on the foot of the one above", far.spots.last().heightInCards < CARD_ASPECT * 3)
-
-        val lines = near.inLines(1, clear = false)
-        assertEquals(listOf(1, 1), lines.map { it.spots.size })
-        assertTrue(lines.last().run { step(300.dp, widest(300.dp, overlapping = true)) >= widest(300.dp, overlapping = true) })
-
-        assertEquals("of any other deck", 1, seats(Deck.OVAL).last().run { inLines(1, clear = false).size * spots.last().rows })
-    }
-
-    @Test
     fun diceLieClearOfEachOtherHoweverLittleRoomThereIs() {
         val line = Line(listOf(Spot(dice(ann, 6))), joined = false, clear = false)
         val die = line.widest(200.dp, overlapping = true)
@@ -529,7 +509,7 @@ class TablePlanTest {
         PileView(PileId("$direction"), "", PileLayout.ROW, List(length) { seven }, PilePlace.Around(PileId("deck"), direction))
     }
 
-    /** Kings in the Corner, as its piles grow: on a phone of 360 by 640, over a hand. */
+    /** Piles that grow around the deck: on a phone of 360 by 640, over a hand. */
     @Test
     fun pilesAroundAnotherAreLargeEnoughToRead() {
         fun card(vararg lengths: Int): Dp {
@@ -613,7 +593,7 @@ class TablePlanTest {
         }
     }
 
-    /** Golf, on the same phone as Kings in the Corner. */
+    /** Golf, on the same phone. */
     @Test
     fun columnsOfTwoPilesFitAtFiveSeats() {
         val columns = seats(5).flatMap { seat ->
@@ -678,17 +658,5 @@ class TablePlanTest {
 
         assertTrue(Spot(heap).shown.map(heap::lean).let { it == it.distinct() })
         assertEquals(0f, heap.copy(layout = PileLayout.ROW).lean(1))
-    }
-
-    @Test
-    fun aHandOfLettersIsAsItsPlayerHasItAndAWordTurnedAwayComesBackToWhereItLay() {
-        val (one, two, three) = listOf(Rank.ACE, Rank.TWO, Rank.THREE).map { Card(it, Suit.CLUBS) }
-        fun spot(vararg cards: Card, kept: List<RackPlace>, isAhead: Boolean = false) = Spot(hand(Seat(0), *cards), deck = Deck.ILLUMINATED, kept = kept, isAhead = isAhead)
-        val kept = listOf(RackPlace(three, 2), RackPlace(one, 0), RackPlace(two, 1))
-        assertEquals(listOf(2, 0, 1), spot(one, two, three, kept = kept).shown)
-
-        val ahead = spot(two, kept = kept, isAhead = true)
-        assertEquals(listOf(0), ahead.shown)
-        assertEquals(listOf(2, 0, 1), spot(one, two, three, kept = ahead.onRack).shown)
     }
 }

@@ -51,12 +51,5 @@ class AnswersTest {
     }
 
     @Test
-    fun whatIsTypedIsTheAnswerThatItSaysBeforeOneThatItIsASlipFrom() {
-        val answers = listOf(listOf("Apiary", "Bee yard"), listOf("Aviary"))
-
-        assertEquals(listOf("Apiary", "Aviary", "Apiary", null), listOf("the apairy", "AVIARY", "BEEYARD", "BARN").map { answerOf(it, answers)?.first() })
-    }
-
-    @Test
     fun anyOfSeveralAnswersWillDo() = assertEquals(listOf(true, true, false), listOf("SODA", "POP", "JUICE").map { isAnswer(it, listOf("Soda", "Pop")) })
 }

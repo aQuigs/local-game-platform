@@ -3,58 +3,29 @@ package com.sqftware.gamenight.transport.lan
 import com.sqftware.gamenight.platform.ANYWHERE
 import com.sqftware.gamenight.platform.Connection
 import com.sqftware.gamenight.platform.Heard
-import com.sqftware.gamenight.platform.MoneyCue
-import com.sqftware.gamenight.platform.OceanCue
 import com.sqftware.gamenight.platform.PROTOCOL
 import com.sqftware.gamenight.platform.TABLE_WIRE
 import com.sqftware.gamenight.platform.WEB_ADDRESS
 import com.sqftware.gamenight.platform.sounds
-import com.sqftware.gamenight.table.ChainReaction
-import com.sqftware.gamenight.table.Contraption
-import com.sqftware.gamenight.table.ContraptionPlan
 import com.sqftware.gamenight.table.CueView
 import com.sqftware.gamenight.table.Deck
-import com.sqftware.gamenight.table.Fireworks
-import com.sqftware.gamenight.table.IceTray
-import com.sqftware.gamenight.table.IceView
-import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Lane
-import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Outline
-import com.sqftware.gamenight.table.Paper
-import com.sqftware.gamenight.table.Patch
 import com.sqftware.gamenight.table.PieceKind
-import com.sqftware.gamenight.table.Placement
 import com.sqftware.gamenight.table.PocketBoard
 import com.sqftware.gamenight.table.PocketMake
 import com.sqftware.gamenight.table.PocketView
-import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.PoolCue
 import com.sqftware.gamenight.table.PoolMake
 import com.sqftware.gamenight.table.PoolTable
 import com.sqftware.gamenight.table.PoolView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Property
-import com.sqftware.gamenight.table.Quilt
-import com.sqftware.gamenight.table.Quilting
 import com.sqftware.gamenight.table.Ring
-import com.sqftware.gamenight.table.SharedPaper
-import com.sqftware.gamenight.table.Spots
-import com.sqftware.gamenight.table.StandingTower
-import com.sqftware.gamenight.table.TimeBoard
-import com.sqftware.gamenight.table.TissueHoop
-import com.sqftware.gamenight.table.TissueView
 import com.sqftware.gamenight.table.TokenSheet
-import com.sqftware.gamenight.table.Tower
-import com.sqftware.gamenight.table.TowerPicture
-import com.sqftware.gamenight.table.TowerTune
-import com.sqftware.gamenight.table.Tube
-import com.sqftware.gamenight.table.Tweezers
 import com.sqftware.gamenight.table.Vector
-import com.sqftware.gamenight.table.fileAt
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.table.resource
 import com.sqftware.gamenight.table.turns
@@ -135,16 +106,6 @@ fun Route.page(browsers: Browsers) {
     }
     send("/pictures.svg", ContentType.Image.SVG) { browsers.pictures.encodeToByteArray() }
     send("/scripts", ContentType.Application.Json, ::scripts)
-    // Half as large as all scripts together, so only for a page that shows it
-    send("/contraption.bin", ContentType.Application.OctetStream) { ContraptionPlan.shapes }
-    get("/cards/{set}/{card...}") {
-        val path = "${call.parameters["set"]}/${call.parameters.getAll("card").orEmpty().joinToString("/")}"
-        val picture = SCANNED.matchEntire(path)?.let { fileAt(SharedPaper.file("cards/$path")) } ?: return@get call.respond(HttpStatusCode.NotFound)
-
-        // Hundreds of them, each the same in every version that has it, but for those that papers.js has an edition of
-        call.response.header(HttpHeaders.CacheControl, "max-age=86400")
-        call.respondBytes(picture, ContentType.Image.WEBP)
-    }
     serve("/app.js", ContentType.Text.JavaScript) {
         """
         export const appLink = '${linkToApp(browsers).orEmpty()}';
@@ -175,9 +136,6 @@ private suspend fun ApplicationCall.respondZipped(zipped: ByteArray, type: Conte
 private val TYPES = mapOf("webp" to ContentType.Image.WEBP, "svg" to ContentType.Image.SVG, "ttf" to ContentType.Font.Ttf, "ogg" to ContentType.Audio.OGG)
 private val MEDIA = Regex("[a-z0-9_]+\\.(${TYPES.keys.joinToString("|")})")
 
-// As CardSet.picture has them
-private val SCANNED = Regex("[a-z0-9_]+(/[a-z0-9_-]+){1,2}\\.webp")
-
 /** The file of a board among the [Media]. */
 internal val PrintedBoard.picture: String get() = repeats?.picture ?: pictureOf(name, isDrawn)
 private val PrintedBoard.print get() = repeats ?: this
@@ -185,7 +143,7 @@ private val PrintedBoard.print get() = repeats ?: this
 /** How many rows of its picture are above those that it is without, and how many under them, out of how many. */
 private val PrintedBoard.seam get() = if (without.isEmpty()) null else "{ above: ${without.first}, under: ${print.rows - 1 - without.last}, columns: ${print.columns}, rows: ${print.rows} }"
 internal val Deck.picture: String get() = pictureOf(name, isDrawn)
-internal val TokenSheet.picture: String get() = pictureOf(name, isDrawn)
+internal val TokenSheet.picture: String get() = pictureOf(name, isDrawn = false)
 
 private fun pictureOf(name: String, isDrawn: Boolean) = "${name.lowercase()}.${if (isDrawn) "svg" else "webp"}"
 
@@ -196,20 +154,8 @@ internal val WRITTEN by lazy {
         "links.js" to "export const WEB_ADDRESS = /(${WEB_ADDRESS.pattern})/gi;\n",
         "outlines.js" to PrintedBoard.entries.filter { it.outlines.isNotEmpty() }.joinToString(prefix = "export const OUTLINES = { ", postfix = " };\n") { "$it: { ${it.outlines.written} }" } +
             PrintedBoard.entries.filter { it.turns.isNotEmpty() }.joinToString(prefix = "export const TURNS = { ", postfix = " };\n") { "$it: { ${it.turns.entries.joinToString { (way, seen) -> "'$way': { ${seen.entries.joinToString { (from, to) -> "$from: '$to'" }} }" }} }" },
-        "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, chipsAbreast: ${it.chipsAbreast}, rows: ${it.rows}, sides: ${it.sides}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady}, picture: '${it.picture}', lower: ${it.lower}, bare: ${it.rows - it.print.rows + it.without.count()}, seam: ${it.seam} }" },
-        "deeds.js" to deeds,
-        "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.ofEveryMake};\nexport const TUBE_LOOKS = ${Tube.LOOKS.ofEveryMake};\nexport const PLASTICS = { ${Tube.PLASTICS.entries.joinToString { (dye, plastic) -> "$dye: $plastic" }} };\n",
-        "fireworks.js" to Fireworks.all.entries.joinToString(prefix = "export const FIREWORKS = { ", postfix = " };\n") { (card, front) ->
-            "$card: { at: ${front.at}, ink: '${front.ink}', bursts: ${front.bursts.map { listOf(it.left, it.top, it.wide) }}, symbols: ${Json.encodeToString(front.symbols)} }"
-        },
-        "papers.js" to papers,
-        "ice.js" to with(IceView) {
-            "export const SHADER = ${Json.encodeToString(IceTray.shader)};\nexport const [BLOCK, ACROSS, SWING] = [${IceTray.BLOCK}, ${IceTray.ACROSS}, ${IceTray.SWING}];\n" +
-                "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, SIN, COS] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $SIN, $COS];\nexport const EYE = $EYE;\n"
-        },
-        "tissue.js" to with(TissueView) { "export const [WIDE, HIGH, MIDDLE_X, MIDDLE_Y, FOCAL, PITCH, DISTANT, AIM] = [$WIDE, $HIGH, $MIDDLE_X, $MIDDLE_Y, $FOCAL, $PITCH, $DISTANT, $AIM];\n" } +
-            with(TissueHoop) { "export const [FINE, ALL, ACROSS, FINER, HOOP, RIM, HELD, MARBLE, CHANNEL, ON_TISSUE] = [$FINE, $ALL, $ACROSS, $FINER, $HOOP, $RIM, $HELD, $MARBLE, $CHANNEL, $ON_TISSUE];\nexport const [DIGITS, COLORS] = ['$DIGITS', '$COLORS'];\n" } +
-            "export const HARD = ${Tweezers.HARD};\n",
+        "boards.js" to PrintedBoard.entries.joinToString(prefix = "export const PRINTED = { ", postfix = " };\n") { "$it: { columns: ${it.columns}, abreast: ${it.abreast}, rows: ${it.rows}, sides: ${it.sides}, isFramed: ${it.isFramed}, isSteady: ${it.isSteady}, picture: '${it.picture}', lower: ${it.lower}, bare: ${it.rows - it.print.rows + it.without.count()}, seam: ${it.seam} }" },
+        "glass.js" to "export const SHADER = ${Json.encodeToString(MarbleLook.shader)};\nexport const RING_LOOKS = ${Ring.LOOKS.ofEveryMake};\n",
         "lanes.js" to Lane.Bed.entries.joinToString(prefix = "export const [DISKS, FINE] = [${Lane.DISKS}, ${Lane.FINE}];\nexport const BEDS = { ", postfix = " };\n") { bed ->
             with(bed) {
                 "$name: { shader: ${Json.encodeToString(shader)}, long: $long, half: $half, gutter: $gutter, radius: $radius, tall: $tall, limit: $limit, start: $start, aside: $aside, clear: $clear, sight: ${Json.encodeToString(sight)} }"
@@ -231,33 +177,12 @@ internal val WRITTEN by lazy {
         } + with(PocketView) {
             "export const VIEW = { aiming: ${Json.encodeToString(AIMING)}, watching: ${Json.encodeToString(WATCHING)}, ABOVE: $ABOVE, HALF: $HALF, TIP: $TIP, GAP: $GAP, SLOPE: $SLOPE, STEEPEST: $STEEPEST, THICK: $THICK, OVER_FRAME: $OVER_FRAME, OVER_RINGS: $OVER_RINGS };\n"
         },
-        "polyominoes.js" to Polyomino.entries.joinToString(prefix = "export const SHAPES = { ", postfix = " };\n") { shape ->
-            "$shape: { wide: ${shape.wide.toList()}, tall: ${shape.tall.toList()}, lies: ${List(Laid.LIES) { lie -> shape.squares(lie).map { listOf(it.column, it.row) } }} }"
-        },
-        "patches.js" to Patch.entries.joinToString(prefix = "export const PATCHES = [", postfix = "];\nexport const SPOTS = ${TimeBoard.spots.map { it.toList() }};\nexport const LEATHER = ${Patch.LEATHER.ordinal};\nexport const LEATHERS = ${TimeBoard.leathers};\nexport const [SIZE, OFFERED, END, STEP] = [${Quilt.SIZE}, ${Quilting.OFFERED}, ${TimeBoard.END}, ${TimeBoard.STEP}];\n") { patch ->
-            with(patch) { "{ name: '$name', shape: '$shape', price: $price, time: $time, buttons: $buttons, at: ${at.toList()} }" }
-        },
         "prints.js" to prints,
-        "contraptionplan.js" to "export const PLAN = ${ContraptionPlan.written};\nexport const SHADER = ${Json.encodeToString(ContraptionPlan.shader)};\n" +
-            "export const [PARTS, SNAPS, WORST, FINE, FRAMES] = [${Contraption.PARTS}, ${Contraption.SNAPS}, ${Contraption.WORST}, ${Placement.FINE}, ${ChainReaction.FRAMES}];\n",
-        "soundings.js" to "export const SOUNDINGS = ${Json.encodeToString(PieceKind.entries.associate { it.name to it.sounds.named })};\nexport const ANYWHERE = ${Json.encodeToString(ANYWHERE.named)};\n" +
-            "export const OCEAN = ${Json.encodeToString(OceanCue.entries.named)};\nexport const MONEY = ${Json.encodeToString(MoneyCue.entries.named)};\n",
-        "bulbs.js" to "export const BULBS = ${Json.encodeToString(LitSum.BULBS)};\n",
-        "tower.js" to "export const TOWER = ${StandingTower.written};\nexport const LIT = { ${TowerPicture.entries.joinToString { "$it: '${it.word}'" }} };\nexport const TUNES = [${TowerTune.entries.joinToString { "'$it'" }}];\nexport const GETS_UP = ${Tower.GETS_UP};\nexport const LIES_DOWN = ${Tower.LIES_DOWN};\nexport const AWAY = ${Tower.AWAY};\n",
+        "soundings.js" to "export const SOUNDINGS = ${Json.encodeToString(PieceKind.entries.associate { it.name to it.sounds.named })};\nexport const ANYWHERE = ${Json.encodeToString(ANYWHERE.named)};\n",
     )
 }
 
 private val List<Heard>.named get() = map { "$it" }
-
-/** With an edition that is another once any card is on other paper, as a browser keeps what it was sent at an address before. */
-private val papers: String
-    get() {
-        val all = SharedPaper.all.entries.joinToString { (picture, shared) ->
-            "'$picture': { papers: ${Json.encodeToString(shared.papers)}, patches: ${shared.patches.map { listOf(it.left, it.top, it.right, it.bottom) }}, ink: '${shared.ink.hex}' }"
-        }
-
-        return "export const SQUARE = ${SharedPaper.SQUARE};\nexport const EDITION = '${all.hashCode().toUInt()}';\nexport const PAPERS = { $all };\n"
-    }
 
 private val Vector.written get() = "[$x, $y]"
 
@@ -295,29 +220,16 @@ private fun scripts(): ByteArray {
 // An import beside the module, which one made of a blob cannot find: by its name alone, index.html's import map finds it
 internal val NEARBY = Regex("""(from|import) '\./([\w-]+\.js)'""")
 
-/** What each picture on a card is called, in the order they are on their deck's sheet, how many that has across and down, the decks with nothing in the corners of their cards, how much of a card is its name, those a hand can be shuffled of, the backs that are scanned, and how many pictures of tokens each sheet of them has room for, across and down, which of all those are solid, and which show another as it is turned so far. */
+/** What each picture on a card is called, in the order they are on their deck's sheet, how many that has across and down, the decks with nothing in the corners of their cards, how much of a card is its name, and how many pictures of tokens each sheet of them has room for, across and down, and whether they hang. */
 private val prints get() = """
     export const PRINTS = { ${Print.sheets.entries.joinToString { (deck, prints) -> "$deck: { ${prints.joinToString { "$it: \"${it.word}\"" }} }" }} };
     export const SHEETS = { ${Print.sheets.keys.joinToString { deck -> Print.sheet(deck).let { (across, down) -> "$deck: ['${deck.picture}', $across, $down]" } }} };
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
     export const HEADS = { ${Deck.entries.filter { it.head > 0 }.joinToString { "$it: ${it.head}" }} };
-    export const PAGES = [${Paper.entries.filter { it.isPage }.joinToString { "'$it'" }}];
-    export const SHUFFLED = [${Deck.entries.filter { it.isShuffled }.joinToString { "'$it'" }}];
-    export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}', isWide: ${it.isWide} }" } }.joinToString()} };
-    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.picture}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}, ${it.hangs}]" }}], solid: ${TokenSheet.entries.flatMap { it.solids }}, turned: { ${TokenSheet.entries.flatMap { it.turned.entries }.joinToString { (side, picture) -> "'${side.first} ${side.second}': $picture" }} } };
+    export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: { ${TokenSheet.entries.joinToString { "${it.number}: ['${it.picture}', ${it.columns}, ${it.rows}, ${it.hangs}]" }} } };
 """.trimIndent()
 
-// Its spots as far as a few past its spaces, the last of which stands for any further
-private val Spots.written get() = "{ tall: $tall, space: $space, middles: [${(0..spaces.size + 2).joinToString { at(it).let { (x, y) -> "[$x, $y]" } }}] }"
-
 private val Map<String, Outline>.written get() = entries.joinToString { (name, outline) -> "'$name': [${outline.corners.joinToString { (x, y) -> "[$x, $y]" }}]" }
-
-/** Every property, in the order a hand is sorted by, and what is on its deed. */
-private val deeds get() = Property.entries.joinToString("\n", "export const DEEDS = {\n", "\n};\n") { property ->
-    val terms = property.terms.joinToString { "'$it'" }
-
-    "    ${property.name}: { title: '${property.title}', heading: '${property.heading}', group: '${property.group}', picture: '${property.picture.orEmpty()}', terms: [$terms], note: '${property.note}', mortgage: ${property.mortgage} },"
-}
 
 /** Opens the app at this table, on an Android phone that has it, and the page on one that does not. */
 private fun ApplicationCall.linkToApp(browsers: Browsers): String? {

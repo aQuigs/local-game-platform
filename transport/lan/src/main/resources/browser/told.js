@@ -24,4 +24,4 @@ export const answers = (now, tried) => now.version > tried.version && now.offere
 export const buttonOf = (word) => ({ name: `say ${word}` });
 
 /** Where a try of `move` is made: the pile it goes to, or else the one it moves, or the button that says it, as the app's `Move.triedAt` has it. */
-export const triedAt = ({ type, to, with: other, pile, word }) => ({ play: to, take: to, flip: to, swap: other, roll: pile, flick: pile, shoot: pile, strike: pile, pull: pile, lay: pile, say: buttonOf(word) })[type];
+export const triedAt = ({ type, to, with: other, pile, word }) => ({ play: to, take: to, flip: to, swap: other, roll: pile, flick: pile, shoot: pile, strike: pile, pull: pile, say: buttonOf(word) })[type];

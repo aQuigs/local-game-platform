@@ -6,7 +6,7 @@ import org.junit.Test
 
 class OutlineTest {
     private val corner = Outline(listOf(Point(100, 900), Point(300, 900), Point(300, 800), Point(100, 800)))
-    private val board = PrintedBoard.DARKTOWER
+    private val board = PrintedBoard.CHESS_FOR_THREE
 
     @Test
     fun aPointIsInAnOutlineOrSoFarFromItsNearestSide() {
@@ -26,10 +26,10 @@ class OutlineTest {
     @Test
     fun aPartOfABoardHasAllThatItIsForAsLargeAsItCan() {
         val ends = listOf(bare(20, 100, 10, 10), bare(60, 150, 10, 10))
-        val corners = listOf(bare(0, 0, 10, 10), bare(190, 202, 10, 10))
+        val corners = listOf(bare(0, 0, 10, 10), bare(190, 190, 10, 10))
 
-        assertEquals("in the middle", bare(5, 87, 80, 85), board.closeTo(ends))
-        assertEquals("all of it", bare(0, 0, 200, 212), board.closeTo(corners))
+        assertEquals("in the middle", bare(5, 90, 80, 80), board.closeTo(ends))
+        assertEquals("all of it", bare(0, 0, 200, 200), board.closeTo(corners))
         for (cells in listOf(ends, ends.take(1), corners.take(1), corners.drop(1), listOf(bare(30, 100, 110, 10)))) {
             val part = board.closeTo(cells)
 

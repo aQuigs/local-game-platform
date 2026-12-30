@@ -74,8 +74,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** As many as the game is meant for. */
     protected val usualSizes: List<Int> = game.sizes.filter { it <= game.usualMost }
 
-    /** The table sizes at which [rules] other than the [usual] are played: every one it is meant for, but where games are long, as few as show all that they change. Another buy-in alone changes little but the sums. */
-    protected open fun sizes(rules: Rules): Iterable<Int> = if (rules.with(buyInOption, usual[buyInOption]) == usual) listOf(usualSizes.last()) else usualSizes
+    /** The table sizes at which [rules] other than the [usual] are played: every one it is meant for, but where games are long, as few as show all that they change. */
+    protected open fun sizes(rules: Rules): Iterable<Int> = usualSizes
 
     /** The choices of house rules that no game played at random comes to, each as the contract names it. The game's own tests show what they change. */
     protected open val beyondRandomPlay: Set<String> = emptySet()
@@ -87,13 +87,12 @@ abstract class GameContract<S>(private val game: Game<S>) {
     protected open val moveLimit = 100_000
 
     /**
-     * The move a seat makes, shown [snapshot]: any it is offered, each as likely as another, but that it seldom cashes out until it is
-     * late. The player the contract plays with, [next], makes its moves by this. It has to be able to end the game, and one that plays at
+     * The move a seat makes, shown [snapshot]: any it is offered, each as likely as another. The player the contract plays with, [next], makes its moves by this. It has to be able to end the game, and one that plays at
      * random cannot be relied on to in a game where shedding cards takes some sense. Such a game's tests give the player that sense here,
      * from what its seat sees and no more, and still let it make every kind of legal move. While time runs, it may make none and wait
      * until that is up.
      */
-    protected open fun choose(snapshot: Snapshot, random: Random): Move? = snapshot.goingHome(random) ?: snapshot.mostlyStaying(random)
+    protected open fun choose(snapshot: Snapshot, random: Random): Move? = snapshot.moves.random(random)
 
     /**
      * Which seat moves next, and how, or null to wait until time is up: one of the [movers], each as likely as another, and what [choose]
@@ -128,7 +127,6 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::aPlaceAheadOfOneThatCameToTheSameNamesItsTiebreaker,
         thoseWhoWinTogetherCouldPickTo(playthrough),
         partnersAreShownAsSuch(playthrough),
-        ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
         ::aGameWithNoChoicesNeverOffersASeatTwoMovesNorHoldsOneBack,
@@ -299,36 +297,6 @@ abstract class GameContract<S>(private val game: Game<S>) {
                 assertEquals("$description: split up", emptyList<List<Seat>>(), sides.filter { side -> places.none { it.containsAll(side) } })
             }
         }
-    }
-
-    @Test
-    fun aSeatBuysIntoAGamblingGameForNoMoreThanItHasAndPlaysItToTheEnd() {
-        assertEquals(game.name, game.category == GameCategory.GAMBLING, game is GamblingGame<S>)
-        if (game !is GamblingGame<S>) return
-
-        val players = game.players.last
-        val rules = usual.fitted(game.options, players)
-        val purses = List(players) { if (it == 0) game.leastToPlay(rules) else 1_000_000 }
-        val played = playAtRandom("${game.name}, a seat with the least to play", players, rules, seeds.first, purses = purses)
-        val (each, worth) = game.takings(played.first().state)
-
-        assertEquals(purses.map { minOf(it, rules[buyInOption]) }, each.map { it * worth })
-        assertTrue("one with the least can play", played.takeWhile { it.version < 200 }.any { Seat(0) in it.able })
-
-        val takings = checkNotNull(played.last().takings)
-        assertEquals("what each has at first is what it bought in for", each, takings.boughtIn)
-        assertTrue(purses.withIndex().all { (seat, had) -> takings.gained(Seat(seat)) >= -had })
-    }
-
-    fun aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith(match: Match<S>, told: String) {
-        val places = match.outcome?.places ?: return
-        val takings = match.takings
-
-        assertEquals("$told: has takings", game.category in setOf(GameCategory.SHOWS, GameCategory.GAMBLING), takings != null)
-        if (takings == null) return
-
-        assertTrue("$told: $takings", takings.each.size == match.seats.size && takings.each.all { it >= 0 })
-        places.zipWithNext().forEach { (ahead, behind) -> assertTrue("$told: $takings for $places", ahead.minOf { takings.each[it.index] } >= behind.maxOf { takings.each[it.index] }) }
     }
 
     /** Checks that nobody who does not peek could tell the state of [match] from [other]. */
@@ -622,8 +590,6 @@ abstract class GameContract<S>(private val game: Game<S>) {
                     is Move.Touch -> move.pile in shown
                     is Move.Hold -> move.pile in shown
                     is Move.Pull -> move.pile in shown
-                    is Move.Lay -> move.pile in shown
-                    is Move.Fill -> (seen.view.pile(move.pile)?.pieces?.singleOrNull() as? Form)?.lines?.size == move.lines
                 }
             }
             assertEquals(told, emptyList<Move>(), amiss)
@@ -631,7 +597,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             // What a touch does turns on the pieces too, and a table is stuck where the only move there is cannot be made
             if (seen.moves.size == 1 || match.isLookedInto && tried.add(seen.moves to seen.view.piles.filter { it.isNamed }.map { it.id })) {
                 val times = seen.moves.groupingBy { it }.eachCount()
-                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Strike || it is Move.Hold || it is Move.Pull || it is Move.Lay || it is Move.Fill }
+                val many = seen.moves.filter { it is Move.Play && it.most != null || it is Move.Arrange || it is Move.Roll || it is Move.Write || it is Move.Flick || it is Move.Press || it is Move.Shoot || it is Move.Tilt || it is Move.Strike || it is Move.Hold || it is Move.Pull }
                 // Beside which what is legal is offered too, where moves are shown, but a word would have two buttons
                 val always = game.tries(match.state, seat).filter { it.always }.map { it.move }.filter { it is Move.Play || it is Move.Flip }.toSet()
                 assertEquals("$told: more than one choice covers", emptyList<Move>(), seen.moves.filter { move -> times.getValue(move) > 1 && move !in always || (many - always).any { it != move && it.covers(move) } })
@@ -926,11 +892,11 @@ abstract class GameContract<S>(private val game: Game<S>) {
      * Ends at the first match with an outcome, and fails rather than end any other way. A twin from the same seed makes the same moves, which a
      * saved game is brought back by, so it fails too where that comes to anything else, or where a move changes the state it was given, which both would share.
      */
-    private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long, teams: List<Int>? = null, purses: List<Int>? = null) = sequence {
+    private fun playAtRandom(description: String, players: Int, rules: Rules, seed: Long, teams: List<Int>? = null) = sequence {
         leaveToCiWhenQuick()
 
         val random = Random(seed)
-        fun start() = Match.start(game, players, rules, seed, teams = teams, purses = purses)
+        fun start() = Match.start(game, players, rules, seed, teams = teams)
         var match = start()
         var twin = start()
         fun goOn(step: Match<S>.() -> Match<S>?): Match<S>? = match.step()?.also {
@@ -996,7 +962,7 @@ private val Move.piles: List<PileId> get() = when (this) {
 /**
  * Whether [next] bears out what this showed of a move made on [before]: each piece it put down lies face up where it went, and not faded as one
  * that is only aimed there, what the host carried from where it showed pieces leaving to where it showed them going is no more than those, a
- * pile the host left as it showed has each piece in the same place, a space of a board it put a piece on is as large, and every bet is as large.
+ * pile the host left as it showed has each piece in the same place, and a space of a board it put a piece on is as large.
  * What else the move does, as turning up the card that a run lay on, refilling a hand or sending a pawn it landed on home, may follow.
  */
 private fun AtOnce.isBorneOutBy(before: TableView, next: TableView, unmarked: (Piece?) -> Piece?): Boolean {
@@ -1013,9 +979,8 @@ private fun AtOnce.isBorneOutBy(before: TableView, next: TableView, unmarked: (P
     val placed = changed.all { id -> next.pile(id)?.takeIf { it.pieces == view.pile(id)?.pieces }?.places in listOf(null, view.pile(id)?.places) }
     fun TableView.size(id: PileId) = (pile(id)?.place as? PilePlace.Cell)?.run { columns to rows }
     val sized = changed.filter { view.gained(it).isNotEmpty() }.all { next.size(it) in listOf(null, view.size(it)) }
-    val bets = view.piles.filter { it.chips != before.pile(it.id)?.chips }.all { next.pile(it.id)?.chips?.sum() == it.chips.sum() }
 
-    return pieces && isAsShown && placed && sized && bets
+    return pieces && isAsShown && placed && sized
 }
 
 // As on the line, where what is as usual is left out
@@ -1039,18 +1004,16 @@ private val Snapshot.seen get() = listOf(view, moves, toAct, outcome)
 private val TableView.rest: TableView get() = copy(piles = emptyList(), notice = null, facts = emptyList(), turned = 0)
 
 /**
- * Whether all of this is shown on the screen of every seat, which has it as [each]: laid out as it may be, as long as the longest, with what
- * is bet on it as what that comes to, and where it says nothing, as with no label, as it pleases.
+ * Whether all of this is shown on the screen of every seat, which has it as [each]: laid out as it may be, as long as the longest, and where it says nothing, as with no label, as it pleases.
  */
 private fun PileView.isShownIn(each: List<PileView?>): Boolean {
     val none by lazy { sent(PileView(id, "", layout, emptyList())) }
-    val fields by lazy { sent(this).filter { (field, value) -> field !in setOf("pieces", "place", "layout", "theirs") && value != none[field] } }
+    val fields by lazy { sent(this).filter { (field, value) -> field !in setOf("pieces", "place", "layout") && value != none[field] } }
     val faces by lazy { pieces.map { it?.let(::wire) } }
 
     return pieces.size <= each.maxOf { it?.pieces?.size ?: 0 } && each.all { seat ->
         // Most often all of it is as the seat sees it, which needs no closer look
         seat != null && (this == seat.copy(place = place, layout = layout, secret = emptyList()) || sent(seat).let { its -> fields.all { (field, value) -> its[field] == value } } &&
-            (theirs.isEmpty() || theirs.sum() == seat.chips.sum() + seat.theirs.sum()) &&
             faces.withIndex().all { (position, face) -> face == null || seat.pieces.getOrNull(position)?.let { face partOf wire(it) || face == it.hidden } == true })
     }
 }

@@ -2,40 +2,29 @@ package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.platform.KeyValueStore
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.CardColor
-import com.sqftware.gamenight.table.ColorCard
-import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.MahjongTile
-import com.sqftware.gamenight.table.NumberTile
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.Rank
-import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Suit
-import com.sqftware.gamenight.table.TileColor
 
 /** Black and red by turns, so that where one suit ends and the next begins can be seen. */
 private val SUITS = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS)
 
 private fun Piece?.height(acesLow: Boolean, highToLow: List<Rank>): Int = when (this) {
     is Card -> if (acesLow && rank == Rank.ACE) -1 else if (highToLow.isEmpty()) rank.ordinal else -highToLow.indexOf(rank)
-    is ColorCard -> sign.ordinal * (ColorCard.numbers.last + 1) + number
-    is NumberTile -> number ?: Int.MAX_VALUE
     is MahjongTile -> number
-    is Deed -> property.ordinal
     else -> -1
 }
 
-/** Those of no suit or color come last. */
+/** Those of no suit come last. */
 private val Piece?.kind: Int get() = when (this) {
     is Card -> SUITS.indexOf(suit) + if (isJoker) SUITS.size else 0
-    is ColorCard -> color?.ordinal ?: CardColor.entries.size
     is MahjongTile -> suit.ordinal
-    is NumberTile -> color.ordinal + if (isJoker) TileColor.entries.size else 0
     else -> -1
 }
 
-/** Whether the orders of a hand differ, as they do not where no card of a deck has a color, nor where its cards are read or its own player never sees them. */
-internal val List<Piece?>.haveOrders get() = isEmpty() || any { it != null && it !is ScannedCard && (it !is ColorCard || it.color != null) }
+/** Whether the orders of a hand differ, as they do not where its own player never sees it. */
+internal val List<Piece?>.haveOrders get() = isEmpty() || any { it != null }
 
 /** What a hand is sorted by: how high its cards are, or their suits or colors. */
 enum class HandOrder {

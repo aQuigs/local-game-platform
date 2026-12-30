@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.table
 
-import kotlin.math.abs
 import kotlinx.serialization.Serializable
 
 /** A hole of a board of hexagons, by how far it is from the center: so many holes to the right along its row, and so many down the row slanting to the right. */
@@ -10,10 +9,6 @@ data class Hex(val right: Int, val down: Int) {
 
     /** With these, the sum of all three is 0, and they say alike how far it is in three directions. */
     val left: Int get() = -right - down
-
-    /** How many holes it is from the center. */
-    val distance: Int get() = maxOf(abs(right), abs(down), abs(left))
-
     /** How many columns it is right of the center, on a board two columns for each hole across. */
     val across: Int get() = 2 * right + down
 

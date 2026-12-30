@@ -16,10 +16,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.games.catan.Catan
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.kickback.Kickback
-import com.sqftware.gamenight.games.risk.Risk
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.show
@@ -27,7 +25,6 @@ import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
@@ -35,12 +32,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Token
-import com.sqftware.gamenight.table.TokenSheet
-import com.sqftware.gamenight.table.Triomino
-import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.faces
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -116,51 +108,6 @@ class CloseupTest {
     }
 
     @Test
-    fun ofSixSidedTilesOnlyTheOneUnderTheFingerIsLarge() {
-        fun place(name: String, column: Int, row: Int, tile: Token?) = PileView(PileId(name), "", PileLayout.STACK, listOf(tile), bare(column, row, 2, 4), kind = PieceKind.HEX_TILE)
-        ui = ui(TableView(listOf(place("upper", 0, 0, Token(TokenSheet.HIVETILES.picture(0), "Bee")), place("lower", 1, 3, null))), moves = emptyList())
-        showTable()
-        val box = boundsOf(pieceTag(PileId("upper"), 0))
-
-        // A corner of its box is over the tile below it
-        for ((y, isSeen) in listOf(0.5f to true, 0.7f to true, 0.95f to false)) {
-            hold(Offset(box.left + box.width * 0.9f, box.top + box.height * y))
-            assertEquals("$y down", isSeen, isLarge)
-            letGo()
-        }
-    }
-
-    @Test
-    fun ofTrianglesOnlyTheOneUnderTheFingerIsLarge() {
-        val columns = 0..2
-        // One of them face up among others that are not
-        fun triangles(seen: Int) = TableView(columns.map { column ->
-            val isUp = column % 2 == 0
-
-            PileView(PileId("$column"), "Place", PileLayout.STACK, listOf(Triomino(1, 2, 3, isUp).takeIf { column == seen }), PilePlace.Cell(column, 0, if (isUp) Shade.TRIANGLE_UP else Shade.TRIANGLE_DOWN, columns = 2), kind = PieceKind.TRIOMINO)
-        })
-        ui = ui(triangles(seen = 0), moves = emptyList())
-        showTable()
-
-        for (seen in columns) {
-            ui = ui(triangles(seen), moves = emptyList())
-            compose.waitForIdle()
-
-            for (column in columns) {
-                val box = boundsOf(pieceTag(PileId("$column"), 0))
-                val base = if (column % 2 == 0) 0.95f else 0.05f
-
-                // In its corners too, where the box of the next one lies as well
-                for ((x, y) in listOf(0.5f to 0.5f, 0.1f to base, 0.9f to base)) {
-                    hold(Offset(box.left + box.width * x, box.top + box.height * y))
-                    assertEquals("$column at $x, $y, where $seen is seen", column == seen, isLarge)
-                    letGo()
-                }
-            }
-        }
-    }
-
-    @Test
     fun aHandThatIsHiddenAgainIsNoLongerLarge() {
         showTable()
         hold(card(table.hand()))
@@ -205,7 +152,7 @@ class CloseupTest {
 
     @Test
     fun aPrintedBoardIsLargeAroundTheFingerWhereverItGoes() {
-        val match = Match.start(Risk, players = 2, Rules.DEFAULT, seed = 1)
+        val match = Match.start(Chess, players = 4, Rules.DEFAULT, seed = 1)
         ui = ui(match.snapshot(table.me).view, moves = emptyList())
         showTable()
         val space = boundsOf(pileTag(ui.view.piles.first { it.place is PilePlace.Cell }.id)).center
@@ -221,21 +168,6 @@ class CloseupTest {
 
         letGo()
         assertEquals(whole, picture())
-    }
-
-    @Test
-    fun aCardOnAPrintedBoardIsLargeByItself() {
-        val match = Match.start(Catan, players = 3, Rules.DEFAULT, seed = 1)
-        ui = ui(match.snapshot(table.me).view, moves = emptyList())
-        showTable()
-        val (up, down) = ui.view.piles.filter { it.place is PilePlace.Cell && it.kind == PieceKind.CARD && it.pieces.isNotEmpty() }.partition { it.pieces.last() != null }
-
-        hold(boundsOf(pileTag(up.first().id)).center)
-        assertTrue(isLarge)
-
-        letGo()
-        hold(boundsOf(pileTag(down.first().id)).center)
-        assertFalse(isLarge)
     }
 
     /** Two goals of one's own, which can trade places where they are [movable], and nothing can be done with otherwise. */

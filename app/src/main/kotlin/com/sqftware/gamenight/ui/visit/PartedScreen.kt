@@ -15,6 +15,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Parting
 import com.sqftware.gamenight.ui.Buttons
+import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Message
 import com.sqftware.gamenight.ui.RejoinButton
 import com.sqftware.gamenight.ui.phone.KeepScreenOn
@@ -36,9 +37,12 @@ fun JoiningScreen(table: OpenTable, onLeave: () -> Unit) {
     }
 }
 
-/** Why this phone is not, or is no longer, at [table], with a way back to a seat it may still have there while that [isLive], or to an update. */
+/**
+ * Why this phone is not, or is no longer, at [table], with a way back to a seat it may still have there while that [isLive], or to an update. None helps an app
+ * that [lacks] the game there, or has it for fewer.
+ */
 @Composable
-fun PartedScreen(table: OpenTable, why: Parting, isLive: Boolean, onRejoin: () -> Unit, onTell: (String) -> Unit, onUpdate: () -> Unit, onLeave: () -> Unit) {
+fun PartedScreen(table: OpenTable, why: Parting, lacks: String?, isLive: Boolean, onRejoin: () -> Unit, onTell: (String) -> Unit, onUpdate: () -> Unit, onLeave: () -> Unit) {
     val words = LocalResources.current.wordsFor(table)
 
     BackHandler(onBack = onLeave)
@@ -47,6 +51,7 @@ fun PartedScreen(table: OpenTable, why: Parting, isLive: Boolean, onRejoin: () -
         val (said, advice) = when (why) {
             Parting.FULL -> stringResource(R.string.parted_full, words.startingTable) to null
             Parting.UNDER_WAY -> stringResource(R.string.parted_under_way, words.table) to stringResource(R.string.parted_under_way_advice, words.host)
+            Parting.OTHER_VERSION if lacks != null -> stringResource(R.string.parted_lacks, LocalWording.current.of(lacks)) to stringResource(R.string.parted_lacks_advice, words.host)
             Parting.OTHER_VERSION -> stringResource(R.string.parted_other_version, words.host) to stringResource(R.string.parted_other_version_advice, phone().appVersion)
             Parting.ENDED -> stringResource(R.string.parted_ended, words.startingHost) to null
             Parting.LOST -> stringResource(R.string.parted_lost, words.table) to stringResource(if (table.far) R.string.parted_lost_far_advice else R.string.parted_lost_advice, words.host)
@@ -65,7 +70,7 @@ fun PartedScreen(table: OpenTable, why: Parting, isLive: Boolean, onRejoin: () -
                 RejoinButton(stringResource(R.string.parted_rejoin), table, isLive, onRejoin, onTell)
             }
 
-            Parting.OTHER_VERSION -> Buttons(alignment = Alignment.CenterHorizontally) {
+            Parting.OTHER_VERSION if lacks == null -> Buttons(alignment = Alignment.CenterHorizontally) {
                 OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.parted_ok)) }
                 Button(onClick = onUpdate) { Text(stringResource(R.string.update)) }
             }

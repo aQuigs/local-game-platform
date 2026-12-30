@@ -9,7 +9,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 
-/** A phone of either kind hosts the very same games, and one that works out for itself what physics comes to, as each does in Jenga, sees what the others see. */
+/** A phone of either kind hosts the very same games, and one that works out for itself what physics comes to, as a phone might, sees what the others see. */
 class PlayedAlikeTest {
     /** The steps of each game by its name, as `PlayedOnJavaTest` wrote them down. */
     private val onJava = stock("played.txt").map { it.split('\t') }.associate { it.first() to it.drop(1) }

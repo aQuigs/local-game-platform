@@ -100,7 +100,7 @@ class PassAndPlayTest : PhonesNearby() {
         val players = sensiblePlayers(2)
         show(phone)
         tap("Dice")
-        tap("Yahtzee")
+        tap("Shut the Box")
         tap("Pass this phone")
         tap("Start")
         compose.waitForIdle()

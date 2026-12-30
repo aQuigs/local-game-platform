@@ -13,7 +13,6 @@ import com.sqftware.gamenight.table.Lesson
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
-import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
@@ -53,7 +52,7 @@ private val ways = (-1..1).flatMap { across -> (-1..1).map { across to it } } - 
 data class ReversiState(
     /** The seat that goes first. */
     val black: Seat,
-    /** Whose side each disc has up. Of the balls that three play with, some may have the color of a fourth seat that nobody has. */
+    /** Whose side each disc has up. */
     val discs: Map<Square, Seat>,
     val turn: Seat = black,
     val last: Square? = null,
@@ -63,19 +62,16 @@ data class ReversiState(
     val winners: Set<Seat> = emptySet(),
     val said: Notice? = Notice("goes first", black),
     val players: Int = 2,
-) {
-    /** Whether it is played with Rolit's balls, which show one of four colors, and not with discs. */
-    internal val isRolit: Boolean get() = players > 2
-}
+)
 
-/** Reversi: a disc that is placed with others of the other color between it and one of its own flips them all. With more than two it is Rolit, which goes on until the board is full. */
+/** Reversi: a disc that is placed with others of the other color between it and one of its own flips them all. */
 object Reversi : Game<ReversiState> {
     override val name = "Reversi"
     override val overview = "Trap a line of other players' discs between two of yours, and they all flip to your color. The lead can turn around with one move."
     override val traits = Traits(Length.SHORT, Difficulty.MODERATE)
     override val serializer = ReversiState.serializer()
     override val wire = 297
-    override val players = 2..4
+    override val players = 2..2
     override val options = listOf(showMoves)
     override val category = GameCategory.BOARD
     override val inPlay get() = recorded
@@ -83,13 +79,12 @@ object Reversi : Game<ReversiState> {
 
     internal fun supply(seat: Seat) = PileId("discs", seat)
 
-    internal fun flip(square: Square, isRolit: Boolean = false) = Move.Flip(square.pile, square.pile, if (isRolit) "Roll" else "Flip")
+    internal fun flip(square: Square) = Move.Flip(square.pile, square.pile, "Flip")
 
     override fun howToPlay(rules: Rules): List<Lesson> = howToPlay
 
     override fun start(players: Int, rules: Rules, seed: Long): ReversiState {
         val black = seats(players).random(Random(seed))
-        if (players > 2) return Rolit.start(black, players)
 
         val middle = listOf(Square(3, 3), Square(4, 4)).associateWith { black } + listOf(Square(3, 4), Square(4, 3)).associateWith { black.other }
 
@@ -98,12 +93,12 @@ object Reversi : Game<ReversiState> {
 
     override fun choices(state: ReversiState, seat: Seat): List<Choice<ReversiState>> = when {
         seat != state.turn -> emptyList()
-        state.caught.isNotEmpty() -> state.caught.flatMap { line -> line.map { square -> flip(square, state.isRolit).then { state.flipped(line) } } }
+        state.caught.isNotEmpty() -> state.caught.flatMap { line -> line.map { square -> flip(square).then { state.flipped(line) } } }
         else -> state.open(seat).map { square -> state.placing(seat, square).then { state.placed(square) } }
     }
 
     override fun tries(state: ReversiState, seat: Seat): List<Try> =
-        if (state.caught.isEmpty()) state.free.map { Try(state.placing(seat, it)) { if (state.catches(seat)) "That wouldn't catch any" else "It has to go beside a ball" } } else emptyList()
+        if (state.caught.isEmpty()) state.free.map { Try(state.placing(seat, it)) { "That wouldn't catch any" } } else emptyList()
 
     /** The turn of a seat that cannot move, once everyone has seen so. */
     override fun onward(state: ReversiState): ReversiState? =
@@ -125,8 +120,8 @@ object Reversi : Game<ReversiState> {
     private fun Change<ReversiState>.caught(seat: Seat): Int? = if (moveOf(seat) is Move.Play) after.caught.sumOf { it.size } else null
 
     override fun view(state: ReversiState, seat: Seat): TableView {
-        val left = seats(state.players).map { PileView(supply(it), "", PileLayout.STACK, List(state.left(it)) { _ -> state.piece(it) }, kind = state.kind) }
-        val counts = seats(state.players).map { Fact(state.word(it), "${state.count(it)}", setOf(it)) }
+        val left = seats(state.players).map { PileView(supply(it), "", PileLayout.STACK, List(state.left(it)) { _ -> state.disc(it) }, kind = PieceKind.CHECKER) }
+        val counts = seats(state.players).map { Fact(state.disc(it).color.word, "${state.count(it)}", setOf(it)) }
 
         return TableView(board.squares.map { state.seen(it, seat) } + left, state.said, counts)
     }
@@ -135,19 +130,8 @@ object Reversi : Game<ReversiState> {
         val owner = discs[square]
         val glow = if (winners.isEmpty()) Glow.MOVED.takeIf { square == last } else Glow.WON.takeIf { owner != null && owner == winners.singleOrNull() }
 
-        val cell = if (isRolit) board.cell(Rolit.seen(square, color(seat)), isTurned = false, Shade.FELT) else board.cell(square, isTurned = seat.index == 1, Shade.FELT)
-
-        return square.holding(owner?.let { piece(it) }, kind, cell, glow)
+        return square.holding(owner?.let { disc(it) }, PieceKind.CHECKER, board.cell(square, isTurned = seat.index == 1, Shade.FELT), glow)
     }
-
-    private val ReversiState.kind get() = if (isRolit) PieceKind.BALL else PieceKind.CHECKER
-
-    private fun ReversiState.piece(seat: Seat): Piece = if (isRolit) Rolit.ball(color(seat)) else disc(seat)
-
-    private fun ReversiState.word(seat: Seat): String = if (isRolit) Rolit.colors[color(seat)] else disc(seat).color.word
-
-    /** Which of the four colors of a ball is [owner]'s, as their sides of the board come clockwise. */
-    private fun ReversiState.color(owner: Seat): Int = if (owner.index < players) (owner.index - black.index).mod(players) else owner.index
 
     private fun ReversiState.disc(seat: Seat) = if (seat == black) Checker(PieceColor.BLACK, under = PieceColor.WHITE) else Checker(PieceColor.WHITE, under = PieceColor.BLACK)
 
@@ -171,19 +155,15 @@ object Reversi : Game<ReversiState> {
 
     private val ReversiState.free: List<Square> get() = board.squares.filter { it !in discs }
 
-    private fun ReversiState.catches(seat: Seat): Boolean = free.any { lines(it, seat).isNotEmpty() }
-
-    /** Where [seat] may place a disc. A ball that can't catch any goes beside any other. */
-    private fun ReversiState.open(seat: Seat): List<Square> =
-        free.filter { lines(it, seat).isNotEmpty() }.ifEmpty { if (isRolit) free.filter { square -> square.around.any { it in discs } } else emptyList() }
+    /** Where [seat] may place a disc. */
+    private fun ReversiState.open(seat: Seat): List<Square> = free.filter { lines(it, seat).isNotEmpty() }
 
     private fun ReversiState.placed(square: Square): ReversiState = copy(discs = discs + (square to turn), last = square).catching(lines(square, turn))
 
     private fun ReversiState.catching(lines: List<List<Square>>): ReversiState {
-        val (piece, turned) = if (isRolit) "ball" to "roll" else "disc" to "flip"
         val count = lines.flatten().size
 
-        return if (lines.isEmpty()) copy(caught = lines).passed() else copy(caught = lines, said = Notice(if (count == 1) "has a $piece to $turned" else "has $count ${piece}s to $turned", turn))
+        return if (lines.isEmpty()) copy(caught = lines).passed() else copy(caught = lines, said = Notice(if (count == 1) "has a disc to flip" else "has $count discs to flip", turn))
     }
 
     private fun ReversiState.flipped(line: List<Square>): ReversiState = copy(discs = discs + line.associateWith { turn }).catching(caught - setOf(line))

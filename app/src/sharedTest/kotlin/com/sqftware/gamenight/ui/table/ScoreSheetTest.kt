@@ -62,7 +62,7 @@ class ScoreSheetTest {
 
     private fun line(label: String, vararg marks: String) = SheetLine(label, marks.toList() + List(4) { "${it * 5}" })
 
-    /** As many lines as Yahtzee has. */
+    /** As many lines as a sheet of thirteen boxes and its totals has. */
     private val lines = listOf(line("Ones", "3", "4"), line("Sixes", "", "24"), line("Chance", "", "")) + (1..12).map { line("Line $it", "$it", "") }
 
     private fun show(players: Int = 2) = compose.show {

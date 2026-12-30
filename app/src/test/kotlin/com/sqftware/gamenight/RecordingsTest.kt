@@ -5,8 +5,6 @@ import com.sqftware.gamenight.platform.Mood
 import com.sqftware.gamenight.platform.allHeard
 import com.sqftware.gamenight.platform.pieces
 import com.sqftware.gamenight.platform.recordings
-import com.sqftware.gamenight.table.Tower
-import com.sqftware.gamenight.table.TowerTune
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,23 +69,6 @@ class RecordingsTest {
         assertTrue("some are gone", hits.size >= HITS.size)
         // The last two are of how it is cut off
         assertEquals(emptyList<String>(), hits.filter { hit -> audio(hit).let { all -> all.drop(STRIKING).dropLast(2).any { it > STARTS * all.sorted()[all.size / 2] } } }.map { it.name })
-    }
-
-    @Test
-    fun aTowersTuneIsOverBeforeWhatComesAfterIt() {
-        val over = TowerTune.entries.associateWith { tune -> audio(File("../sounds/raw/tower_${tune.name.lowercase()}_1.ogg")).size * PACKET_MILLIS - tune.millis }
-
-        assertEquals(emptyMap<TowerTune, Int>(), over.filterValues { it > LINGERS })
-    }
-
-    @Test
-    fun aTowersMotorIsOverOnceItsDrumIsStill() {
-        for (tower in listOf(false, true).flatMap { isFast -> (1 until Tower.STOPS).map { Tower(0, it, isFast = isFast) } }) {
-            val (motor, at) = tower.beats.last()
-            val over = at + audio(File("../sounds/raw/tower_${(motor as Cue).name.lowercase()}_1.ogg")).size * PACKET_MILLIS
-
-            assertTrue("$tower is heard for $over of ${tower.millis} ms", over <= tower.millis + PACKET_MILLIS)
-        }
     }
 
     private fun silence(recording: File): Int = audio(recording).takeWhile { it <= SILENT_BYTES }.size * PACKET_MILLIS

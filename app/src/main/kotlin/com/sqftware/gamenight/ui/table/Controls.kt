@@ -26,11 +26,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -65,7 +63,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -94,13 +91,9 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.TurnSign
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.CardColor
-import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Domino
-import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -115,7 +108,6 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.chat.unread
 import com.sqftware.gamenight.ui.listed
-import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.left
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
@@ -260,11 +252,10 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val line = (width - if (ui.peek == null) 0.dp else PeekSize) * 4 / 5
         val wording = LocalWording.current
         val bidding = offer.bids[offer.bid]
-        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks && offer.counted.isEmpty() || bidding != null || ui.view.hasKeyboard || offer.write != null || offer.lay.isNotEmpty()), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
-        val turns = turns(offer, onChoose)
+        val says = offer.says.map { Press(wording.of(it.word), offer, it, onMove, lesser = it.word != ui.view.silence && (ui.view.silence.isNotEmpty() || offer.picks && offer.counted.isEmpty() || bidding != null || ui.view.hasKeyboard || offer.write != null), timer = ui.timer.takeIf { _ -> it.word == ui.view.silence }) }
         // There for anyone who sees the board
         val swings = if (onSwing == null) emptyList() else ui.view.board?.turns.orEmpty().keys.map { Press(it, lesser = true) { onSwing(it) } }
-        val others = (if (narrow) emptyList() else turns) + presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
+        val others = presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         val chat = LocalChat.current
         val talk = chat?.confiding?.let { Press(stringResource(R.string.chat_talk, allOf(it.only)), lesser = true, unread = it.unread) { chat.open = it } }
         // Ahead of the rest, which stay where they are as these come and go
@@ -287,16 +278,12 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
             Column {
                 // Over the row, whose foot stays where it is: a finger may be holding the button there that brings these up
                 when {
-                    // On a line kept from the start, so that the board stays as it is when a piece is picked up
-                    narrow && ui.view.piles.any { it.isLaidOn } -> Box(Modifier.height(48.dp)) {
-                        Buttons(says + turns, width, Modifier.fillMaxWidth())
-                    }
                     narrow -> says.chunkedFromLast(NARROW_WORDS).forEach { Buttons(it, width, Modifier.fillMaxWidth()) }
                     // Last of all, so as to know what height is left them
                     !inline -> Words(says, width, reserve, if (reserve == null) Modifier else Modifier.weight(1f, fill = false)) { paged = it }
                 }
                 BidPicker(offer, width, onChoose)
-                if (ui.view.hasKeyboard) Keyboard(offer, ui.view.signs, onKey, isOver = ui.view.hasBoard) else if (ui.view.piles.any { it.kind == PieceKind.LETTER_DIE }) TypedLine(offer.typed)
+                if (ui.view.hasKeyboard) Keyboard(offer, ui.view.signs, onKey, isOver = ui.view.hasBoard)
                 // Over the ways to turn the board, which stay where they are as these come and go
                 if (controlled && swings.isNotEmpty()) Buttons(listOfNotNull(resign) + beside, width, Modifier.fillMaxWidth())
                 if (hasFacts && byName) Facts()
@@ -394,7 +381,7 @@ private fun WordPages(pages: List<List<Press>>, line: Dp, rows: Int) {
 private fun SayButton(press: Press) {
     val ahead = LocalPremoves.current.look(press.move)
 
-    FilledTonalButton(press.onClick, Modifier.drawnAs(press).widthIn(min = LeastWord).testTag(press.tag).draining(press.timer), press.live, colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors().of(press.say?.color), border = ahead?.second, contentPadding = PaddingValues(horizontal = WordPadding)) { Text(press.words) }
+    FilledTonalButton(press.onClick, Modifier.drawnAs(press).widthIn(min = LeastWord).testTag(press.tag).draining(press.timer), press.live, colors = ahead?.first ?: ButtonDefaults.filledTonalButtonColors(), border = ahead?.second, contentPadding = PaddingValues(horizontal = WordPadding)) { Text(press.words) }
 }
 
 /** Pixels to spare beside each word, for anything in how a row lays them out that [inLines] does not foresee. */
@@ -461,11 +448,7 @@ private fun hint(seat: SeatUi, ui: TableUi, offer: Offer): String {
         ui.premoves.areOffered && (offer.ready.isEmpty() || offer.played != null) -> waitingWords(waitingOn)
         seat.toAct && ui.peek?.isOpen == false && moves.isEmpty() -> stringResource(R.string.table_peek)
         offer.turn != null || offer.tried != null -> stringResource(R.string.table_turn_picked)
-        // Which brings back what else there is to do, as what it asks for says
-        offer.withheld.isNotEmpty() -> stringResource(R.string.table_held)
         seat.toAct && ui.view.ask.isNotEmpty() -> LocalWording.current.of(ui.view.ask)
-        // As the board is tilted on this phone, which a phone that cannot tell how it is held leaves to a finger
-        offer.tilt != null -> stringResource(if (LocalGravity.current?.up != null) R.string.table_tilt_phone else R.string.table_tilt_press)
         offer.points.isNotEmpty() && !offer.picks -> stringResource(R.string.table_point)
         offer.ready.size > 1 || offer.ready.isNotEmpty() && offer.played == null -> stringResource(R.string.table_tap)
         offer.score != null -> ""
@@ -529,18 +512,8 @@ private fun Modifier.draining(timer: Timer?): Modifier {
     }
 }
 
-private fun ButtonColors.of(color: CardColor?): ButtonColors =
-    if (color == null) this else copy(containerColor = color.ink, contentColor = if (color == CardColor.YELLOW) Color.Black else Color.White)
-
 /** One way out is enough for all the seats here. */
 private fun TableUi.wayOut(seat: SeatUi): Holdup? = holdup?.takeIf { seat.seat == here }
-
-/** How what is held to be laid can be turned. */
-@Composable
-private fun turns(offer: Offer, onChoose: (Move) -> Unit): List<Press> = if (offer.held == null) emptyList() else listOf(
-    Press(stringResource(R.string.table_turn_piece), lesser = true) { offer.holding(Laid::turned)?.let(onChoose) },
-    Press(stringResource(R.string.table_flip_piece), lesser = true) { offer.holding(Laid::flipped)?.let(onChoose) },
-)
 
 /** What the piece that is picked is there for. */
 @Composable
@@ -549,7 +522,6 @@ private fun wanted(offer: Offer, onMove: (Move) -> Unit): List<Press> = offer.wa
 /** What a seat can do besides saying a word. Beside cards to pick, taking a pile is the lesser choice. With none, it is all there is to do, and says so. */
 @Composable
 private fun presses(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) -> Unit): List<Press> = buildList {
-    offer.held?.let { add(Press(stringResource(R.string.table_place_piece), offer, it, onMove)) }
     offer.write?.let { write ->
         val written = offer.written?.takeIf(offer::isLive)
 
@@ -623,7 +595,7 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
 
             val ahead = LocalPremoves.current.look(press.move)
 
-            if (ahead != null) Button(press.onClick, fit, press.live, colors = ahead.first, border = ahead.second, contentPadding = margins, content = label) else if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, colors = ButtonDefaults.buttonColors().of(press.say?.color), contentPadding = margins, content = label)
+            if (ahead != null) Button(press.onClick, fit, press.live, colors = ahead.first, border = ahead.second, contentPadding = margins, content = label) else if (press.lesser) OutlinedButton(press.onClick, fit, press.live, contentPadding = margins, content = label) else Button(press.onClick, fit, press.live, colors = ButtonDefaults.buttonColors(), contentPadding = margins, content = label)
         }
     }
 }
@@ -643,50 +615,6 @@ private fun Swings(ways: List<Press>, room: Dp) = CompositionLocalProvider(Local
                 }
             }
         }
-    }
-}
-
-/** All that the seats here can do beside a board that has nothing else of the table around it, one under another. */
-@Composable
-internal fun WordsBeside(ui: TableUi, touches: Touches, modifier: Modifier) {
-    val watching = if (ui.watching == null) "" else stringResource(R.string.table_watching)
-    val waiting = ui.holdupWords().ifEmpty { watching }
-
-    Column(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-        if (waiting.isNotEmpty()) Fitted(waiting, MaterialTheme.typography.labelMedium, lines = waiting.count { it == ' ' } + 1, Modifier.semantics { liveRegion = LiveRegionMode.Polite }.background(WordGround, WordShape).padding(horizontal = 6.dp, vertical = 4.dp))
-        for (seat in ui.seats.filter { it.here }) {
-            val offer = touches.offers.getValue(seat.seat)
-            val onMove = { move: Move -> touches.onMove(seat.seat, move) }
-
-            for (press in listOfNotNull(resigning(offer, onMove)) + offer.says.map { Press(LocalWording.current.of(it.word), offer, it, onMove) } + turns(offer) { touches.onChoose(seat.seat, it) } + wanted(offer, onMove) + presses(seat, ui, offer, onMove)) WordButton(press)
-        }
-        // Which a seat that is here has among its own
-        if (ui.watching != null) ui.holdup?.let { WordButton(Press(it.wayOut, lesser = true, onClick = it.onWayOut)) }
-        ui.peek?.let { key(it.presses) { PeekButton(it) } }
-    }
-}
-
-private val WordShape = RoundedCornerShape(12.dp)
-private val WordGround = Color(0xE617181B)
-private val WordEdge = Color.White.copy(alpha = 0.35f)
-
-/** Words no larger than they have the width for. */
-@Composable
-private fun Fitted(words: String, style: TextStyle, lines: Int, modifier: Modifier = Modifier) =
-    Text(words, modifier, style = style, textAlign = TextAlign.Center, softWrap = lines > 1, maxLines = lines, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize))
-
-/** As large as any other, with the first of several words over what may be a name. */
-@Composable
-private fun WordButton(press: Press) {
-    val (over, words) = press.words.split(' ', limit = 2).let { if (press.say == null || it.size == 1) "" to press.words else it.first() to it.last() }
-
-    Column(
-        Modifier.fillMaxWidth().height(48.dp).testTag(press.tag).clip(WordShape).background(WordGround).border(1.dp, WordEdge, WordShape).clickable(enabled = press.live, role = Role.Button, onClick = press.onClick).padding(horizontal = 6.dp),
-        Arrangement.Center,
-        Alignment.CenterHorizontally,
-    ) {
-        if (over.isNotEmpty()) Text(over, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Fitted(words, MaterialTheme.typography.titleSmall, lines = if (over.isEmpty()) 2 else 1)
     }
 }
 
@@ -726,7 +654,7 @@ private fun TableUi.naming(move: Move, by: Seat): String = when (move) {
         val space = view.pile(move.to)?.takeIf { it.place is PilePlace.Cell && move.word == null }
 
         when {
-            played.isNotEmpty() && played.all { it is Card || it is ColorCard || it is Domino } -> played.joinToString(" ").withPlainSuits()
+            played.isNotEmpty() && played.all { it is Card || it is Domino } -> played.joinToString(" ").withPlainSuits()
             space != null -> LocalWording.current.of(space.label).ifEmpty { stringResource(R.string.table_move, "").trim() }
             else -> playing(move, by)
         }

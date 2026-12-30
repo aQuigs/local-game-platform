@@ -41,19 +41,16 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.round
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedCard
-import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.LocalPopUps
 import com.sqftware.gamenight.ui.OnceTip
 import com.sqftware.gamenight.ui.pieces.NoteFace
-import com.sqftware.gamenight.ui.pieces.SIDE_FROM
 import com.sqftware.gamenight.ui.pieces.look
 import kotlin.math.abs
 
@@ -90,17 +87,17 @@ class Closeup {
     }
 }
 
-/** The piece at this [place], if there is anything to see on it, which while seats race is only what has words to read, and a finger is not kept there for something else. */
-private fun TableUi.faceAt(place: PiecePlace) = view[place]?.takeIf { it.isFaceSeen && (!isRace || it is ScannedCard) && moves.values.flatten().none { move -> move is Move.Touch && move.pile == place.pile } }
+/** The piece at this [place], if there is anything to see on it, while no seats race, and a finger is not kept there for something else. */
+private fun TableUi.faceAt(place: PiecePlace) = view[place]?.takeIf { it.isFaceSeen && !isRace && moves.values.flatten().none { move -> move is Move.Touch && move.pile == place.pile } }
 
-/** Whether a piece of this pile that lies as [lie] does is under [at]. The box of a triangle covers half of those beside it, and that of a hexagon their corners. */
+/** Whether a piece of this pile that lies as [lie] does is under [at]. The box of a triangle covers half of those beside it. */
 private fun PileView.isUnder(at: Offset, lie: Lie): Boolean {
     val (x, y) = (at - lie.middle).run { abs(x) / lie.wide to y / lie.high }
 
     return at in lie && when ((place as? PilePlace.Cell)?.shade) {
         Shade.TRIANGLE_UP -> x * 2 <= 0.5f + y
         Shade.TRIANGLE_DOWN -> x * 2 <= 0.5f - y
-        else -> !kind.look.isMeshed || abs(y) <= 0.5f - x * 2 * SIDE_FROM
+        else -> true
     }
 }
 
@@ -249,7 +246,7 @@ internal fun PieceCloseup(closeup: Closeup, ui: TableUi) {
     val turning = remember(piece) { Turning(piece, after = FRONT_MILLIS) }
     if (note != null) LaunchedEffect(turning) { turning.turn() }
     // One on its side is stood up to be read
-    val pile = ui.view.piles.first { it.id == place.pile }.let { if (piece is ScannedCard && !piece.isWide) it.copy(kind = PieceKind.CARD) else it }
+    val pile = ui.view.piles.first { it.id == place.pile }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Behind).testTag(CLOSEUP_TAG), Alignment.Center) {
         val width = min(maxWidth * WIDE, maxHeight * HIGH / pile.kind.look.aspect)

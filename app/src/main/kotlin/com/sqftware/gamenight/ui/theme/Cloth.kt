@@ -18,18 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.innerShadow
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.addOutline
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -114,17 +109,6 @@ fun LitRail(light: () -> Float) {
             }
             .innerShadow(RailShape, Shadow(radius = 40.dp, color = bright)),
     )
-}
-
-/** Cuts off what is drawn farther [past] what is [insideRail] than that. */
-fun Modifier.cutByRail(past: ToRail): Modifier = drawWithCache {
-    val cloth = Rect(-past.left.toPx(), -past.top.toPx(), size.width + past.right.toPx(), size.height + past.bottom.toPx())
-    val shape = Path().apply {
-        addOutline(RailShape.createOutline(cloth.size, Ltr, this@drawWithCache))
-        translate(cloth.topLeft)
-    }
-
-    onDrawWithContent { clipRect(cloth.left, 0f, cloth.right, cloth.bottom) { clipPath(shape) { this@onDrawWithContent.drawContent() } } }
 }
 
 /** A [cloth] where the light falls on it. What is [raised] off it is lighter still, or gold words would be hard to read there. */

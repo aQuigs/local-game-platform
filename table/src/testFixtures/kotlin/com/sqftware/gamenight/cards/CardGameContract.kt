@@ -1,15 +1,12 @@
 package com.sqftware.gamenight.cards
 
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.ColorCard
-import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.tables
 import org.junit.Assert.assertEquals
@@ -42,16 +39,6 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
     }
 
     @Test
-    fun everyCardIsPictured() {
-        val cards = playthroughs().flatMap { pack(it.players, it.rules) }.filterIsInstance<ColorCard>().distinct().toList()
-        val drawn = if (cards.isEmpty()) emptyList() else cards + null
-
-        assertEquals(emptyList<ColorCard?>(), drawn.filterNot { game.playedWith.pictures(it) })
-    }
-
-    protected fun Deck.pictures(card: ColorCard?) = "\"${signOf(card)}\"" in CardPictures.decks[this].orEmpty()
-
-    @Test
     fun anotherSeedDealsOtherCards() {
         for (players in game.tables) {
             val deals = (1L..2L).map { game.table(Match.start(game, players, Rules.DEFAULT, it).state) }
@@ -66,9 +53,9 @@ abstract class DeckGameContract<S, C : Piece>(private val game: DeckGame<S, C>) 
      */
     fun aViewShowsEveryPileWithCardsAndOnlyTheFacesItsPileAllows(match: Match<S>, told: String) {
         for (seat in match.seats) {
-            val lying = game.table(match.state).viewFor(seat, game.stakes(match.state))
+            val lying = game.table(match.state).viewFor(seat)
             // What is not of its deck, as a board or cards of another, is for its view to say
-            val shown = match.snapshot(seat).view.piles.filter { pile -> pile.deck == null && lying.any { it.kind == pile.kind } }.map(::asOnTable).map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "", tellsSize = false, faded = emptySet(), glow = emptyMap(), paid = 0, sources = emptyList(), tags = emptyMap()) }
+            val shown = match.snapshot(seat).view.piles.filter { pile -> pile.deck == null && lying.any { it.kind == pile.kind } }.map(::asOnTable).map { pile -> pile.copy(pieces = pile.pieces.map(::unmarked), tally = "", tellsSize = false, faded = emptySet(), glow = emptyMap(), sources = emptyList(), tags = emptyMap()) }
             val due = lying.filter { pile -> pile.pieces.isNotEmpty() && !isOutOfSight(match.state, pile.id) || shown.any { it.id == pile.id } }
 
             assertEquals("$told, $seat", due, shown)

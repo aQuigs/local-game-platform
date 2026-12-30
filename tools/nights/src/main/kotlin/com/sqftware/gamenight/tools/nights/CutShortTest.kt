@@ -33,7 +33,7 @@ class CutShortTest {
         }
     }
 
-    /** Such as each expansion of Catan, and each scenario of that, whose state has something of its own in it. */
+    /** Such as each way to play a game, whose state has something of its own in it. */
     @Test
     fun soDoesOneByAnyChoiceThatOtherHouseRulesDependOn() = gamesHere.forEach { game ->
         val usual = game.offered(Rules.DEFAULT)

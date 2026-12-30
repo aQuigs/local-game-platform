@@ -58,13 +58,6 @@ data class Outcome internal constructor(val places: List<Set<Seat>>, val tiebrea
 @RequiresOptIn("A game makes its result by a way of placing seats, such as wonBy", RequiresOptIn.Level.ERROR)
 annotation class Relayed
 
-/** What [each] seat comes away with from a game that is played for money: dollars, or chips that are each worth so many, where the match adds how many each had [boughtIn] for. */
-@Serializable
-data class Takings(val each: List<Int>, val worth: Int = 1, val boughtIn: List<Int>? = null) {
-    /** What it leaves [seat] ahead, in dollars, or behind if less than nothing. */
-    fun gained(seat: Seat): Int = (each[seat.index] - (boughtIn?.get(seat.index) ?: 0)) * worth
-}
-
 /**
  * A [move] that a seat may make, with its [effect]: the state once it is made, which is a new one, since a host may still be
  * showing the one before. It is given the move as made, which where [move] stands for many is the one chosen of those it covers.
@@ -79,10 +72,6 @@ data class Takings(val each: List<Int>, val worth: Int = 1, val boughtIn: List<I
 class Choice<S> @PublishedApi internal constructor(val move: Move, val prompt: Any?, val together: Boolean = false, val isPassing: Boolean = false, val effect: (made: Move) -> S)
 
 inline fun <reified M : Move, S> M.then(prompt: Any? = null, isPassing: Boolean = false, crossinline effect: (made: M) -> S): Choice<S> = Choice(this, prompt, isPassing = isPassing) { effect(it as M) }
-
-/** As [then], whichever of its plays it is made as. */
-fun <S> Move.Arrange.thenPlayed(effect: (made: Move.Play) -> S): Choice<S> = Choice(this, prompt = null) { effect(it as Move.Play) }
-
 /** As [then], for what puts away a result that everyone is to have seen first. */
 fun <S> Move.Say.together(effect: () -> S): Choice<S> = Choice(this, prompt = null, together = true) { effect() }
 
@@ -243,7 +232,7 @@ interface Game<S> {
 
     /**
      * Whether a guest's screen shows [move] at once, as its gesture alone leaves [view], before the host answers. Not where the host shows
-     * something else first, as a marble that hops there one hop at a time or an attack that dice decide: the game contract fails
+     * something else first, as a marble that hops there one hop at a time: the game contract fails
      * where it does. It is told only what the seat sees, for this to tell nothing more. An arrangement is shown at once as a whole or not at all.
      */
     fun showsAtOnce(move: Move, view: TableView): Boolean = true
@@ -313,11 +302,6 @@ interface Game<S> {
 
     /** Null while the game is still being played. */
     fun outcome(state: S): Outcome?
-
-    /**
-     * What [state] leaves each seat with, or null for a game that is not played for money, or not for each seat's own. Asked once the game is over.
-     */
-    fun takings(state: S): Takings? = null
 
     /** How its players may resign, where who wins is often plain long before the end. Not where it is over soon after, or luck may still turn it around, or where a seat that gives up leaves the others to play on. */
     val resigning: Resigning<S>? get() = null

@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.games.kings.Kings
+import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.Cue
@@ -36,7 +36,6 @@ import com.sqftware.gamenight.ui.lobby.playerTag
 import com.sqftware.gamenight.ui.visit.ADDRESS_TAG
 import com.sqftware.gamenight.ui.visit.INVITE_TAG
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -362,7 +361,7 @@ class NearbyPlayTest : PhonesNearby() {
         val ann = phone("Ann")
         // Anyone else would wait for a seat, or watch
         show(phone("Dee"))
-        ann.hosts(Kings)
+        ann.hosts(Dominoes)
         listOf("Bea", "Cy", "Dee").forEach { phone(it).joins() }
         // What a host says to a phone whose app is too old or too new for it, which two copies of one app never are
         openTable("Flo") { line -> line.send("""{"type":"parted","why":"OTHER_VERSION"}""") }

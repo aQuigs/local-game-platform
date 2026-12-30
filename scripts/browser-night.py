@@ -303,50 +303,12 @@ def chat(bea, cy):
         expect(page.get_by_role("button", name="Chat", exact=True)).to_be_visible()
 
 
-def yahtzee(browser):
-    with hosting("yahtzee", 1) as (address, _):
-        bea, cy = window(browser), window(browser, PHONE)
-        join(bea, address, "Bea")
-        join(cy, address, "Cy")
-        expect(bea.locator(".scores")).to_be_visible()
-
-        roll = bea.get_by_role("button", name="Roll", exact=True)
-        play([cy], roll.count, 60)
-        bea.locator(DISMISS).click()
-        settle(bea)
-        roll.click()
-        settle(bea)
-
-        die = bea.locator(".dice .card").nth(1)
-        face = die.get_attribute("aria-label")
-        die.click()
-        shot(bea, "yahtzee-kept")
-        roll.click()
-        expect(bea.locator(".notice")).to_have_text("Bea has one roll left")
-        expect(die).to_have_attribute("aria-pressed", "true")
-        expect(die).to_have_attribute("aria-label", face)
-
-        line = bea.locator(".scores tr", has_text="Chance")
-        worth = line.locator("td").first.inner_text()
-        settle(bea)
-        line.click()
-        shot(bea, "yahtzee-chosen")
-        bea.get_by_role("button", name=f"Score {worth}").click()
-        expect(roll).to_have_count(0)
-        expect(line.locator("td").first).to_have_text(worth)
-        expect(line.get_by_role("button")).to_have_count(0)
-
-        rounds = iter(range(150))
-        play([bea, cy], lambda: next(rounds, None) is None, 120)
-        shot(cy, "yahtzee-phone")
-
-
 def pile(name, label, cards, layout="STACK", seat=None, **more):
     return {"id": {"name": name, **({} if seat is None else {"seat": seat})}, "label": label, "layout": layout, "pieces": cards, **more}
 
 
 def scripted(browser):
-    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles, a map, a board looked at closely, a tower over it all."""
+    """A table made up here, for what no game of them has: a vote, many words to say, facts, several places to go, a pile moved whole, a column of two piles."""
     ranks = "TWO THREE FOUR FIVE SIX SEVEN EIGHT NINE TEN JACK QUEEN KING ACE".split()
     hand = [{"rank": rank, "suit": suit} for rank, suit in zip(ranks, ["HEARTS", "SPADES", "DIAMONDS", "CLUBS"] * 4)]
     piles = [pile("hand", "Hand", hand, "SPREAD", 1)]
@@ -375,23 +337,6 @@ def scripted(browser):
     few = {"type": "play", "from": {"name": "hand", "seat": 1}, "positions": [*range(13)], "to": {"name": "row1"}, "most": 2, "word": "Play as 6s"}
     turns = [{"type": "flip", "from": {"name": name, "seat": 1}, "to": {"name": name, "seat": 1}} for name in ("lower", "upper")]
 
-    cells = {"mine": (8, 12), "theirs": (8, 7), "apart": (4, 4)}
-    country = [pile(name, name, [{"type": "token", "picture": 22, "name": "Red"}], "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "BARE", "columns": 4, "rows": 4}, kind="TOKEN") for name, (column, row) in cells.items()]
-    attack = {"type": "play", "from": {"name": "mine"}, "positions": [0], "to": {"name": "theirs"}}
-
-    spaces = [pile(name, name, pieces, "SPREAD", place={"type": "cell", "column": column, "row": row, "shade": "OUTLINED", "columns": size, "rows": size}, kind="TOKEN") for name, pieces, column, row, size in (("a19", [{"type": "token", "picture": 6000, "name": "Warrior"}], 44, 166, 26), ("a18", [], 60, 188, 10), ("a17", [], 75, 199, 10))]
-    step = {"type": "play", "from": {"name": "a19"}, "positions": [0], "to": {"name": "a18"}}
-    closely = {"type": "cell", "column": 18, "row": 131, "shade": "BARE", "columns": 80, "rows": 85}
-
-    shores = [{"type": "cell", "column": column, "row": 0, "shade": "BARE", "columns": 48, "rows": 48} for column in (0, 48, 96)]
-    island = [pile(f"shore{at}", "", [{"type": "token", "picture": 9_000 + at, "name": f"Shore {at}"}], place=place, kind="SECTION") for at, place in enumerate(shores)]
-    camps = [pile(f"camp{at}", "", pieces, "SPREAD", place={"type": "cell", "column": column, "row": 19, "shade": "SPACE", "columns": 10, "rows": 10}, kind="TOKEN") for at, (column, pieces) in enumerate(((12, [{"type": "token", "picture": 22, "name": "Red"}]), (28, [])))]
-    explore = {"type": "play", "from": {"name": "camp0"}, "positions": [0], "to": {"name": "camp1"}}
-
-    tower = [pile("tower", "Tower", [{"type": "tower", "isOut": True}], place={"type": "looming"}, kind="PROP")]
-    keys = [pile(f"key{at}", "", [], place={"type": "cell", "column": at % 3 * 52, "row": at // 3 * 50, "shade": "BARE", "columns": 52, "rows": 50}, kind="PANEL") for at in range(12)]
-    buy = {"type": "say", "word": "Buy", "at": [{"name": "key0"}], "token": {"picture": 7000, "name": "Yes/Buy"}}
-
     with hosting("war", 1) as (address, _):
         for size, viewport in {"laptop": LAPTOP, "phone": PHONE}.items():
             page = window(browser, viewport)
@@ -409,8 +354,8 @@ def scripted(browser):
             # The other tabs' games lie beside those of the open one, to be swiped to
             games = page.locator(".shelf:not([inert])").get_by_role("checkbox")
 
-            line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Kings in the Corner", "votes": [0, 1, 2, 3, 4]}, {"game": "War", "length": "LONG", "difficulty": "EASY"}, {"game": "Speed", "fewest": 2, "most": 2}, {"game": "Golf", "votes": [0, 2], "fewest": 3}, {"game": "Yahtzee", "medium": "DIE"}]}))
-            expect(games.filter(has_text="Kings")).to_be_checked()
+            line.send(json.dumps(seated | {"match": None, "away": [], "ballot": [{"game": "Rummy", "votes": [0, 1, 2, 3, 4]}, {"game": "War", "length": "LONG", "difficulty": "EASY"}, {"game": "Speed", "fewest": 2, "most": 2}, {"game": "Golf", "votes": [0, 2], "fewest": 3}, {"game": "Bunco", "medium": "DIE"}]}))
+            expect(games.filter(has_text="Rummy")).to_be_checked()
             expect(page.get_by_role("button", name="Take off 5 players")).to_be_visible()
             expect(games.filter(has_text="Speed")).to_have_count(0)
             shot(page, f"vote-{size}")
@@ -419,7 +364,7 @@ def scripted(browser):
             expect(games.filter(has_text="Speed")).to_be_visible()
             shot(page, f"vote-two-{size}")
             page.get_by_role("tab", name="Dice").click()
-            expect(games).to_have_text(["Yahtzee"])
+            expect(games).to_have_text(["Bunco"])
             shot(page, f"vote-dice-{size}")
             page.get_by_role("tab", name="Voted").click()
             expect(games).to_have_count(2)
@@ -444,7 +389,7 @@ def scripted(browser):
             expect(page.locator(".overview")).to_have_count(0)
             assert sent == [{"type": "askOverview", "game": "War"}], sent
             stays_on_back(page)
-            expect(games.filter(has_text="Kings")).to_be_checked()
+            expect(games.filter(has_text="Rummy")).to_be_checked()
 
             for message in (seated, showing(1, says)):
                 line.send(json.dumps(message))
@@ -503,95 +448,9 @@ def scripted(browser):
 
             assert [message["move"] for message in sent if "move" in message] == [says[-1], plays[2], lifts[1], slap, {**few, "positions": [2, 4]}, *turns, turns[0], says[0]], sent
 
-            # What is done on one piece on a map is never for one beside it
-            line.send(json.dumps(showing(7.5, [attack]) | {"view": {"piles": country, "board": "WORLD"}}))
+            # A move that players race to make is held only until it could have been seen, unless a word has just gone from where it is
+            line.send(json.dumps(showing(6.4, plays)))
             settle(page)
-            mine, theirs, apart = (page.locator(f".cell[aria-label^={name}]").bounding_box() for name in cells)
-            at = [(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2) for box in (mine, theirs)] + [(apart["x"] + apart["width"] - 2, apart["y"] + apart["height"] - 2)]
-            made = len(sent)
-            for x, y in (at[0], at[2], at[0]):
-                page.mouse.click(x, y)
-            page.mouse.move(*at[0])
-            page.mouse.down()
-            page.mouse.move(*at[2], steps=5)
-            page.mouse.up()
-            page.wait_for_timeout(100)
-            assert not any("move" in message for message in sent[made:]), sent[made:]
-            shot(page, f"map-{size}")
-            page.mouse.move(*at[0])
-            page.mouse.down()
-            page.mouse.move(*at[1], steps=5)
-            page.mouse.up()
-            page.wait_for_timeout(50)
-            assert sent[-1]["move"] == attack, sent[-1]
-
-            # A space is clicked anywhere in its outline, here beside its cell, and a key shows all of a board that is looked at closely
-            line.send(json.dumps(showing(7.6, [step]) | {"view": {"piles": spaces, "board": "DARKTOWER", "closely": closely}}))
-            settle(page)
-            near = page.locator(".board").bounding_box()
-            shot(page, f"closely-{size}")
-
-            def slide(*points):
-                (x, y), *others = [(near["x"] + near["width"] * across, near["y"] + near["height"] - near["width"] * (1 - down)) for across, down in points]
-                page.mouse.move(x, y)
-                page.mouse.down()
-                for point in others:
-                    page.mouse.move(*point)
-                page.mouse.up()
-                page.wait_for_timeout(50)
-
-            # A pawn put down in its own space or where it was stays there, and a click that slides in a space behind it goes there, but one in the space beside that goes nowhere
-            made = len(sent)
-            slide((.374, .921), (.374, .921))
-            slide((.205, .85), (.275, .88))
-            slide((.3, .875), (.2, .7), (.3, .875))
-            assert not any("move" in message for message in sent[made:]), sent[made:]
-            slide((.3, .875), (.31, .88))
-            assert sent[-1]["move"] == step, sent[-1]
-            line.send(json.dumps(showing(7.61, [step]) | {"view": {"piles": spaces, "board": "DARKTOWER", "closely": closely}}))
-            settle(page)
-            made = len(sent)
-            slide((.285, .905), (.285, .905))
-            assert [message["move"] for message in sent[made:] if "move" in message] == [step], sent[made:]
-            page.get_by_role("button", name="See all of the board").click()
-            # It zooms there
-            settle(page)
-            assert page.locator(".board").bounding_box()["width"] < near["width"] / 2
-            expect(page.get_by_role("button", name="Look closely")).to_be_visible()
-
-            # An island is moved by hand and brought nearer by a wheel, to nothing past its edges, which plays nothing, and a key goes back to where play is
-            line.send(json.dumps(showing(7.62, [explore]) | {"view": {"piles": island + camps, "closely": shores[0]}}))
-            settle(page)
-            board, sight = page.locator(".map > .board"), page.locator(".map").bounding_box()
-            was = board.bounding_box()
-            centers = [(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2) for box in (page.locator(f'.map [data-at="{at}"]').bounding_box() for at in ("camp0", "camp1"))]
-            made = len(sent)
-            middle = (sight["x"] + sight["width"] / 2, sight["y"] + sight["height"] / 2)
-            page.mouse.move(*middle)
-            page.mouse.wheel(0, -200)
-            page.wait_for_timeout(300)
-            nearer = board.bounding_box()
-            assert nearer["width"] > was["width"] * 1.1, (was, nearer)
-            page.mouse.down()
-            page.mouse.move(middle[0] + 2_000, middle[1], steps=5)
-            page.mouse.up()
-            page.wait_for_timeout(100)
-            moved = board.bounding_box()
-            assert abs(moved["x"] - sight["x"]) < 1 and abs(moved["width"] - nearer["width"]) < 1, (sight, nearer, moved)
-            assert not any("move" in message for message in sent[made:]), sent[made:]
-            shot(page, f"island-{size}")
-            page.get_by_role("button", name="Back to where play is").click()
-            settle(page)
-            assert abs(board.bounding_box()["width"] - was["width"]) < 1, (was, board.bounding_box())
-            # A piece still goes by itself where it is dragged
-            page.mouse.move(*centers[0])
-            page.mouse.down()
-            page.mouse.move(*centers[1], steps=5)
-            page.mouse.up()
-            page.wait_for_timeout(50)
-            assert sent[-1].get("move") == explore, sent[-1]
-
-            # A move that players race to make is held only until it could have been seen
             grab = {"type": "say", "word": "Grab"}
             line.send(json.dumps(showing(6.5, [grab]) | {"promptedSince": [6.5]}))
             page.wait_for_timeout(300)
@@ -620,19 +479,6 @@ def scripted(browser):
                 page.mouse.click(x, y)
             page.wait_for_timeout(50)
             assert [message["move"] for message in sent[made:] if "move" in message] == [take] * 4, sent[made:]
-
-            # Of what is under a tower that is out, only a key that is lit can be clicked, and nothing else of the table is in sight
-            line.send(json.dumps(showing(7.8, [buy, says[0]]) | {"view": view | {"piles": tower + keys, "board": "TOWERPAD"}}))
-            settle(page)
-            expect(page.get_by_text("Ann", exact=True)).to_have_count(0)
-            expect(page.get_by_role("button", name="Nil")).to_be_visible()
-            shot(page, f"tower-{size}")
-            lit = page.get_by_role("button", name="Buy").bounding_box()
-            made = len(sent)
-            for down in (1.5, .5):
-                page.mouse.click(lit["x"] + lit["width"] / 2, lit["y"] + lit["height"] * down)
-                page.wait_for_timeout(50)
-            assert [message["move"] for message in sent[made:] if "move" in message] == [buy], sent[made:]
 
             # A slap is timed from the version that prompted it, and a call is answered once the page is past its moment
             for version in (7, 8):
@@ -666,97 +512,6 @@ AudioBufferSourceNode.prototype.start = function (...given) { heard += 1; return
 const { animate } = Element.prototype;
 Element.prototype.animate = function (...given) { tumbled += this.matches('.die'); return animate.apply(this, given); };
 """
-
-
-def form(browser):
-    """A form made up here, of which its host hears the first key at once and the rest within a second, on a page loaded again and on a new line too, every key as the time runs out, and all of it ahead of being done."""
-    fill = {"type": "fill", "pile": {"name": "sheet", "seat": 1}, "lines": 12, "most": 26}
-    done = {"type": "say", "word": "I'm done"}
-    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
-    texts = [""] * 12
-    lines, made = [], []
-
-    def opened(line):
-        lines.append(line)
-        line.on_message(heard)
-
-    def heard(text):
-        if not text:
-            return
-        message = json.loads(text)
-        if message["type"] == "join":
-            shown()
-        elif message["type"] == "play":
-            made.append(message["move"])
-
-    def shown(left=60_000):
-        """Shows the page what its host has heard so far, which it says only when this is called, as over a slow line."""
-        for move in made:
-            texts[move.get("line", 0)] = move.get("text", "")
-        sheet = {"type": "form", "start": "R", "lines": [{"asks": f"Something in room {at}", "text": text} for at, text in enumerate(texts)]}
-        view = {"piles": [pile("sheet", "Your answers", [sheet], seat=1, kind="FORM")], "hasKeyboard": True}
-        for message in (seated, {"type": "showing", "match": 1, "version": len(made), "offeredSince": 0, "toAct": [0, 1], "places": None, "view": view, "moves": [fill, done], "timer": {"lasts": 60_000, "left": left}}):
-            lines[-1].send(json.dumps(message))
-        made.clear()
-        page.wait_for_timeout(100)
-
-    def hears(*moves, within=1_100, left=60_000):
-        """Whether these are all that came, but for what was sent again before the page was shown it."""
-        page.wait_for_timeout(within)
-        came = [move for move, _ in itertools.groupby(made) if move["type"] != "fill" or texts[move["line"]] != move["text"]]
-        assert came == [fill | {"line": at, "text": text} if isinstance(at, int) else at for at, text in moves], came
-        shown(left)
-
-    def rests():
-        page.wait_for_timeout(1_100)
-
-    with hosting("war", 1) as (address, _):
-        page = window(browser, PHONE)
-        page.route_web_socket("**/table", opened)
-        join(page, address, "Bea")
-        line = page.locator(".form .line")
-        expect(line).to_have_count(12)
-        settle(page)
-
-        page.keyboard.type("RUG", delay=50)
-        hears((0, "R"), within=0)
-        hears((0, "RUG"))
-        rests()
-
-        page.keyboard.press("Enter")
-        page.keyboard.type("RAKE", delay=50)
-        hears((1, "R"), within=0)
-        expect(line.nth(1)).to_contain_text("RAKE_")
-        line.nth(6).click()
-        hears((1, "RAKE"))
-        rests()
-
-        page.keyboard.type("ROPE")
-        page.reload()
-        expect(line.nth(6)).to_contain_text("ROPE_")
-        shot(page, "form")
-        hears((6, "ROPE"))
-
-        page.keyboard.type("S")
-        # Which went down with the line
-        made.clear()
-        lines[-1].close()
-        page.wait_for_timeout(3_000)
-        hears((6, "ROPES"), within=0, left=1_800)
-
-        for text, key in (("ROPE", "Backspace"), ("ROP", "Backspace"), ("ROPY", "Y")):
-            page.keyboard.press(key)
-            hears((6, text), within=50, left=1_500)
-
-        shown(left=100)
-        page.wait_for_timeout(150)
-        page.keyboard.type("S")
-        hears(within=50)
-
-        page.keyboard.type("ROW")
-        page.get_by_role("button", name="I'm done").click()
-        *_, last, said = made
-        assert (last["text"], said) == ("ROPYROW", done), made
 
 
 def confiding(browser):
@@ -832,81 +587,6 @@ def confiding(browser):
         page.get_by_role("button", name="Close").click()
         talk.click()
         expect(page.locator(".chat li:visible")).to_have_text(["CyPsst"])
-
-
-def still(browser):
-    """What moves by itself, where motion is to be reduced: it stays where it was until its time is up, and only then shows where it came to."""
-    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
-    props = [
-        ({"type": "chipDrop", "path": [8, 9, 10, 11, 12, 11, 10, 11, 12, 13, 14, 13, 14]}, 4_200),
-        ({"type": "climb", "to": 10}, 2_200),
-        ({"type": "roulette", "stop": 5, "pocket": "5"}, 5_100),
-    ]
-    lines = []
-
-    with hosting("war", 1) as (address, _):
-        page = window(browser)
-        page.emulate_media(reduced_motion="reduce")
-        page.route_web_socket("**/table", lambda line: lines.append(line))
-        join(page, address, "Bea")
-        page.wait_for_timeout(500)
-        lines[-1].send(json.dumps(seated))
-
-        for version, (prop, lasts) in enumerate(props):
-            for rolls in (0, 1):
-                view = {"piles": [pile(prop["type"], "Set", [prop], kind="PROP", rolls=[rolls], place={"type": "cell", "column": 0, "row": 0, "shade": "BARE", "columns": 84, "rows": 78})]}
-                lines[-1].send(json.dumps({"type": "showing", "match": 1, "version": 2 * version + rolls, "offeredSince": 0, "toAct": [0], "places": None, "view": view, "moves": []}))
-                page.wait_for_timeout(300)
-
-            moves = page.locator(f".{prop['type']} i").last
-            start = moves.bounding_box()
-            page.wait_for_timeout(lasts - 1_000)
-            assert moves.bounding_box() == start, f"{prop['type']} was seen to move"
-            page.wait_for_timeout(1_000)
-            assert moves.bounding_box() != start, f"{prop['type']} never came to where it goes"
-
-
-def held(browser):
-    """A contest made up here of who keeps a finger down the longest: this one stays on its spot as the time starts, and lets go only once it is lifted."""
-    seated = {"type": "seated", "game": "Made up", "players": ["Ann", "Bea"], "seat": 1, "key": "k", "match": 1}
-    lines, sent = [], []
-
-    def opened(line):
-        lines.append(line)
-        line.on_message(lambda text: record(text, sent))
-
-    def show(version, is_down, **time):
-        spots = [{"seat": 0, "isDown": is_down, "dye": "YELLOW", "y": 740}, {"seat": 1, "isDown": is_down, "dye": "BLUE", "y": 260}]
-        view = {"piles": [pile("fingers", "Fingers", [{"type": "fingerSpots", "spots": spots, **time}], kind="FINGER_SPOTS")]}
-        touch = {"type": "touch", "pile": {"name": "fingers"}, "spot": 1, "isDown": not is_down}
-        lines[-1].send(json.dumps({"type": "showing", "match": 1, "version": version, "offeredSince": version, "toAct": [1], "places": None, "view": view, "moves": [touch]}))
-        settle(page)
-
-    def touches():
-        return [message["move"].get("isDown", True) for message in sent if "move" in message]
-
-    with hosting("war", 1) as (address, _):
-        page = window(browser, PHONE)
-        page.route_web_socket("**/table", opened)
-        join(page, address, "Bea")
-        page.wait_for_timeout(500)
-        lines[-1].send(json.dumps(seated))
-        show(1, False)
-
-        board = page.locator(".finger-spots canvas").bounding_box()
-        # Its own is always the nearer
-        x, y = board["x"] + board["width"] / 2, board["y"] + board["width"] * 0.74
-        page.mouse.move(x, y)
-        page.mouse.down()
-        page.wait_for_timeout(100)
-        show(2, True, seconds=0)
-        page.mouse.move(x + 3, y, steps=3)
-        page.wait_for_timeout(300)
-        assert touches() == [True], touches()
-
-        page.mouse.up()
-        page.wait_for_timeout(100)
-        assert touches() == [True, False], touches()
 
 
 def handled(browser):
@@ -1037,7 +717,7 @@ def dice(browser):
 
 
 def unlucky(browser):
-    """Every file the page asks for is lost the first time, by the line or by the host, but Catan comes whole, and its How to play."""
+    """Every file the page asks for is lost the first time, by the line or by the host, but Chinese Checkers comes whole, and its How to play."""
     lost, come = set(), set()
 
     def lose(route):
@@ -1048,7 +728,7 @@ def unlucky(browser):
         lost.add(file)
         return route.abort() if len(file) % 2 else route.fulfill(status=500, body="lost")
 
-    with hosting("catan", 1) as (address, _):
+    with hosting("chinese checkers", 1) as (address, _):
         page, lucky = window(browser, PHONE), window(browser)
         page.set_default_timeout(30_000)
         # The rest of the recordings come as this one does, some 300, each with a wait
@@ -1056,7 +736,7 @@ def unlucky(browser):
         page.on("response", lambda response: response.ok and come.add(response.url.split("/")[-1]))
         join(page, address, "Bea")
         join(lucky, address, "Cy")
-        page.get_by_text("First time playing Catan?").click()
+        page.get_by_text("First time playing Chinese Checkers?").click()
         expect(page.frame_locator("iframe").first.locator(".table, .near").first).to_be_visible()
 
         deadline = time.monotonic() + 30
@@ -1064,7 +744,7 @@ def unlucky(browser):
             page.wait_for_timeout(500)
         assert not lost - come, f"never asked for again: {lost - come}"
         expect(page.locator("#coming")).to_be_hidden()
-        assert {"scripts", "style.css", "jost.ttf", "tick_1.ogg", "catantiles.webp"} <= lost, f"only these were lost: {lost}"
+        assert {"scripts", "style.css", "jost.ttf", "tick_1.ogg", "dimples.webp"} <= lost, f"only these were lost: {lost}"
         shot(page, "unlucky")
 
 
@@ -1102,7 +782,7 @@ def main(*address):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for scenario in (visit,) if address else (scripted, form, confiding, still, held, handled, unlucky, outdated, dice, yahtzee, shithead, war):
+        for scenario in (visit,) if address else (scripted, confiding, handled, unlucky, outdated, dice, shithead, war):
             scenario(browser, *address)
             print(f"{scenario.__name__}: passed")
         browser.close()

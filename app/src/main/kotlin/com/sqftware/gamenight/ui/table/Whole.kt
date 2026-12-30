@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.geometry.lerp
@@ -33,11 +32,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.changedToDown
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -49,11 +45,8 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Quaternion
-import com.sqftware.gamenight.table.Quilting
-import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Spun
-import com.sqftware.gamenight.table.Tiling
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.atan2
@@ -66,33 +59,15 @@ import kotlinx.coroutines.delay
 /** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. In How to play it may be less tall, as [pictured]. */
 internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val pictured: Float = aspect, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
-internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && place !is PilePlace.Cell && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.POOL_TABLE, PieceKind.POCKET_BOARD, PieceKind.TILING, PieceKind.QUILTING, PieceKind.TISSUE_HOOP, PieceKind.FINGER_SPOTS, PieceKind.FILINGS, PieceKind.FORM, PieceKind.TRAY, PieceKind.CONTRAPTION)
+internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && place !is PilePlace.Cell && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.STRIP, PieceKind.DESK, PieceKind.RING, PieceKind.LANE, PieceKind.POOL_TABLE, PieceKind.POCKET_BOARD)
 
 /** Whether what is in a pile of these moves many times a second, so that it is drawn by itself from the newest snapshot, in all the height there is. */
 internal val PieceKind.isLive: Boolean get() = this in Live
 
-private val Live = setOf(PieceKind.POND, PieceKind.TUBE, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.LENSES, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.HOOPS, PieceKind.LANE, PieceKind.POOL_TABLE, PieceKind.POCKET_BOARD, PieceKind.TISSUE_HOOP, PieceKind.FINGER_SPOTS, PieceKind.FILINGS, PieceKind.CONTRAPTION)
+private val Live = setOf(PieceKind.DESK, PieceKind.RING, PieceKind.LANE, PieceKind.POOL_TABLE, PieceKind.POCKET_BOARD)
 
 /** How long what is in one takes to get to where it is now, which is as long as until it is somewhere else. */
 internal const val GLIDE_MILLIS = Spun.TICK
-
-/**
- * Has [tick] run for every so many [nanos] that have gone by whenever [next] comes, which says when that is, but only so many [times] at once, so that a toy
- * this screen moves by itself goes as fast as on any other however busy this one is. Each is due halfway between two frames, where there is one for each, or
- * a clock that is a little off would have none in one frame and two in the next.
- */
-internal suspend fun everyTick(nanos: Long, times: LongRange, next: suspend () -> Long, tick: () -> Unit): Nothing {
-    var upTo = next() - nanos / 2
-
-    while (true) {
-        val now = next()
-        val due = ((now - upTo) / nanos).coerceIn(times)
-
-        upTo = (upTo + due * nanos).coerceIn(now - nanos, now)
-        repeat(due.toInt()) { tick() }
-    }
-}
-
 /** This pile as the [newest] snapshot has it. */
 internal fun PileView.latest(newest: State<Snapshot?>?): PileView = newest?.value?.view?.piles?.firstOrNull { it.id == id } ?: this
 
@@ -253,24 +228,6 @@ internal class Orientation(val x: Aloft, val y: Aloft) {
 /** A soft round shadow [wide] across, drawn [at] its middle on a floor seen as [flat] as that. */
 internal fun DrawScope.shadow(at: Offset, wide: Float, flat: Float, ink: Color) =
     scale(1f, flat, at) { drawCircle(Brush.radialGradient(listOf(ink, Color.Transparent), at, wide / 2), wide / 2, at) }
-
-/** Draws in the units of a [picture] as wide as this, from its corner. */
-internal fun DrawScope.inPicture(picture: Rect, draw: DrawScope.() -> Unit) = (size.width / picture.width).let { unit ->
-    withTransform({
-        scale(unit, unit, Offset.Zero)
-        translate(-picture.left, -picture.top)
-    }, draw)
-}
-
-/**
- * Does [action] where each finger comes down, however many are down already, in widths of what is touched from its corner. It is the first
- * [action] given, so it reads what changes from state.
- */
-internal fun Modifier.onEachDown(action: (Offset) -> Unit) = pointerInput(Unit) {
-    awaitPointerEventScope { while (true) awaitPointerEvent().changes.firstOrNull { it.changedToDown() }?.let { action(it.position / size.width.toFloat()) } }
-}
-
-/** The times and places, as [at] has them, of a finger from where it came [down] to where it was lifted, or null if it was taken away instead. */
 internal suspend fun AwaitPointerEventScope.trailOf(down: PointerInputChange, at: (PointerInputChange) -> Offset): List<Pair<Long, Offset>>? {
     val trail = mutableListOf(down.uptimeMillis to at(down))
     val isLifted = drag(down.id) {
@@ -369,20 +326,15 @@ internal fun <T : Any> rememberHeld(isLetGo: (T) -> Boolean): MutableState<T?> {
     return held
 }
 
-/** The kinds of which every seat may have one of its own, all drawn as one. */
-private val AsOne = setOf(PieceKind.PAD, PieceKind.MAZE, PieceKind.MAT)
-
 /**
  * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, with one that takes all the width under the rest of them, or else one over another.
- * A seat played [here] has its own maze drawn larger. Those [inLesson] are as tall as they are pictured.
+ * Those [inLesson] are as tall as they are pictured.
  */
-internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here: Seat?, private val inLesson: Boolean = false) {
-    // The first of them has the others with it
-    private val piles = all.distinctBy { if (it.kind in AsOne) it.kind else it.id }
+internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, private val inLesson: Boolean = false) {
+    // Every seat may have a pad of its own, all drawn as one with the first of them
+    private val piles = all.distinctBy { if (it.kind == PieceKind.PAD) it.kind else it.id }
     private val areAbreast = piles.size > 1 && width > high * 1.4f
     private val room = (high - Gap * piles.size).coerceAtLeast(0.dp)
-
-    private val mazes = all.filter { it.kind == PieceKind.MAZE }.let { mazes -> mazes(mazes.size, hasOwn = here != null && mazes.any { it.id.seat == here }) }
 
     // Pads have the height that the others leave
     private val underPads = if (areAbreast) 0.dp else piles.filter { it.kind != PieceKind.PAD }.fold(0.dp) { sum, each -> sum + each.tall }
@@ -390,35 +342,13 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
 
     private val PileView.whole: Whole get() = when (kind) {
         PieceKind.PEG -> PegBoard
-        PieceKind.LETTER_DIE -> LetterTray
-        PieceKind.POND -> PondBoard
-        PieceKind.TUBE -> TubeBoard
-        PieceKind.SPRING_TRAY -> SpringTrayBoard
         PieceKind.DESK -> DeskBoard
-        PieceKind.YARD -> YardBoard
         PieceKind.RING -> RingBoard
-        PieceKind.MAZE -> mazes
-        PieceKind.ALLEY -> AlleyBoard
-        PieceKind.ICE_TRAY -> IceTrayBoard
-        PieceKind.MAT -> MatBoard
-        PieceKind.LENSES -> LensesBoard
-        PieceKind.MONKEYS -> MonkeysBoard
-        PieceKind.BLOCK_TOWER -> BlockTowerBoard
-        PieceKind.HOOPS -> HoopsBoard
         PieceKind.LANE -> LaneBoard
         PieceKind.POOL_TABLE -> PoolBoard
         PieceKind.POCKET_BOARD -> PocketedBoard
-        PieceKind.CONTRAPTION -> ContraptionBoard
-        PieceKind.TISSUE_HOOP -> TissueHoopBoard
-        PieceKind.FINGER_SPOTS -> FingerSpotsBoard
-        PieceKind.FILINGS -> FilingsBoard
-        PieceKind.TILING -> tilingBoard(pieces.first() as Tiling)
-        PieceKind.QUILTING -> quiltingBoard(pieces.first() as Quilting)
-        PieceKind.FORM -> FormSheet
         PieceKind.PAD -> pads
-        PieceKind.WORD_CARD -> WordCardWhole
         PieceKind.STRIP -> paperStrips(pieces.size)
-        PieceKind.TRAY -> TrayBehind
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
     }
 

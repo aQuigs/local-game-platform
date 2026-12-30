@@ -18,7 +18,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -30,12 +29,11 @@ private val passing = setOf(
     AudioAttributes.USAGE_NOTIFICATION_EVENT,
 )
 
-/** Recorded music, which gives way to anything else the phone plays, a game's own [music] included. */
+/** Recorded music, which gives way to anything else the phone plays. */
 class DeviceMusic(
     context: Context,
     pieces: Map<Mood, List<String>> = Mood.entries.associateWith { it.pieces.shuffled() },
-    music: Flow<Boolean> = flowOf(false),
-) : Music by Jukebox(playsElsewhere(context), own = music, pieces, record = { DeviceRecord(context, context.recording(it)) })
+) : Music by Jukebox(playsElsewhere(context), pieces, record = { DeviceRecord(context, context.recording(it)) })
 
 private fun playsElsewhere(context: Context) = callbackFlow {
     val audio = context.getSystemService(AudioManager::class.java)

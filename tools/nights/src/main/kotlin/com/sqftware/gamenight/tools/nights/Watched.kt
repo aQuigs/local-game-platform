@@ -98,7 +98,7 @@ internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
         Snapshot(version, seen, offered, offeredAt.at(version).getValue(seat).since, toAct, outcome, promptedSince, atOnce = atOnce, premoves = premoves)
     }
 
-    private fun seen(version: Int, seat: Seat) = steps.getValue(version).let { view(it, seat).copy(bankrolls = bankrolls(it.state)) }
+    private fun seen(version: Int, seat: Seat) = steps.getValue(version).let { view(it, seat) }
 
     /** What the game shows [seat] at [step], but that the first two talk in private for eight versions in every sixteen, as chance hardly ever brings a game to where any do. */
     fun view(step: Step<S>, seat: Seat): TableView = game.view(step.state, seat).let { seen ->
@@ -119,8 +119,6 @@ internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
     fun <T : Any> toWatchers(version: Int, make: (Snapshot) -> T): T? = told[version] as T? ?: watching(version)?.let(make)?.also { told[version] = it }
 
     private fun watchedView(version: Int): TableView = if (seats.size < 2 || !game.isWatched) TableView(emptyList()) else watchedAt.at(version)
-
-    private fun bankrolls(state: S) = if (game.category == GameCategory.GAMBLING) game.takings(state)!!.each else emptyList()
 
     private fun promptedSince(version: Int, seat: Seat): List<Int?> {
         val offered = offeredAt.at(version)
@@ -244,8 +242,6 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override fun view(state: Step<S>, seat: Seat): TableView = state.deal.view(state, seat)
 
     override fun outcome(state: Step<S>) = game.outcome(state.state)
-
-    override fun takings(state: Step<S>) = game.takings(state.state)
 
     // The contract plays every game for those, and resigns it
     override val stats = Stats.none<Step<S>>()

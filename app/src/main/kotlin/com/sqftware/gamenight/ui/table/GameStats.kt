@@ -47,7 +47,6 @@ import com.sqftware.gamenight.table.ResultLine
 import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.clock
-import com.sqftware.gamenight.table.dollars
 import com.sqftware.gamenight.table.grouped
 import com.sqftware.gamenight.table.twoDigits
 import com.sqftware.gamenight.ui.LocalWording
@@ -176,7 +175,6 @@ internal fun Measure.written(number: Int): String = when (this) {
     Measure.COUNT -> number.grouped
     Measure.SECONDS -> clock(number)
     Measure.MILLIS -> (number / 10f).roundToInt().let { "${it / 100}.${(it % 100).twoDigits} s" }
-    Measure.DOLLARS -> number.dollars
 }
 
 /** As [written], but for so many thousands or millions, which take less room. */

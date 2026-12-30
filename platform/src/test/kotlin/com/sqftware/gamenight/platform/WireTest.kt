@@ -75,9 +75,9 @@ class WireTest {
 
     @Test
     fun aVoteIsTakenLikeThis() {
-        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, ballot = listOf(Candidate("War"), Candidate("Yahtzee", setOf(Seat(0), Seat(1)), PieceKind.DIE, fewest = 2, most = 6, length = Length.SHORT, difficulty = Difficulty.EASY)))
+        val seated = FromHost.Seated("War", listOf("Ann", "Bea"), Seat(1), key = "k", match = null, ballot = listOf(Candidate("War"), Candidate("Bunco", setOf(Seat(0), Seat(1)), PieceKind.DIE, fewest = 2, most = 6, length = Length.SHORT, difficulty = Difficulty.EASY)))
 
-        assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"ballot":[{"game":"War"},{"game":"Yahtzee","votes":[0,1],"medium":"DIE","fewest":2,"most":6,"length":"SHORT","difficulty":"EASY"}]}""", seated.written())
+        assertEquals("""{"type":"seated","game":"War","players":["Ann","Bea"],"seat":1,"key":"k","match":null,"ballot":[{"game":"War"},{"game":"Bunco","votes":[0,1],"medium":"DIE","fewest":2,"most":6,"length":"SHORT","difficulty":"EASY"}]}""", seated.written())
         assertEquals(seated, readFromHost(seated.written()))
         assertEquals("""{"type":"vote","game":"Golf","isFor":true}""", FromGuest.Vote("Golf", isFor = true).written())
     }

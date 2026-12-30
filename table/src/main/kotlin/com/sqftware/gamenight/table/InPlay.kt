@@ -35,7 +35,7 @@ fun <S> Match<S>.goesOn(random: Random): Sequence<List<Came<S>>> =
     generateSequence(goneOn(random)) { it.last().match.goneOn(random) }.takeWhile { it.last().match.outcome == null }
 
 private fun <S> Match<S>.goneOn(random: Random): List<Came<S>>? {
-    // Nobody stops what goes on without them, as reels that spin
+    // Nobody stops what goes on without them, as balls that roll
     val first = (if (isTicking && toAct.isEmpty()) ticked() else come(random)) ?: return null
     val settled = generateSequence(first) { it.match.settling() }.take(MOST_ONWARD).toList()
 

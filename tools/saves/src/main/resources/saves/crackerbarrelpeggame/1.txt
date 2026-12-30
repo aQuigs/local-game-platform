@@ -1,3 +1,0 @@
-{"game":"Cracker Barrel Peg Game","players":1,"rules":{"showMoves":"false"},"seed":1155993649677087104,"had":[]}
-{"type":"seated","names":{},"table":null}
-{"type":"stood","stand":{"state":{"hands":[{"pegs":{"holes":[0,1,null,2,3,4,5,6,7,8,9,10,11,12,13]},"watched":null}]}},"time":1}

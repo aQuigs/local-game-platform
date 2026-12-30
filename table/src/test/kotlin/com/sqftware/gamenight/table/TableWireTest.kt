@@ -36,13 +36,9 @@ class TableWireTest {
     fun aPieceThatThereIsNoneOfIsNotRead() {
         val pieces = mapOf(
             """{"type":"die","face":6}""" to """{"type":"die","face":7}""",
-            """{"type":"triomino","first":0,"second":3,"third":5}""" to """{"type":"triomino","first":0,"second":6,"third":5}""",
-            """{"type":"numberTile","color":"RED","number":7}""" to """{"type":"numberTile","color":"RED","number":14}""",
             """{"type":"mahjongTile","suit":"DRAGONS","number":3}""" to """{"type":"mahjongTile","suit":"DRAGONS","number":4}""",
             """{"type":"domino","first":6,"second":4}""" to """{"type":"domino","first":13,"second":4}""",
             """{"type":"oddDie","shape":"SMALL","color":"RED","face":"6"}""" to """{"type":"oddDie","shape":"SMALL","color":"RED","face":"7"}""",
-            """{"type":"oddDie","shape":"ROUNDED","color":"RED","face":"6"}""" to """{"type":"oddDie","shape":"ROUNDED","color":"RED","face":"06"}""",
-            """{"type":"colorcard","sign":"NUMBER","number":7}""" to """{"type":"colorcard","sign":"NUMBER","number":700}""",
         )
 
         for ((piece, none) in pieces) {
@@ -106,7 +102,7 @@ class TableWireTest {
     fun aHoldIsOfItsPileWhateverIsHeldThere() {
         val offered = Move.Hold(PileId("toy"))
 
-        assertTrue(offered.covers(Move.Hold(PileId("toy"), Monkeys(emptyList()))))
+        assertTrue(offered.covers(Move.Hold(PileId("toy"), Orb(Dye.RED))))
         assertFalse(offered.covers(Move.Hold(PileId("heap"))))
     }
 
@@ -119,18 +115,5 @@ class TableWireTest {
             listOf(-1800 to 1, 1800 to 1000, 1801 to 500, 0 to 0, 0 to 1001).map { (turn, far) -> offered.covers(Move.Pull(PileId("board"), turn, far)) },
         )
         assertFalse(offered.covers(Move.Pull(PileId("ring"), 0, 500)))
-    }
-
-    @Test
-    fun aPieceIsLaidOnlyOfTheSetAndTheShapesOfferedAndWhereThereIsRoomIfThatIsTold() {
-        val board = PileId("board")
-        val anywhere = Move.Lay(board, 0, listOf(Polyomino.I2))
-        val inRoom = anywhere.copy(room = listOf("*.", "##"))
-        val laid = listOf(Laid(0, Polyomino.I2), Laid(0, Polyomino.I2, lie = 1), Laid(0, Polyomino.I2, y = 1), Laid(0, Polyomino.I1), Laid(1, Polyomino.I2)).map(anywhere::with)
-
-        assertEquals(listOf(true, true, true, false, false), laid.map(anywhere::covers))
-        assertEquals(listOf(true, false, false, false, false), laid.map(inRoom::covers))
-        assertEquals("a try is as good as what it is a try of", listOf(true, false), listOf(inRoom, anywhere).map(anywhere::covers))
-        assertFalse(anywhere.copy(pile = PileId("other")).covers(laid.first()))
     }
 }

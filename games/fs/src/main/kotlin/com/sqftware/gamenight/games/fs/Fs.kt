@@ -134,8 +134,7 @@ data class FsState(
  * the card it fishes. A lie that is called pays the caller, and the truth pays whoever told it.
  */
 object Fs : DeckGame<FsState, Piece> {
-    val properties = RuleOption.Switch("fs.properties", "Properties instead of cards", default = false)
-    val setOption = RuleOption.Pick("fs.set", "Cards in a set", choices = listOf(2, 4), default = 4, onlyWith = { !it[properties] })
+    val setOption = RuleOption.Pick("fs.set", "Cards in a set", choices = listOf(2, 4), default = 4)
     val decks = decksOption("fs.decks")
     val fishingScores = RuleOption.Switch("fs.fishingScores", "Half a point to go fish with no deck", default = true)
     val hiding = RuleOption.Switch("fs.hiding", "Hide what you draw from the others", default = false)
@@ -153,7 +152,7 @@ object Fs : DeckGame<FsState, Piece> {
     // Each of these four keeps two players from a game with no end, in its own way, for their players to find the best
     val endsAfter = RuleOption.Pick("fs.endsAfter", "Ends after", choices = listOf(NONE, 3, 5, 10, 15), default = NONE, words = mapOf(NONE to "Empty hand", 3 to "3 sets", 5 to "5 sets", 10 to "10 sets", 15 to "15 sets"))
     val dummyHand = RuleOption.Pick("fs.dummy", "Dummy hand", choices = listOf(NONE, ONE), default = NONE, words = mapOf(NONE to "Off", ONE to "On"), most = mapOf(ONE to 2))
-    val jokers = RuleOption.Switch("fs.jokers", "Jokers", default = false, onlyWith = { !it[properties] })
+    val jokers = RuleOption.Switch("fs.jokers", "Jokers", default = false)
     val shortSets = RuleOption.Switch("fs.shortSets", "Short sets", default = false, onlyWith = { it[buriedCards] != NONE })
 
     override val name = "FS"
@@ -162,7 +161,7 @@ object Fs : DeckGame<FsState, Piece> {
     override val serializer = FsState.serializer()
     override val players = 2..MOST_SEATED
     override val usualMost = 5
-    override val options = listOf(properties, setOption, decks, fishingScores, hiding, buriedCards, shortSets, jokers, dummyHand, endsAfter)
+    override val options = listOf(setOption, decks, fishingScores, hiding, buriedCards, shortSets, jokers, dummyHand, endsAfter)
     override val inPlay get() = recorded
     override val glimpse = MidGame(26, deal = 2)
     override val hasHands = true

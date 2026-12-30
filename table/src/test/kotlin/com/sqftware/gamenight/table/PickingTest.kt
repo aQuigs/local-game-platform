@@ -87,19 +87,19 @@ class PickingTest {
 
     @Test
     fun signsAreWrittenOnlyWhereThereAreKeysForThem() {
-        val signed = write.copy(signs = "12^")
+        val signed = write.copy(signs = "12?")
 
-        assertEquals(listOf("A1 ^", "AB"), listOf("A1 ^", "AB").filter { signed.covers(signed.copy(text = it)) })
+        assertEquals(listOf("A1 ?", "AB"), listOf("A1 ?", "AB").filter { signed.covers(signed.copy(text = it)) })
         assertEquals(emptyList<String>(), listOf("A3", "1 ", "A_").filter { signed.covers(signed.copy(text = it)) })
-        assertEquals("1 ^", "1 3^".fold(signed) { typed, key -> Offer(view(), listOf(signed), chosen = typed).type(key)!! }.text)
+        assertEquals("1 ?", "1 3?".fold(signed) { typed, key -> Offer(view(), listOf(signed), chosen = typed).type(key)!! }.text)
         assertEquals("A", typing("A1", write).typed?.text)
     }
 
     @Test
     fun aSignIsSaidByItsKeyIfThereIsOne() {
-        val calls = listOf(Move.Say("7"), Move.Say("^"))
+        val calls = listOf(Move.Say("7"), Move.Say("?"))
 
-        assertEquals(setOf('7', '^'), Offer(view().copy(hasKeyboard = true, signs = "7^"), calls).keys.keys)
+        assertEquals(setOf('7', '?'), Offer(view().copy(hasKeyboard = true, signs = "7?"), calls).keys.keys)
         assertEquals(calls, Offer(view().copy(hasKeyboard = true), calls).says)
     }
 
@@ -277,15 +277,15 @@ class PickingTest {
     @Test
     fun aPieceOfASupplyStaysPickedUntilItIsTouchedAgainAndNothingIsTakenBackMeanwhile() {
         val board = view().run { copy(piles = piles.map { if (it.id == laid || it.id == other) it.copy(place = PilePlace.Cell(0, 0)) else if (it.id == heap) it.copy(layout = PileLayout.SUPPLY) else it }) }
-        val (chip, back) = Pick(heap, listOf(0), board.piles.first { it.id == heap }.pieces) to Move.Take(laid, heap)
-        fun bets(vararg to: PileId) = Move.Arrange(listOf(PiecePlace(heap, 0)), to.toList())
+        val (piece, back) = Pick(heap, listOf(0), board.piles.first { it.id == heap }.pieces) to Move.Take(laid, heap)
+        fun spread(vararg to: PileId) = Move.Arrange(listOf(PiecePlace(heap, 0)), to.toList())
 
-        assertEquals("not picked for its player", null, Offer(board, listOf(bets(laid, other))).pick)
-        assertEquals(setOf(laid, other), Offer(board, listOf(bets(laid, other), back), chip).touches.keys)
-        assertEquals("with no more room there", setOf(other), Offer(board, listOf(bets(other), back), chip).touches.keys)
+        assertEquals("not picked for its player", null, Offer(board, listOf(spread(laid, other))).pick)
+        assertEquals(setOf(laid, other), Offer(board, listOf(spread(laid, other), back), piece).touches.keys)
+        assertEquals("with no more room there", setOf(other), Offer(board, listOf(spread(other), back), piece).touches.keys)
 
         for (moves in listOf(listOf(back), emptyList())) {
-            val offer = Offer(board, moves, chip)
+            val offer = Offer(board, moves, piece)
 
             assertEquals("with none to be played", emptyMap<PileId, Move>(), offer.touches)
             assertEquals(setOf(heap), offer.picking)
@@ -297,10 +297,10 @@ class PickingTest {
         val counted = board.copy(piles = board.piles.map { if (it.id == heap) it.copy(counts = it.pieces.map { 2 }) else it })
         val build = listOf(play(0, from = heap, to = other))
         val elsewhere = listOf(play(0, from = unseen, to = laid), play(0, from = unseen, to = other))
-        assertEquals("counted, and still to be played", heap, Offer(counted, build, chip.copy(offered = build)).pick?.from)
+        assertEquals("counted, and still to be played", heap, Offer(counted, build, piece.copy(offered = build)).pick?.from)
         assertEquals("all there is to do with it", heap, Offer(counted, build).pick?.from)
         assertEquals("bought only once it is touched", null, Offer(counted, listOf(Move.Play(heap, listOf(0), other, word = "Buy it"))).pick)
-        assertEquals("counted, with only another to be played", unseen, Offer(counted, elsewhere, chip.copy(offered = build)).pick?.from)
+        assertEquals("counted, with only another to be played", unseen, Offer(counted, elsewhere, piece.copy(offered = build)).pick?.from)
     }
 
     @Test

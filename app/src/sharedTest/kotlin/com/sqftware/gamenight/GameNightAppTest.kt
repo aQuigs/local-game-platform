@@ -143,14 +143,14 @@ class GameNightAppTest : PhonesNearby() {
     @Test
     fun theGamesOfAMediumAreUnderItsTabWhichIsStillOpenAfterALookAtOne() {
         show(phone("Ann"))
-        compose.onNodeWithText("Yahtzee").assertDoesNotExist()
+        compose.onNodeWithText("Bunco").assertDoesNotExist()
 
         tap("Dice")
         shoot("home-dice")
-        tap("Yahtzee")
+        tap("Bunco")
         compose.back()
 
-        compose.onNodeWithText("Yahtzee").assertExists()
+        compose.onNodeWithText("Bunco").assertExists()
         compose.onNodeWithText("War").assertDoesNotExist()
     }
 

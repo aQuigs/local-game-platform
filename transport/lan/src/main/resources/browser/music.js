@@ -1,7 +1,7 @@
 import { settings } from './settings.js';
-import { audio, playsTune, recorded, recordings } from './sound.js';
+import { audio, recorded, recordings } from './sound.js';
 
-// Pieces to play in turn, and how far into the first of them it goes on from, after it has given way
+// Pieces to play in turn, and how far into the first of them it goes on from, after it has stopped
 const inTurn = (...pieces) => ({ pieces: pieces.sort(() => Math.random() - .5), at: 0 });
 
 // By mood, as the app's `DeviceMusic` has them
@@ -10,7 +10,7 @@ const playlists = {
     intense: inTurn('rock', 'chase', 'wardrums', 'phantom', 'overtime'),
 };
 
-// A game's own music may only pause, as between two spins, and a click that brings the page back may take it away again
+// A click that brings the page back may take it away again
 const COMES_BACK = 1_000;
 
 const volume = audio && new GainNode(audio, { gain: 0 });
@@ -60,7 +60,7 @@ async function start() {
 }
 
 // Out of sight it stops, as the app's does
-const isToPlay = () => playlist && audio?.state === 'running' && !document.hidden && !playsTune();
+const isToPlay = () => playlist && audio?.state === 'running' && !document.hidden;
 
 function tend() {
     volume?.gain.setTargetAtTime(settings.musicVolume, audio.currentTime, .01);
@@ -77,11 +77,11 @@ function tend() {
     else if (!playing) coming = setTimeout(start, COMES_BACK);
 }
 
-for (const change of ['set', 'tune']) addEventListener(change, tend);
+addEventListener('set', tend);
 document.addEventListener('visibilitychange', tend);
 audio?.addEventListener('statechange', tend);
 
-/** Has music to play games to, or not, one piece after another. It gives way to a game's own, but cannot tell what else the device plays, as the app does. */
+/** Has music to play games to, or not, one piece after another. It cannot tell what else the device plays, as the app does. */
 export function wantMusic(isAtTable) {
     if (isWanted === isAtTable) return;
     isWanted = isAtTable;

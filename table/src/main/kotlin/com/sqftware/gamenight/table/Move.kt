@@ -20,7 +20,7 @@ sealed interface Move {
      * Whether its player goes on making it, as text still being typed, a board still being tilted or a toy still being carried: each says where they are now and
      * is no slip of a finger, so it never makes its seat's next one stale, and more may be on its way before the host answers.
      */
-    val isOngoing: Boolean get() = this is Write || this is Fill || this is Tilt || this is Hold
+    val isOngoing: Boolean get() = this is Write || this is Tilt || this is Hold
 
     /** Whether a button that says so makes it, by itself or for what is picked. */
     val isWorded: Boolean get() = this is Say || this is PointAt && word != null || this is Play && word != null
@@ -85,12 +85,12 @@ sealed interface Move {
      * Says [word], for what no piece does: a bid, the suit named trump, a pass, the call to deal the next hand. A table
      * offers each as a button that reads [word], in the order the game gives them. A touch on any of the piles [at] says it too.
      * Those that make a [bid] are too many for that: a table offers them as one, by a count and what it is of to choose, from the
-     * first of them. One that names a [color] is a button of that color, and one whose word is a letter is a key of a keyboard. One
+     * first of them. One whose word is a letter is a key of a keyboard. One
      * that looks like a [token] has that in place of a button, and where it is said [at] a cell of a board, there alone.
      */
     @Serializable
     @SerialName("say")
-    data class Say(val word: String, val at: List<PileId> = emptyList(), val bid: Bid? = null, val color: CardColor? = null, val token: Token? = null) : Move
+    data class Say(val word: String, val at: List<PileId> = emptyList(), val bid: Bid? = null, val token: Token? = null) : Move
 
     /** Rolls the dice of [pile] but for those [kept], whose positions rise. It is offered with every one that may be, and made with any of them. */
     @Serializable
@@ -227,30 +227,6 @@ sealed interface Move {
         }
     }
 
-    /**
-     * Lays a piece of the [set] numbered so on the [LayingBoard] of [pile]. It is offered with the [shapes] that can go somewhere and the [room] there is for them,
-     * or where moves are hidden with every shape left and no room said, and made with one as it is [laid].
-     */
-    @Serializable
-    @SerialName("lay")
-    data class Lay(val pile: PileId, val set: Int, val shapes: List<Polyomino> = emptyList(), val room: List<String> = emptyList(), val laid: Laid? = null) : Move {
-        override fun covers(move: Move): Boolean = move is Lay && pile == move.pile && set == move.set &&
-            if (move.laid == null) room.isEmpty() && move.room.isNotEmpty() else move.laid.set == set && move.laid.shape in shapes && (room.isEmpty() || move.laid.fits(room))
-
-        fun with(laid: Laid): Lay = Lay(pile, set, laid = laid)
-    }
-
-    /**
-     * Writes [text] on the [line] of the [Form] on [pile], in place of what was there: capital letters and spaces, [most] at the most. It is offered for all of its [lines],
-     * and made with any of them as it then stands, as often as its player likes: a screen keeps what is typed meanwhile as a [Draft].
-     */
-    @Serializable
-    @SerialName("fill")
-    data class Fill(val pile: PileId, val lines: Int, val most: Int, val line: Int = 0, val text: String = "") : Move {
-        override fun covers(move: Move): Boolean = move is Fill && copy(line = move.line, text = move.text) == move &&
-            move.line in 0 until lines && move.text.length <= most && move.text.all { it in Write.LETTERS || it == ' ' }
-    }
-
     /** Writes [points] on the [line] of the table's [Sheet] with that label, in its seat's column. */
     @Serializable
     @SerialName("score")
@@ -307,8 +283,6 @@ sealed interface Move {
         companion object {
             val LETTERS = 'A'..'Z'
 
-            /** Stands for the Batman symbol, which is no character. */
-            const val BAT = '^'
             const val LONGEST = 100
 
             /** Before every three digits that end a number, but at its start. */
@@ -316,9 +290,6 @@ sealed interface Move {
 
             /** All that a keyboard with these [signs] has, besides a space. */
             fun keys(signs: String): List<Char> = LETTERS + signs.toList()
-
-            /** [text] as it reads where it is not drawn. */
-            fun readable(text: String): String = text.replace("$BAT", "🦇")
         }
     }
 }

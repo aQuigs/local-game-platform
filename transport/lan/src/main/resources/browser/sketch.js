@@ -1,6 +1,6 @@
 import { h, style } from './dom.js';
 import { follow } from './drag.js';
-import { CLEAR, LIFT, SIDE, UNDO, handOf } from './drawing.js';
+import { CLEAR, LIFT, SIDE, UNDO } from './drawing.js';
 import { sandTimer } from './tray.js';
 
 /** Takes up the pen at that place among those of its sketch. The other way around, the place of the pen that this takes up. */
@@ -21,8 +21,6 @@ function linesOf(done = []) {
     let isDown = false;
 
     for (const each of done) {
-        // What many hands did at once is no line to see
-        if (handOf(each) >= 0) continue;
         if (each === UNDO) lines.pop();
         // As a line with nothing to it, for that to be taken back too
         else if (each === CLEAR) lines.push(...(lines.at(-1)?.points.length ? [{ points: [] }] : []));
@@ -49,28 +47,18 @@ export function showDrawings(now) {
 /** How many lines there are to see. */
 export const countLines = (now) => Object.values(now).flatMap(linesOf).length;
 
-const card = ({ lines, at }) => h('div', { class: 'word-card' }, lines.map(({ mark, color, word }, index) => h('div', { class: `printed-${color} ${index === at ? 'chosen' : ''}` }, h('b', {}, mark), word)));
-
-/** Each clue under its heading, on white, under the name of the game; any but the one that is read faded. */
-const clues = ({ lines, at }) =>
-    h('div', { class: 'clues-card' }, h('img', { src: 'balderdashlogo.webp', alt: '' }), h('div', {}, lines.map(({ mark, color, word }, index) => h('div', { class: `${color} ${at >= 0 && index !== at ? 'faded' : ''}` }, h('b', {}, mark), h('span', {}, word)))));
-
-/** A card of words that lies on its own, as its [deck] prints it. */
-export const wordCard = (piece, deck) => (deck === 'CLUES' ? clues : card)(piece);
-
-/** Pads, of which the first is the one to look at, with the sand timer by it. Its owner draws on it while that is their sketch, and has their card on it while they peek. */
+/** Pads, of which the first is the one to look at, with the sand timer by it. Its owner draws on it while that is their sketch. */
 export function pads(piles, { timer, view: { draws } }, act) {
     drawings = act.drawings();
     own = draws;
     draw = (...done) => act.draw(draws, done);
 
     function sheet({ label, pieces: [top], secret }) {
-        if (top?.type === 'wordCard') return card(top);
         if (!top) return h(secret ? 'button' : 'div', { class: 'word-card back', onclick: secret && act.peek }, secret && 'Peek at your word');
 
-        const { number, color = '', pens = [] } = top;
+        const { number, pens = [] } = top;
 
-        return h('svg', { class: `pad ${color}`, viewBox: `0 0 ${SIDE} ${SIDE}`, role: 'img', 'aria-label': label, 'data-own': number === draws, 'data-sketch': number, 'data-pens': pens.join(' ') }, traced(number, pens));
+        return h('svg', { class: 'pad', viewBox: `0 0 ${SIDE} ${SIDE}`, role: 'img', 'aria-label': label, 'data-own': number === draws, 'data-sketch': number, 'data-pens': pens.join(' ') }, traced(number, pens));
     }
 
     const [first, ...others] = piles.map(sheet);

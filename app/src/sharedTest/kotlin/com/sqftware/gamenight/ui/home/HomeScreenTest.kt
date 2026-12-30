@@ -17,7 +17,7 @@ import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.filterBy
-import com.sqftware.gamenight.games.kings.Kings
+import com.sqftware.gamenight.games.cribbage.Cribbage
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.nameField
@@ -25,9 +25,9 @@ import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.OpenTable
 import com.sqftware.gamenight.platform.Sign
 import com.sqftware.gamenight.show
-import com.sqftware.gamenight.tap
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import com.sqftware.gamenight.tap
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -60,7 +60,7 @@ class HomeScreenTest {
 
     private fun show(asksName: Boolean = false) = compose.show {
         HomeScreen(
-            listOf(War, Solitaire, Kings),
+            listOf(War, Solitaire, Cribbage),
             favorites = emptySet(),
             GameCategory.CARDS,
             filter,
@@ -190,13 +190,13 @@ class HomeScreenTest {
         compose.filterBy("2")
         compose.onNodeWithText("War").assertExists()
         compose.filterBy("6+")
-        compose.onNodeWithText(Kings.name).assertDoesNotExist()
+        compose.onNodeWithText(Cribbage.name).assertDoesNotExist()
         compose.onNodeWithText("War").assertExists()
         compose.onNodeWithText("Solitaire").assertExists()
 
         // Chosen again, it is let go of
         compose.filterBy("6+")
-        compose.onNodeWithText(Kings.name).assertExists()
+        compose.onNodeWithText(Cribbage.name).assertExists()
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.sqftware.gamenight
 
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.catalog.isHere
 import com.sqftware.gamenight.platform.HouseRules
 import com.sqftware.gamenight.platform.Internet
 import com.sqftware.gamenight.platform.Journals
@@ -41,7 +42,7 @@ fun gameNight(
     SavedWording(store("wording")),
     SavedCueSettings(store("cues")),
     SavedPremoves(store("play")),
-    Visits(store("seat")),
+    Visits(store("seat"), have = ::isHere),
     presence,
     updates,
     HandOrders(store("hands")),

@@ -1,7 +1,6 @@
 package com.sqftware.gamenight.ui.table
 
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Notice
@@ -11,7 +10,6 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
@@ -111,10 +109,6 @@ class FreshTest {
     fun whatIsDrawnIsMarkedThoughItIsLikeWhatWasLaid() = assertMarked(
         "3 4" to listOf(shown("2C 3C 4C 6C 7C"), shown("2C 3C 4C", isHers = true, laid = 2), shown("2C 3C 4C 6C 9C", isHers = true)),
     )
-
-    @Test
-    fun aDeedIsNotNewOnceItIsMortgaged() =
-        assertMarked("" to listOf(false, true).map { shown(listOf(Deed(Property.BALTIC), Deed(Property.BOARDWALK, isMortgaged = it), Deed(Property.READING))) })
 
     @Test
     fun aNewGameStartsWithNothingMarked() {

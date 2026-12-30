@@ -220,7 +220,7 @@ private val TableView.rows: Int get() = board?.rows ?: cells.keys.maxOf { it.row
 /** How many pieces wide it is, a square of its board as wide as one. */
 private val TableView.across: Float get() = (if (isWide) WIDE else columns.toFloat()) + loose.map { it.across }.sum()
 
-/** How wide its smallest piece is likewise: more than one only on a board of squares finer than its pieces, as Catan's. */
+/** How wide its smallest piece is likewise: more than one only on a board of squares finer than its pieces, as Chinese Checkers' has. */
 private val TableView.smallest: Int get() = if (isWide || loose.isNotEmpty()) 1 else cells.keys.minOfOrNull { it.columns } ?: 1
 
 private val PileView.across: Float get() = 1 + (pieces.size - 1).coerceAtLeast(0) * step
@@ -239,7 +239,7 @@ private fun Laid(table: TableView, each: Dp, goes: Set<PileId> = emptySet(), tak
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Gap)) {
         if (table.toys.isNotEmpty()) {
             Box {
-                Wholes(table.toys, width, Tallest, here = null, inLesson = true).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), drawings = remember(drawings) { Drawings(mutableStateOf(drawings)) }, isExample = true), untouched)
+                Wholes(table.toys, width, Tallest, inLesson = true).Draw(TableUi(table, seats = emptyList(), moves = emptyMap(), drawings = remember(drawings) { Drawings(mutableStateOf(drawings)) }, isExample = true), untouched)
                 // Or a finger that starts on it would play with it rather than scroll the page
                 Box(Modifier.matchParentSize().pointerInput(Unit) {})
             }

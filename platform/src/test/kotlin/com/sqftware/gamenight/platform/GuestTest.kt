@@ -101,6 +101,22 @@ class GuestTest {
         cannotRead(seated, showing(places = listOf(setOf(Seat(0)), setOf(Seat(-1)))))
 
     @Test
+    fun aTableForAGameItsAppHasNotIsLeftEvenWhereTheRestOfWhatIsSaidOfItCannotBeRead() = runTest {
+        val guide = Guide(worths = listOf(Worth("One", "1", PieceKind.DIE, listOf(Die(1)))))
+
+        for (words in listOf("DIE", "UNHEARD_OF")) {
+            val (host, line) = connectedLines()
+            val guest = Guest(have = { game, players -> game == "Countdown" && players <= 1 })
+            val visiting = backgroundScope.launch { guest.join(line, "Bea") }
+
+            host.send(seated.copy(guide = guide).written().replace("\"DIE\"", "\"$words\""))
+            visiting.join()
+
+            assertEquals(words, Parting.OTHER_VERSION to "Countdown", guest.visit.value.run { parted to lacks })
+        }
+    }
+
+    @Test
     fun aNameIsShownOnOneShortLineWhateverTheHostSends() = runTest {
         visiting()
 

@@ -27,8 +27,8 @@ fun watched(views: List<TableView>, before: TableView?): TableView {
 
     return TableView(
         piles(views.seated(), before), notice, shownFacts, scores = kept { it.scores }, sheet = kept { it.sheet }, acesLow = kept { it.acesLow }, bySuit = kept { it.bySuit }, highToLow = kept { it.highToLow },
-        deck = kept { it.deck }, board = kept { it.board }, signs = kept { it.signs }, cash = kept { it.cash }, inPennies = kept { it.inPennies }, hidesMoves = kept { it.hidesMoves },
-        ticks = kept { it.ticks }, bankrolls = kept { it.bankrolls },
+        deck = kept { it.deck }, board = kept { it.board }, signs = kept { it.signs }, hidesMoves = kept { it.hidesMoves },
+        ticks = kept { it.ticks },
         // The piles on a board lie as the first seat sees them
         turned = views.first().turned,
     )
@@ -72,7 +72,7 @@ private fun piles(views: List<TableView>, before: TableView?): List<PileView> {
     return now.mapNotNull { (id, pile) -> pile ?: heldPiles[id]?.takeIf { it.place !in taken } }.uncovered()
 }
 
-private val PileView.isBare get() = pieces.isEmpty() && chips.isEmpty() && theirs.isEmpty()
+private val PileView.isBare get() = pieces.isEmpty() && chips.isEmpty()
 
 /** Without what covers the board for each seat, where all that lies on that is its own business. */
 private fun List<PileView>.uncovered(): List<PileView> {
@@ -84,26 +84,22 @@ private fun List<PileView>.uncovered(): List<PileView> {
 /** As every seat sees the same pile, if they see it alike, which they do not where any spot shows two faces, or a face and none. */
 private fun alike(each: List<PileView>): PileView? {
     // As most are, such as every square of a board, with nothing that is the business of one seat alone, nor anything below left out
-    each.first().let { first -> if (first.secret.isEmpty() && first.paid == 0 && !first.isToBetOn && each.all { it == first }) return first }
+    each.first().let { first -> if (first.secret.isEmpty() && each.all { it == first }) return first }
 
-    // Laid out as a seat that does not own it sees it, as a watcher owns nothing, and on the table where only some have it loom over theirs
+    // Laid out as a seat that does not own it sees it, as a watcher owns nothing
     val unowned = each.filterIndexed { seat, it -> it.id.seat != Seat(seat) }
-    val pile = unowned.firstOrNull { it.place != PilePlace.Looming } ?: unowned.firstOrNull() ?: each.first()
+    val pile = unowned.firstOrNull() ?: each.first()
     // But on a board that is turned toward each seat, all as the first sees it, for no two to lie in one place
     val place = if (each.all { it.place is PilePlace.Cell }) each.first().place else pile.place
     val pieces = spots(each.map { it.pieces }) ?: return null
-    val bet = each.map { it.chips.sum() + it.theirs.sum() }.distinct().singleOrNull()
-    if (each.any { it.kind != pile.kind || it.deck != pile.deck } || pile.isToBetOn && bet == null) return null
+    if (each.any { it.kind != pile.kind || it.deck != pile.deck }) return null
 
     val none = PileView(pile.id, "", pile.layout, emptyList())
     fun <T> same(of: (PileView) -> T): T = each.agreed(none, of)
 
-    // Each sees its own bet apart from the others', which come to the same for everyone
-    val (chips, theirs) = if (pile.isToBetOn) emptyList<Int>() to chips(checkNotNull(bet)) else same { it.chips } to emptyList()
-
     return PileView(
-        pile.id, same { it.label }, pile.layout, pieces, place, same { it.gaps }, chips, pile.kind, same { it.faded }, same { it.rolls },
-        same { it.counts }, same { it.tally }, same { it.glow }, deck = pile.deck, turned = same { it.turned }, theirs = theirs, spaces = same { it.spaces }, on = same { it.on },
+        pile.id, same { it.label }, pile.layout, pieces, place, same { it.gaps }, same { it.chips }, pile.kind, same { it.faded }, same { it.rolls },
+        same { it.counts }, same { it.tally }, same { it.glow }, deck = pile.deck, turned = same { it.turned },
         sideways = same { it.sideways }, counters = same { it.counters }, sources = same { it.sources }, isHandled = same { it.isHandled }, tags = same { it.tags }, isNumbered = same { it.isNumbered }, tellsSize = same { it.tellsSize },
     )
 }

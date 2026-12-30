@@ -9,13 +9,13 @@ import kotlinx.coroutines.launch
 
 /**
  * A visit to a table hosted on another device: [asked] for as it was then known, with the [held] key to a seat there if there
- * was one. [onChange] is told whenever how it stands there has changed, or where the table is.
+ * was one. It is left once its game is none that this app does [have]. [onChange] is told whenever how it stands there has changed, or where the table is.
  */
-class VisitedTable internal constructor(asked: OpenTable, private val held: String?, private val onChange: (VisitedTable) -> Unit) {
+class VisitedTable internal constructor(asked: OpenTable, private val held: String?, have: (game: String, players: Int) -> Boolean, private val onChange: (VisitedTable) -> Unit) {
     @Volatile
     private var asked = asked
 
-    private val guest = Guest(pass = asked.pass)
+    private val guest = Guest(pass = asked.pass, have = have)
 
     val visit: StateFlow<Visit> get() = guest.visit
 

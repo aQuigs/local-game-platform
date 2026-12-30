@@ -2,18 +2,12 @@ package com.sqftware.gamenight.ui.pieces
 
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
@@ -21,20 +15,15 @@ import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Checker
 import com.sqftware.gamenight.table.Chessman
-import com.sqftware.gamenight.table.ColorCard
-import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Die
-import com.sqftware.gamenight.table.Disc
-import com.sqftware.gamenight.table.DiscSize
 import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.Mark
 import com.sqftware.gamenight.table.OddDie
-import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PrintedCard
-import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.ui.Picture
+import com.sqftware.gamenight.ui.phone.phone
 
 /**
  * How a kind of piece is shown: how tall it is and how round its [corner]s are, in its widths, and how a
@@ -71,9 +60,6 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
     /** Whether it is part of its board, and so as large as its place there. */
     open val isBuiltIn: Boolean get() = false
 
-    /** Whether it marks what is printed under it, all of which lights up where one can go, up to the lines around that. */
-    open val isMarker: Boolean get() = false
-
     /** Whether one takes up all of its place on a board, whatever the shape of that, as [FillingFace] draws it. */
     open val isFilling: Boolean get() = false
 
@@ -95,9 +81,6 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
     /** What it is cut to, unless that is a rectangle, or upside down where it [isTurned]. */
     open fun cut(isTurned: Boolean): Shape? = null
 
-    /** Whether they lie between each other, so that the corners of a place for one are over the places beside it. */
-    open val isMeshed: Boolean get() = false
-
     /** How a player is told to pick some. */
     @get:StringRes
     open val pick: Int get() = R.string.table_pick
@@ -113,97 +96,35 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
 
 val PieceKind.look: PieceLook get() = when (this) {
     PieceKind.CARD -> CardLook
-    PieceKind.WIDE_CARD -> WideCardLook
-    PieceKind.DEED -> DeedLook
     PieceKind.DIE -> DieLook
     PieceKind.DOMINO -> DominoLook
-    PieceKind.NUMBER_TILE -> NumberTileLook
     PieceKind.MAHJONG_TILE -> MahjongTileLook
-    PieceKind.TRIOMINO -> TriominoLook
     PieceKind.CHECKER -> CheckerLook
     PieceKind.FLAP -> FlapLook
-    PieceKind.PIG -> PigLook
     PieceKind.MARK -> MarkLook
     PieceKind.INK -> InkLook
     PieceKind.CHESSMAN -> ChessmanLook
-    PieceKind.BLOCK -> BlockLook
-    PieceKind.PORTRAIT -> PortraitLook
-    PieceKind.HEADSHOT -> HeadshotLook
-    PieceKind.PHRASE -> PosterLook
-    PieceKind.SLIP -> SlipLook
-    PieceKind.TOKEN, PieceKind.PART -> TokenLook
-    PieceKind.BALL -> BallLook
-    PieceKind.SQUARE_TILE -> SquareTileLook
-    PieceKind.HEX_TILE -> HexTileLook
+    PieceKind.TOKEN -> TokenLook
     PieceKind.MODEL -> ModelLook
-    PieceKind.PICTURE_CARD -> PictureCardLook
-    PieceKind.BADGE -> BadgeLook
-    PieceKind.COIN -> CoinLook
     PieceKind.SPOON -> SpoonLook
-    PieceKind.DISC -> DiscLook
-    PieceKind.PEG, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.POOL_TABLE, PieceKind.POCKET_BOARD, PieceKind.TILING, PieceKind.QUILTING, PieceKind.TISSUE_HOOP, PieceKind.FINGER_SPOTS, PieceKind.FILINGS, PieceKind.FORM, PieceKind.TRAY, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE -> WholeLook
+    PieceKind.PEG, PieceKind.DESK, PieceKind.RING, PieceKind.LANE, PieceKind.POOL_TABLE, PieceKind.POCKET_BOARD, PieceKind.PAPER, PieceKind.PAD, PieceKind.STRIP, PieceKind.BLOCK, PieceKind.PHRASE -> WholeLook
     PieceKind.GEM -> GemLook
-    PieceKind.PIN -> PinLook
     PieceKind.STONE -> StoneLook
     PieceKind.MARBLE -> MarbleLook
-    PieceKind.OPAQUE_MARBLE -> OpaqueMarbleLook
-    PieceKind.CHIP -> ChipLook
-    PieceKind.CASINO_CHIP -> CasinoChipLook
-    PieceKind.SOLDIER -> SoldierLook
-    PieceKind.LETTER_TILE -> LetterTileLook
-    PieceKind.IVORY_TILE -> IvoryTileLook
-    PieceKind.BAG -> BagLook
-    PieceKind.POUCH -> PouchLook
-    PieceKind.CAR -> CarLook
-    PieceKind.SPINNER -> SpinnerLook
-    PieceKind.PANEL, PieceKind.WHEEL -> ShowLook
-    PieceKind.PROP -> PropLook
-    PieceKind.CONTRAPTION -> ContraptionLook
-    PieceKind.SECTION, PieceKind.KEY -> SectionLook
+    PieceKind.PANEL -> ShowLook
 }
 
-private val PosterLook = PhraseLook(aspect = 1.15f)
-private val PageLook = PhraseLook(CARD_ASPECT)
-private val SlipLook = PhraseLook(aspect = 0.6f)
 private val GemLook = OrbLook(row = 0, "stone")
-private val PinLook = OrbLook(row = 1, "peg")
-private val StoneLook = OrbLook(row = 2, "stone")
+private val StoneLook = OrbLook(row = 1, "stone")
 private val MarbleLook = OrbLook(row = 0, "marble", isMarble = true)
-private val OpaqueMarbleLook = OrbLook(row = 4, "marble", isMarble = true)
-private val ChipLook = OrbLook(row = 3, "chip", isMarker = true)
 
 private object CardLook : PieceLook(CARD_ASPECT, CARD_CORNER, R.plurals.pile_described) {
     override val isSorted get() = true
 
     @Composable
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = when (piece) {
-        is ColorCard -> PlayingCard(piece, width, modifier, "$piece".takeIf { speaks }, dimmed)
         is PrintedCard -> CardFrame(isBack = false, width, modifier, "$piece".takeIf { speaks }, dimmed) { PrintFace(piece.print.deck, piece.print) }
-        is Phrase -> PageLook.Face(piece, width, modifier, speaks, dimmed, step)
-        is ScannedCard -> if (piece.isWide) WideCardLook.Face(piece, width, modifier, speaks, dimmed, step) else CardFrame(isBack = false, width, modifier, piece.name.shown().takeIf { speaks }, dimmed) { ScannedFace(piece, width) }
         else -> (piece as? Card).let { PlayingCard(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
-    }
-}
-
-private object WideCardLook : PieceLook(1 / CARD_ASPECT, CARD_CORNER / CARD_ASPECT, R.plurals.pile_described) {
-    override val cell get() = CARD_ASPECT
-
-    @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
-        val said = (piece as? ScannedCard)?.name?.shown() ?: (null as Card?).spoken()
-
-        CardFrame(isBack = piece == null, width, modifier, said.takeIf { speaks }, dimmed, aspect, corner) { (piece as? ScannedCard)?.let { ScannedFace(it, width, isTurned = !it.isWide) } }
-    }
-}
-
-private object DeedLook : PieceLook(aspect = 1.14f, corner = 0.03f, R.plurals.pile_described) {
-    @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
-        val deed = piece as? Deed
-
-        CardFrame(isBack = false, width, modifier, deed.spoken().takeIf { speaks }, dimmed, aspect, corner) {
-            if (deed == null) DeedBack(width) else if (deed.isMortgaged) MortgagedFace(deed.property, width) else DeedFace(deed.property, width)
-        }
     }
 }
 
@@ -246,9 +167,7 @@ private object CheckerLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.che
     }
 }
 
-private val CoinLook = PicturedLook("COIN", aspect = 1f, corner = 0.5f, R.plurals.coins_described)
 private val SpoonLook = PicturedLook("SPOON", aspect = 1f, corner = 0.2f, R.plurals.spoons_described)
-private val BagLook = PicturedLook("BAG", aspect = 1.1f, corner = 0.2f, R.plurals.tiles_described)
 
 /** Of pieces that all look alike: one [picture]. */
 private class PicturedLook(private val picture: String, aspect: Float, corner: Float, described: Int) : PieceLook(aspect, corner, described) {
@@ -256,34 +175,8 @@ private class PicturedLook(private val picture: String, aspect: Float, corner: F
     override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) = Picture(boardPictures.getValue(picture), modifier.size(width, width * aspect))
 }
 
-/** The pieces of a spring tray: a row of each size from the smallest, each in so many looks across, as large as the largest is wide. */
-internal const val DISC_LOOKS = 6
-internal val DiscSheet = PictureSheet(R.drawable.springdiscs, columns = DISC_LOOKS, rows = DiscSize.entries.size, room = 1.4f)
-
-private object DiscLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
-    override val pick get() = R.string.table_pick_piece
-
-    @Composable
-    override fun Face(piece: Piece?, width: Dp, modifier: Modifier, speaks: Boolean, dimmed: Boolean, step: Int) {
-        val disc = piece as? Disc ?: return
-        val picture = DiscSheet.read(LocalResources.current)
-
-        Box(
-            modifier
-                .size(width)
-                // Not in a layer of its own, which would cut off its shadow
-                .graphicsLayer(alpha = if (dimmed) 0.45f else 1f, compositingStrategy = CompositingStrategy.ModulateAlpha)
-                .drawBehind { with(DiscSheet) { draw(picture, 0, disc.size.ordinal) } }
-                .clearAndSetSemantics { if (speaks) contentDescription = "${disc.size.dye.title} piece" },
-        )
-    }
-}
-
 private val WholeLook = NoLook()
 private val ShowLook = NoLook(R.plurals.panels_described, isFilling = true)
-private val PropLook = NoLook(R.plurals.panels_described, isFilling = true, isBuiltIn = true)
-private val ContraptionLook = NoLook(R.plurals.pieces_described, isFilling = true, isBuiltIn = true)
-
 /** Of a pile that is drawn whole, or takes up all of its place on a board. */
 private class NoLook(described: Int = R.plurals.pieces_described, override val isFilling: Boolean = false, override val isBuiltIn: Boolean = false) : PieceLook(aspect = 1f, corner = 0f, described) {
     override val pick get() = R.string.table_pick_one
@@ -319,3 +212,10 @@ private object ChessmanLook : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pi
         (piece as? Chessman)?.let { ChessmanFace(it, width, modifier, it.spoken().takeIf { speaks }, dimmed) }
     }
 }
+
+/** Whether it is drawn in How to play, where nothing goes on moving by itself. The page has the same in `.shows`. */
+internal val LocalInLesson = staticCompositionLocalOf { false }
+
+/** Whether nothing is to go on moving by itself. */
+internal val isStillWanted: Boolean
+    @Composable get() = LocalInLesson.current || !phone().animates

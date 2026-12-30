@@ -4,7 +4,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** A piece of music as a device plays it, which goes on from where it was, or anew once it has ended. */
@@ -19,11 +18,10 @@ interface Record {
  */
 class Jukebox(
     elsewhere: Flow<Boolean>,
-    own: Flow<Boolean>,
     pieces: Map<Mood, List<String>> = Mood.entries.associateWith { it.pieces.shuffled() },
     record: (String) -> Record,
 ) : Music {
-    private val givesWay = combine(elsewhere, own) { isElsewhere, isOwn -> isElsewhere || isOwn }.distinctUntilChanged()
+    private val givesWay = elsewhere.distinctUntilChanged()
 
     /** The next of each mood first. */
     private val playlists = pieces.mapValues { (_, pieces) -> ArrayDeque(pieces.map(record)) }

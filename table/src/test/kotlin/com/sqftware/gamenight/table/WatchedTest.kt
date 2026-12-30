@@ -23,23 +23,14 @@ class WatchedTest {
     }
 
     @Test
-    fun aSoldierWhoseRankOneSeatSeesShowsFromBehind() {
-        val marshal = Soldier(Dye.RED, SoldierRole.MARSHAL)
-
-        val watched = watched(listOf(table(pile(marshal)), table(pile(Soldier(Dye.RED)))), before = null)
-
-        assertEquals(listOf(Soldier(Dye.RED)), watched.piles.single().pieces)
-    }
-
-    @Test
     fun aTokenOnlyOneSeatMayLookAtShowsItsBack() {
-        val back = Token(1, "Kanohi")
-        val hau = Token(2, "Kanohi Hau", back = back)
+        val back = Token(1, "Mask")
+        val face = Token(2, "Fox", back = back)
 
-        val watched = watched(listOf(table(pile(hau, id = hand)), table(pile(back, id = hand))), before = null)
+        val watched = watched(listOf(table(pile(face, id = hand)), table(pile(back, id = hand))), before = null)
 
         assertEquals(listOf(back), watched.piles.single().pieces)
-        assertEquals(listOf(hau), watched(listOf(table(pile(hau)), table(pile(hau))), before = null).piles.single().pieces)
+        assertEquals(listOf(face), watched(listOf(table(pile(face)), table(pile(face))), before = null).piles.single().pieces)
     }
 
     @Test
@@ -102,18 +93,9 @@ class WatchedTest {
         val hand = PileView(PileId("hand", Seat(1)), "Hand", PileLayout.SPREAD, listOf(null))
         val across = hand.copy(place = PilePlace.Cell(0, 9, Shade.BARE))
         val space = pile().copy(place = PilePlace.Cell(0, 5, Shade.BARE))
-        val views = listOf(across, hand).map { TableView(listOf(space, it), board = PrintedBoard.REICHSTAG) }
+        val views = listOf(across, hand).map { TableView(listOf(space, it), board = PrintedBoard.CHESS_FOR_THREE) }
 
         assertEquals(listOf(space, across), watched(views, before = null).piles)
-    }
-
-    @Test
-    fun aPileThatLoomsForSomeSeatsLiesWhereTheOthersSeeIt() {
-        val lit = Tower(3, picture = TowerPicture.GOLD_KEY, isOut = true)
-        val out = PileView(pile, "Tower", PileLayout.STACK, listOf(lit), PilePlace.Looming, kind = PieceKind.PROP)
-        val dark = out.copy(pieces = listOf(lit.unlit), place = PilePlace.Cell(0, 0))
-
-        assertEquals(dark, watched(listOf(table(out), table(dark)), before = null).piles.single())
     }
 
     @Test
@@ -172,16 +154,6 @@ class WatchedTest {
         val yours = PileView(pile, "Point 24", PileLayout.COLUMN, listOf(seven), glow = mapOf(0 to Glow.MOVED))
 
         assertEquals(PileView(pile, "", PileLayout.COLUMN, listOf(seven), glow = mapOf(0 to Glow.MOVED)), watched(listOf(table(mine), table(yours)), before = null).piles.single())
-    }
-
-    @Test
-    fun aSpotToBetOnShowsWhatEveryoneHasBetThereAsOthersBets() {
-        fun spot(chips: List<Int>, theirs: List<Int>) = PileView(pile, "Pass", PileLayout.STACK, emptyList(), kind = PieceKind.CASINO_CHIP, chips = chips, theirs = theirs, paid = 5)
-
-        val watched = watched(listOf(table(spot(chips(5), chips(25))), table(spot(chips(25), chips(5)))), before = null).piles.single()
-
-        assertEquals(PileView(pile, "Pass", PileLayout.STACK, emptyList(), kind = PieceKind.CASINO_CHIP, theirs = chips(30)), watched)
-        assertEquals(emptyList<PileView>(), watched(listOf(table(spot(chips(5), emptyList())), table(spot(emptyList(), emptyList()))), before = null).piles)
     }
 
     @Test

@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Domino
 import com.sqftware.gamenight.table.DominoLine
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.OddDie
-import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PiecePlace
@@ -18,13 +17,10 @@ import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Soldier
-import com.sqftware.gamenight.table.SoldierRole
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.dominoPile
 import com.sqftware.gamenight.table.dominoes
-import com.sqftware.gamenight.ui.pieces.bills
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -130,25 +126,17 @@ class TravelsTest {
     }
 
     @Test
-    fun aPieceThatIsHiddenWhereItLiesHasNotBeenTurnedOver() {
-        fun board(kind: PieceKind, piece: Piece?) = TableView(listOf(PileView(PileId("cell"), "", PileLayout.STACK, listOf(piece), PilePlace.Cell(0, 0), kind = kind)))
-
-        assertEquals(emptyMap<PiecePlace, Piece>(), turnedOver(board(PieceKind.PIN, Orb(Dye.RED)), board(PieceKind.PIN, null)))
-        assertEquals(emptyMap<PiecePlace, Piece>(), turnedOver(board(PieceKind.SOLDIER, Soldier(Dye.RED, SoldierRole.SPY)), board(PieceKind.SOLDIER, Soldier(Dye.RED))))
-    }
-
-    @Test
     fun aPieceNeverTravelsFromWhereOneOfAnotherKindLay() {
         fun only(name: String, kind: PieceKind) = TableView(listOf(PileView(PileId(name), "", PileLayout.STACK, listOf(null), kind = kind)))
 
-        assertTravels(only("face", PieceKind.PORTRAIT), only("question", PieceKind.PHRASE))
+        assertTravels(only("face", PieceKind.CARD), only("question", PieceKind.PHRASE))
     }
 
     @Test
     fun aCardNeverTravelsFromWhereOneOfAnotherDeckLay() {
         fun only(name: String, deck: Deck) = TableView(listOf(PileView(PileId(name), "", PileLayout.ROW, listOf(null), deck = deck)))
 
-        assertTravels(only("vote", Deck.TABLEAU), only("role", Deck.LOYALTY))
+        assertTravels(only("vote", Deck.GOALS), only("role", Deck.VILLAGE))
     }
 
     @Test
@@ -209,51 +197,6 @@ class TravelsTest {
     @Test
     fun aCardDrawnThatIsLikeOneAlreadySeenTravelsFromTheDeck() =
         assertTravels(table("deck" to backs(5), "hand" to listOf(seven)), table("deck" to backs(4), "hand" to listOf(seven, seven)), ("hand" at 1) to ("deck" at 4))
-
-    @Test
-    fun chipsGoFromThePlaceThatHasFewerToTheOneThatHasMoreAndNeverFromABetOnAHand() {
-        fun table(stack: List<Int>, pot: List<Int>, hand: List<Int>) = TableView(
-            listOf("stack" to stack, "pot" to pot).map { (name, chips) -> PileView(PileId(name), "", PileLayout.STACK, emptyList(), chips = chips) } +
-                PileView(PileId("hand"), "Hand", PileLayout.ROW, emptyList(), chips = hand),
-        )
-
-        val before = table(stack = listOf(5, 5), pot = listOf(1), hand = listOf(25))
-
-        assertEquals(listOf(Payment(PileId("stack"), PileId("pot"), listOf(1, 1, 1))), payments(before, table(stack = listOf(5, 1, 1), pot = listOf(1, 1, 1, 1), hand = emptyList())))
-        assertEquals(emptyList<Payment>(), payments(before, table(stack = listOf(25, 5, 5), pot = listOf(1), hand = emptyList())))
-    }
-
-    @Test
-    fun cashGoesBetweenSeatsAndWhatNoneOfThemGainsOrLosesIsTheBanks() {
-        fun bills(from: PileId, to: PileId, vararg worths: Int) = Payment(from, to, worths.toList(), money = Money.BILLS)
-        fun paid(vararg now: Int) = payments(TableView(emptyList(), cash = listOf(1500, 1500, 100)), TableView(emptyList(), cash = now.toList()))
-        val (ann, bea, cat) = List(3) { purse(Seat(it)) }
-        val bank = purse(seat = null)
-
-        assertEquals("rent", listOf(bills(ann, bea, 20, 5, 1)), paid(1474, 1526, 100))
-        assertEquals("a property", listOf(bills(ann, bank, 100, 100, 100, 50)), paid(1150, 1500, 100))
-        assertEquals("passing GO", listOf(bills(bank, cat, 100, 100)), paid(1500, 1500, 300))
-        assertEquals("from each of the others", listOf(bills(ann, cat, 10), bills(bea, cat, 10)), paid(1490, 1490, 120))
-        assertEquals("nothing", emptyList<Payment>(), paid(1500, 1500, 100))
-        assertEquals("the first of a game", emptyList<Payment>(), payments(TableView(emptyList()), TableView(emptyList(), cash = listOf(1500))))
-    }
-
-    @Test
-    fun penniesGoAsPenniesAndTellHowManyToWhom() {
-        fun table(vararg cash: Int) = TableView(emptyList(), cash = cash.toList(), inPennies = true)
-        val (ann, bea) = List(2) { purse(Seat(it)) }
-
-        assertEquals(listOf(Payment(ann, bea, listOf(1, 1, 1), Money.PENNIES)), payments(table(5, 0), table(2, 3)))
-        assertEquals("no more than are told apart", List(6) { 1 }, payments(table(12, 0), table(2, 0)).single().worths)
-        assertEquals(mapOf(Seat(0) to -3, Seat(1) to 3), gains(table(5, 0), table(2, 3)))
-        assertEquals("not of what isn't in them", emptyMap<Seat, Int>(), gains(TableView(emptyList(), cash = listOf(5)), TableView(emptyList(), cash = listOf(2))))
-    }
-
-    @Test
-    fun onlySoManyBillsAreDrawnWhateverAnotherPhoneSends() {
-        assertEquals(List(6) { 500 }, bills(Int.MAX_VALUE))
-        assertEquals(emptyList<Int>(), bills(Int.MIN_VALUE))
-    }
 
     /** Dice at seat [at], or in the middle, each by its face or null where it is not seen. */
     private fun dice(at: Int?, vararg faces: Int?) = PileView(PileId("dice", at?.let(::Seat)), "", PileLayout.ROW, faces.map { it?.let(::Die) }, kind = PieceKind.DIE)

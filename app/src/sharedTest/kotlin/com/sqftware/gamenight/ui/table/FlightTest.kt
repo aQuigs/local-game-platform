@@ -10,14 +10,11 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.change
-import com.sqftware.gamenight.games.monopoly.Monopoly
-import com.sqftware.gamenight.games.roulette.Roulette
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.platform.Example
 import com.sqftware.gamenight.platform.ExampleStep
@@ -36,9 +33,9 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.atOnce
 import com.sqftware.gamenight.table.bare
 import org.junit.Assert.assertEquals
@@ -87,9 +84,9 @@ class FlightTest {
 
     /** A piece twice as high as it is wide, on the left where it goes [from], where it may have been [lying], or else on the right. */
     private fun tall(from: Boolean, lying: Boolean = false): TableView {
-        fun place(id: String, cell: PilePlace.Cell, isThere: Boolean) = PileView(PileId(id), id, PileLayout.STACK, listOfNotNull(Token(2, "Red peg").takeIf { isThere }), cell, kind = PieceKind.MODEL)
+        fun place(id: String, cell: PilePlace.Cell, isThere: Boolean) = PileView(PileId(id), id, PileLayout.STACK, listOfNotNull(Token(TokenSheet.STAGEPROPS.picture(0), "Candle").takeIf { isThere }), cell, kind = PieceKind.MODEL)
 
-        return TableView(listOf(place("from", if (lying) bare(10, 70, 20, 10) else bare(10, 70, 10, 20), from), place("to", bare(80, 70, 10, 20), !from)), board = PrintedBoard.PERFECTION)
+        return TableView(listOf(place("from", if (lying) bare(10, 70, 40, 20) else bare(10, 70, 20, 40), from), place("to", bare(80, 70, 20, 40), !from)), board = PrintedBoard.THEATER)
     }
 
     private fun top(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.y
@@ -130,26 +127,10 @@ class FlightTest {
         compose.change { view = atOnce }
         compose.mainClock.advanceTimeBy(30)
 
-        val marked = atOnce.piles.map { if (it.id == table.pile) it.copy(tally = "15 for 2", faded = setOf(0), paid = 5) else it }
+        val marked = atOnce.piles.map { if (it.id == table.pile) it.copy(tally = "15 for 2", faded = setOf(0)) else it }
         compose.change { view = atOnce.copy(marked, Notice("played the 7")) }
         compose.mainClock.advanceTimeBy(30)
         assertTrue(compose.shows(flying))
-    }
-
-    @Test
-    fun whatIsSaidOverABoardIsSeenOnceAPieceFillingItsSpaceHasChangedThere() {
-        fun board(peg: Token, said: String? = null) = TableView(listOf(PileView(PileId("C-3"), "C-3", PileLayout.STACK, listOf(peg), bare(10, 10, 10, 10), kind = PieceKind.MODEL)), said?.let(::Notice), board = PrintedBoard.BATTLESHIP)
-        val hit = Token(2, "Red peg")
-        view = board(Token(1, "White peg"))
-        show()
-        val unsaid = compose.pixels()
-        compose.change { view = board(hit, "A hit") }
-        compose.mainClock.advanceTimeBy(1_000)
-
-        compose.change { view = board(hit, "Bea fires at C-3") }
-        compose.mainClock.advanceTimeBy(100)
-        val said = compose.onNodeWithText("Bea fires at C-3").fetchSemanticsNode().boundsInRoot
-        assertNotEquals(unsaid.within(said), compose.pixels().within(said))
     }
 
     @Test
@@ -188,9 +169,9 @@ class FlightTest {
     @Test
     fun whatIsThrownOutOverABoardFliesUpLargeAndLandsTurned() {
         fun token(id: String, piece: Token?, column: Int, turn: Int = 0) = PileView(PileId(id), "", PileLayout.STACK, listOfNotNull(piece), bare(column, 40, 12, 12).copy(turn = turn), kind = PieceKind.TOKEN)
-        fun board(vararg piles: PileView) = TableView(piles.toList(), board = PrintedBoard.PERFECTION)
+        fun board(vararg piles: PileView) = TableView(piles.toList(), board = PrintedBoard.THEATER)
         fun width(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().size.width
-        val star = Token(41, "Star")
+        val star = Token(TokenSheet.STAGEPROPS.picture(1), "Star")
         val thrown = PiecePlace(PileId("landed"), 0)
         view = board(token("hole", star, column = 40))
         show()
@@ -208,10 +189,10 @@ class FlightTest {
 
     @Test
     fun aPieceIsSeenOnItsWayAsItIsWhileHeld() {
-        val (star, lying) = Token(16, "Star") to Token(41, "Star")
+        val (star, lying) = Token(TokenSheet.STAGEPROPS.picture(2), "Star") to Token(TokenSheet.STAGEPROPS.picture(1), "Star")
         fun board(vararg pieces: Token?) = TableView(
             pieces.mapIndexed { at, piece -> PileView(PileId("spot $at"), "", PileLayout.STACK, listOfNotNull(piece), bare(10 + at * 60, 40, 12, 12), kind = PieceKind.TOKEN) },
-            board = PrintedBoard.PERFECTION,
+            board = PrintedBoard.THEATER,
         )
 
         fun midway(landing: Token): List<Any> {
@@ -322,93 +303,6 @@ class FlightTest {
         compose.mainClock.advanceTimeByFrame()
 
         assertEquals(listOf<Move>(table.take), made)
-    }
-
-    @Test
-    fun cashIsSeenToGoBetweenSeatsAndTheMiddleOfTheBoard() {
-        val start = Monopoly.view(Monopoly.start(2, Rules.DEFAULT, seed = 1), table.me)
-        val (me, other) = table.seats.map(::purse)
-
-        /** How high the bill on its way [to] someone is, all along it, as they come to have this [cash]. */
-        fun heights(to: PileId, vararg cash: Int): List<Float> {
-            compose.runOnUiThread { view = start.copy(cash = cash.toList()) }
-            compose.waitForIdle()
-
-            return List(3) {
-                compose.mainClock.advanceTimeBy(230)
-                top(paymentTag(to))
-            }.also { compose.mainClock.advanceTimeBy(1000) }
-        }
-        view = start
-        show()
-
-        val rent = heights(to = other, 1450, 1550)
-        val wage = heights(to = me, 1500, 1550)
-
-        assertTrue("from near to far: $rent", rent[0] > rent[1] && rent[1] > rent[2])
-        assertTrue("from the board to near: $wage", wage[0] < wage[1] && wage[1] < wage[2] && wage[0] in rent[2]..rent[0])
-        assertFalse(compose.shows(hasTestTag(paymentTag(me))))
-    }
-
-    @Test
-    fun cashOnItsWayIsNotCutShortByTheNextMove() {
-        val start = Monopoly.view(Monopoly.start(2, Rules.DEFAULT, seed = 1), table.me)
-        val paid = start.copy(cash = listOf(1450, 1550))
-        view = start
-        show()
-
-        for (next in listOf(paid, paid.copy(ask = "What now?"))) {
-            compose.runOnUiThread { view = next }
-            compose.waitForIdle()
-            compose.mainClock.advanceTimeBy(300)
-            assertTrue(next.ask, compose.shows(hasTestTag(paymentTag(purse(table.seats[1])))))
-        }
-    }
-
-    @Test
-    fun aWinComesToItsBetFromOverTheTableAndGoesOnToItsPlayer() {
-        val start = Roulette.start(1, Rules.DEFAULT, seed = 1)
-        val bet = Roulette.view(start, table.me).piles.first { it.isToBetOn && it.label == "17" }.id
-
-        fun paid(amount: Int, has: Int) = Roulette.view(start, table.me).run { copy(piles = piles.map { if (it.id == bet) it.copy(chips = listOf(5), paid = amount) else it }, bankrolls = listOf(has)) }
-
-        fun topAfter(millis: Long): Float {
-            compose.mainClock.advanceTimeBy(millis)
-
-            return top(payoutTag(bet))
-        }
-        val sum = hasTestTag(payoutTag(purse(table.me)))
-        view = paid(0, has = 200)
-        show()
-        compose.runOnUiThread { view = paid(175, has = 370) }
-        compose.waitForIdle()
-
-        val (coming, there, going) = listOf(topAfter(150), topAfter(700), topAfter(900))
-        assertEquals("at its bet", top(pileTag(bet)), there, 2f)
-        assertTrue("from over it: $coming, $there", coming < there)
-        assertTrue("on down: $there, $going", going > there)
-        assertTrue(compose.shows(sum))
-
-        compose.mainClock.advanceTimeBy(1000)
-        assertFalse(compose.shows(hasTestTag(payoutTag(bet))))
-
-        compose.runOnUiThread { view = paid(175, has = 350) }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(700)
-        assertTrue("paid as much again", compose.shows(hasTestTag(payoutTag(bet))))
-        assertTrue("with less won than lost", compose.shows(sum))
-    }
-
-    @Test
-    fun aWinThatWasThereBeforeTheTableWasSeenIsNotPaidAgain() {
-        val won = Roulette.view(Roulette.start(1, Rules.DEFAULT, seed = 1), table.me).run { copy(piles = piles.map { if (it.isToBetOn) it.copy(chips = listOf(5), paid = 5) else it }, bankrolls = listOf(205)) }
-        view = won
-        show()
-        compose.runOnUiThread { view = won.copy(ask = "Place your bets") }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(700)
-
-        assertFalse(compose.shows(hasTestTag(payoutTag(purse(table.me)))))
     }
 
     @Test

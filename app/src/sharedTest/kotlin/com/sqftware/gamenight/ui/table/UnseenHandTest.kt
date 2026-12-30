@@ -23,7 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** A hand that everyone sees but its own player, as in Hanabi. */
+/** A hand that everyone sees but its own player. */
 @RunWith(AndroidJUnit4::class)
 class UnseenHandTest {
     @get:Rule

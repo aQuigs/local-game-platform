@@ -21,9 +21,9 @@ private data class LastSeat(val ids: Set<String>, val table: OpenTable, val key:
 
 /**
  * This device's visits, so that however it comes back to a table it asks for the seat it had there. The last seat it had in a
- * game is kept in [store], for when the app is closed meanwhile.
+ * game is kept in [store], for when the app is closed meanwhile. At a table for a game that this app does not [have] there is nothing for it to show.
  */
-class Visits(private val store: KeyValueStore, private val now: () -> Instant = Clock.System::now) {
+class Visits(private val store: KeyValueStore, private val now: () -> Instant = Clock.System::now, private val have: (game: String, players: Int) -> Boolean = { _, _ -> true }) {
     private val inGame = MutableStateFlow(store[SEAT]?.let { runCatching { Json.decodeFromString<LastSeat>(it) }.getOrNull() })
 
     // One at each table. A key that no longer opens a seat is harmless: a host seats its bearer as a newcomer
@@ -44,7 +44,7 @@ class Visits(private val store: KeyValueStore, private val now: () -> Instant = 
         val current = inGame.value?.takeIf { if (host == null) it.mayBeHeld else it.table.sign?.host == host }
         val key = listOfNotNull(current, last).maxByOrNull { it.heardAt }?.key
 
-        return VisitedTable(latest.copy(pass = table.pass), key) { follow(it, table.id) }
+        return VisitedTable(latest.copy(pass = table.pass), key, have) { follow(it, table.id) }
     }
 
     /** Remembers how [visited] stands at its table, which was asked for by [id]. */

@@ -36,7 +36,7 @@ android {
 androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
     tasks.register<CheckContents>("checkContents") {
         apk = variant.artifacts.get(SingleArtifact.APK)
-        limit = 81
+        limit = 15
     }
 }
 

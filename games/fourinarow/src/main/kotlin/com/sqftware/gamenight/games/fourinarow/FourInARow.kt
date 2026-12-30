@@ -116,7 +116,7 @@ object FourInARow : Game<FourInARowState> {
         )
     }
 
-    private fun FourInARowState.disc(seat: Seat) = Checker(if (seat == red) PieceColor.RED else PieceColor.YELLOW)
+    private fun FourInARowState.disc(seat: Seat) = Checker(if (seat == red) PieceColor.RED else PieceColor.WHITE)
 
     /** How many discs [seat] has left. */
     private fun FourInARowState.left(seat: Seat) = COLUMNS * ROWS / 2 - columns.sumOf { column -> column.count { it == seat } }

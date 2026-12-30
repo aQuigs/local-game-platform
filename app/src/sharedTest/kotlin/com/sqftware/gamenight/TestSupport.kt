@@ -49,10 +49,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
@@ -65,13 +64,10 @@ import com.sqftware.gamenight.platform.Place
 import com.sqftware.gamenight.platform.SavedPlayerName
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Standing
-import com.sqftware.gamenight.platform.Telling
 import com.sqftware.gamenight.platform.TestStore
-import com.sqftware.gamenight.table.IceTray
-import com.sqftware.gamenight.table.IceView
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Notice
+import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -82,18 +78,14 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.ui.FILTERS_TAG
 import com.sqftware.gamenight.ui.PoppingUp
+import com.sqftware.gamenight.ui.table.ShooterDown
 import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.buttonTag
 import com.sqftware.gamenight.ui.table.keyTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pieceTag
-import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
-import com.sqftware.gamenight.ui.table.ShooterDown
-import com.sqftware.gamenight.ui.table.Aloft
-import com.sqftware.gamenight.ui.table.iceSeen
-import com.sqftware.gamenight.ui.table.pressedFor
-import com.sqftware.gamenight.ui.table.pulledFor
+import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import java.io.File
 import kotlin.math.abs
@@ -300,9 +292,6 @@ fun ComposeTestRule.turnACard(seat: Seat): Boolean {
     return offered != null
 }
 
-/** Where a point of the ice is seen that is so far [down], in thousandths of a block as its tray has it, in widths of the board from its corner. */
-internal fun iceSeenAt(x: Int, y: Int, down: Int = 0): Offset = iceSeen(Aloft(x.toFloat(), y.toFloat(), -down.toFloat()) * (1f / IceTray.BLOCK)) / IceView.WIDE
-
 /** More ways than any piece can be turned to lie. */
 private const val MOST_WAYS = 12
 
@@ -369,7 +358,8 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         // Using the feature makes it, which no screen test does
         is Move.Use -> error("$move is made by using its feature")
 
-        is Move.Touch -> error("$move is made by fingers held on a mat")
+        // No game here has a toy that is touched so
+        is Move.Touch, is Move.Strike, is Move.Tilt, is Move.Pull -> error("$move is made by nothing that is at a table here")
 
         // From where a shooter is seen as its player aims, straight ahead whatever way the move has
         is Move.Shoot -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
@@ -385,54 +375,13 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             swipe(from, from + Offset(move.aside.toFloat(), -move.ahead.toFloat()) * (width / 10_000f), durationMillis = 100)
         }
 
-        // To where the mallet is to land, from whichever side has more room
-        is Move.Strike -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
-            val to = iceSeenAt(move.x, move.y) * width.toFloat()
-            val far = move.fast * (width / 1000f) * 0.05f
-
-            swipe(to - Offset(0f, if (to.y > centerY) far else -far), to, durationMillis = 50)
-        }
-
         // Hard as for TalkBack, since a finger presses hard only on its seat's own button, which the move does not tell
         is Move.Press -> if (move.isHard) onNodeWithTag(pileTag(move.pile)).performSemanticsAction(SemanticsActions.OnClick) else touchPile(move.pile)
-        // Pressed and held until it is sent, as on a phone that cannot tell how it is held
-        is Move.Tilt -> onNodeWithTag(pileTag(move.pile)).run {
-            performTouchInput { down(pressedFor(move, visibleSize.toSize())) }
-            mainClock.advanceTimeBy(200)
-            performTouchInput { up() }
-        }
-
         // Pressed for a few ticks of what is held there, which its screen moves by itself, then lifted: as one gesture, since a screen that holds is never idle
         is Move.Hold -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
             down(center)
             advanceEventTime(200)
             up()
-        }
-
-        // From the ball on the near lever, down and around as far as the pull goes
-        is Move.Pull -> onNodeWithTag(pileTag(move.pile)).performTouchInput {
-            val (from, to) = pulledFor(move, width.toFloat())
-
-            down(from)
-            moveTo(to)
-            up()
-        }
-
-        // As TalkBack has it: into a corner first, since it does not tell a finger where that is
-        is Move.Lay -> checkNotNull(move.laid).run {
-            act(move.pile, shape.name)
-            if (lie >= 4) tap("Flip")
-            repeat(lie % 4) { tap("Turn") }
-            for ((way, times) in listOf("Left" to 20, "Up" to 20, "Right" to x, "Down" to y)) repeat(times) { act(move.pile, way) }
-            onNode(button).performClick()
-        }
-
-        // On the line as it is, with what is there rubbed out first
-        is Move.Fill -> {
-            onNodeWithTag(lineTag(move.pile, move.line)).performClick()
-            repeat(move.most) { onNodeWithTag(keyTag(Offer.BACK)).performClick() }
-            for (key in move.text) onNodeWithTag(keyTag(key)).performClick()
-            mainClock.advanceTimeBy(Telling.EVERY.inWholeMilliseconds)
         }
 
         is Move.Say -> {

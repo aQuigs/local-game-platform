@@ -83,7 +83,7 @@ internal fun LitPrint(print: PrintedBoard, turned: Int, outlines: Outlines, lit:
             Modifier.fillMaxSize().graphicsLayer {
                 rotationZ = turned * 360f / print.sides
                 transformOrigin = TransformOrigin(0.5f, 1 - size.width / size.height / 2)
-            }.pictured(print, emptySet()),
+            }.pictured(print),
         )
     }
 }

@@ -8,7 +8,6 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.butToResign
-import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -59,22 +58,25 @@ private val UNANSWERED = 5.seconds
 
 /**
  * How a guest stands with a host's table, with the [key] to get its seat back should its line drop. A guest that is
- * [returning] has lost its line and is asking for its seat back: [place] is then as it last was.
+ * [returning] has lost its line and is asking for its seat back: [place] is then as it last was. One [parted] for a game
+ * its app has not says which it [lacks].
  */
 data class Visit(
     val place: Place? = null,
     val key: String? = null,
     val parted: Parting? = null,
     val returning: Boolean = false,
+    val lacks: String? = null,
 ) {
     val sign get() = place?.run { Sign(host, game) }
 }
 
 /**
  * A player on a device that is not the host's. It trusts the host with the game, not with its own screen: what it reads
- * out is cut to fit, and a table that names a seat nobody has is one it cannot read. The host may have given it a [pass] to a seat.
+ * out is cut to fit, and a table that names a seat nobody has is one it cannot read. The host may have given it a [pass] to a seat. It leaves a table for a game
+ * that its app does not [have].
  */
-class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic, private val pass: String? = null) {
+class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic, private val pass: String? = null, private val have: (game: String, players: Int) -> Boolean = { _, _ -> true }) {
     private inner class Link(val match: Int, override val seat: Seat?, first: Snapshot) : SeatLink {
         private val latest = MutableStateFlow(first)
         private val shown = FirstShown(clock)
@@ -133,7 +135,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         // Seen here at once, however long the line is
         override val drawings: Flow<Map<Int, Drawing>> = combine(drawn, own, latest) { all, (sketch, mine), now ->
             val heard = all.filterKeys { it in now.view.sketches }
-            if (sketch != null && sketch == now.view.draws && !now.view.isByAll(sketch) && mine.size > (heard[sketch]?.size ?: 0)) heard + (sketch to mine) else heard
+            if (sketch != null && sketch == now.view.draws && mine.size > (heard[sketch]?.size ?: 0)) heard + (sketch to mine) else heard
         }
 
         override val confidences = combine(confided, latest) { all, now -> all.takeIf { now.view.confides.isNotEmpty() } }.distinctUntilChanged()
@@ -145,7 +147,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         override fun draw(sketch: Int, more: List<Int>) {
             own.update { last ->
                 val mine = if (last.sketch == sketch) last else Own(sketch)
-                mine.copy(drawing = maxOf(mine.drawing, heard(sketch).by(checkNotNull(seat).index), compareBy { it.size }) + more)
+                mine.copy(drawing = maxOf(mine.drawing, heard(sketch), compareBy { it.size }) + more)
             }
             sendDrawing()
         }
@@ -153,7 +155,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         /** Sends what the host lacks of it, once it has what was sent before: a slow line is sent less often, and no more at once than it takes. */
         fun sendDrawing() {
             val (sketch, mine, sent) = own.value
-            val from = heard(sketch ?: return).sizeBy(checkNotNull(seat).index)
+            val from = heard(sketch ?: return).size
 
             if (sketch == latest.value.view.draws && from in sent until mine.size) {
                 val more = mine.done.subList(from, minOf(from + MOST_DRAWN, mine.size))
@@ -380,7 +382,10 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
      * As [heard], for what cannot be read: a later host may say things this app has yet to learn, but a game it cannot show
      * is no use to its player.
      */
-    private fun passedOver(text: String): Boolean = standing.value.place == null || !isShowing(text) || parted(Parting.OTHER_VERSION)
+    private fun passedOver(text: String): Boolean = (tableIn(text)?.let(::isShown) ?: true) && (standing.value.place == null || !isShowing(text) || parted(Parting.OTHER_VERSION))
+
+    /** Answers whether there is any more to listen for, as [heard]. */
+    private fun isShown(table: SeatedAt): Boolean = have(table.game, table.players.size) || parted(Parting.OTHER_VERSION, lacks = table.game.shown(LONGEST_GAME_NAME))
 
     /** Answers whether there is any more to listen for. */
     private suspend fun CoroutineScope.heard(message: FromHost, came: Came, pacing: Pacing): Boolean {
@@ -412,6 +417,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
                 )
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }
+                if (place.game != null) return isShown(SeatedAt(message.game, message.players))
             }
 
             is FromHost.Showing -> standing.value.place?.let { place ->
@@ -462,8 +468,8 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
     }
 
     /** Answers that there is nothing more to listen for. */
-    private fun parted(why: Parting): Boolean {
-        standing.update { it.copy(parted = why, returning = false) }
+    private fun parted(why: Parting, lacks: String? = null): Boolean {
+        standing.update { it.copy(parted = why, returning = false, lacks = lacks) }
 
         return false
     }

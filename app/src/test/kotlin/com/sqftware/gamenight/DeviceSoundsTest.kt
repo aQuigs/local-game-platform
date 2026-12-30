@@ -7,8 +7,7 @@ import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.device.DeviceCues
-import com.sqftware.gamenight.platform.LensTone
-import com.sqftware.gamenight.platform.OceanCue
+import com.sqftware.gamenight.platform.Cue
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,11 +31,11 @@ class DeviceSoundsTest {
     }
 
     @Test
-    fun aMachineOnTheTableIsReadyToBeHeardBeforeTheRest() {
-        val loaded = loadedOnce { ready(listOf(LensTone.RED, OceanCue.PRESSED)) }
+    fun aTablesOwnSoundsAreReadyToBeHeardBeforeTheRest() {
+        val loaded = loadedOnce { ready(listOf(Cue.KNOCK, Cue.TWANG)) }
 
         // After those already under way
-        assertEquals(listOf("lens_red_1", "slot_pressed_1"), loaded.drop(8).take(2))
+        assertEquals(listOf("knock_1", "twang_1"), loaded.drop(8).take(2))
         assertEquals(recordings().size, loaded.size)
     }
 

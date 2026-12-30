@@ -14,13 +14,11 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
@@ -28,73 +26,35 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.cards.cards
-import com.sqftware.gamenight.games.baccarat.Baccarat
-import com.sqftware.gamenight.games.bananagrams.Bananagrams
-import com.sqftware.gamenight.games.bananagrams.BananagramsState
-import com.sqftware.gamenight.games.bananagrams.Grid
-import com.sqftware.gamenight.games.bananagrams.Hand as Tiles
-import com.sqftware.gamenight.games.blackjack.Blackjack
-import com.sqftware.gamenight.games.blackjack.Spanish21
-import com.sqftware.gamenight.games.candyland.CandyLand
-import com.sqftware.gamenight.games.casinowar.CasinoWar
 import com.sqftware.gamenight.games.catalog.Catalog
-import com.sqftware.gamenight.games.catchphrase.CatchPhrase
-import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
-import com.sqftware.gamenight.games.chutesandladders.ChutesAndLadders
-import com.sqftware.gamenight.games.clue.Clue
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
 import com.sqftware.gamenight.games.dominoes.Dominoes
-import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
 import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
 import com.sqftware.gamenight.games.euchre.Euchre
-import com.sqftware.gamenight.games.farkle.Farkle
-import com.sqftware.gamenight.games.fourinarow.FourInARow
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
-import com.sqftware.gamenight.games.guesswho.GuessWho
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
-import com.sqftware.gamenight.games.horseracing.HorseRacing
-import com.sqftware.gamenight.games.hothoops.HoopsState
-import com.sqftware.gamenight.games.hothoops.HotHoops
-import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
-import com.sqftware.gamenight.games.life.Life
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
-import com.sqftware.gamenight.games.millionaire.Millionaire
-import com.sqftware.gamenight.games.nocca.NoccaNocca
-import com.sqftware.gamenight.games.open.OpenPlay
-import com.sqftware.gamenight.games.perfection.Perfection
-import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.games.pickup.Pickup
-import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
-import com.sqftware.gamenight.games.rebound.Rebound
-import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.rummy.Rummy
-import com.sqftware.gamenight.games.sequence.Sequence as SequenceGame
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shuffleboard.DeckShuffleboard
 import com.sqftware.gamenight.games.shuffleboard.Shuffleboard
 import com.sqftware.gamenight.games.shuffleboard.TableShuffleboard
 import com.sqftware.gamenight.games.shuffleboard.freeForAll
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
-import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.solitaire.Column
 import com.sqftware.gamenight.games.solitaire.Hand
 import com.sqftware.gamenight.games.solitaire.Layout
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.solitaire.SolitaireState
-import com.sqftware.gamenight.games.sorry.Sorry
-import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker
-import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
-import com.sqftware.gamenight.games.whosit.Whosit
-import com.sqftware.gamenight.games.woolywilly.WoolyWilly
-import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.platform.Deal
 import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.platform.KeptGame
@@ -104,9 +64,7 @@ import com.sqftware.gamenight.platform.TestJournals
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.platform.hosted
-import com.sqftware.gamenight.table.Alley
 import com.sqftware.gamenight.table.Bid
-import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Drawing
@@ -115,8 +73,6 @@ import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Flap
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.Glow
-import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Initial
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Line
@@ -126,28 +82,17 @@ import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Phrase
-import com.sqftware.gamenight.table.PieceColor
-import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Portrait
-import com.sqftware.gamenight.table.PrintedBoard
 import com.sqftware.gamenight.table.Rank
-import com.sqftware.gamenight.table.Recording
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.Sleeper
-import com.sqftware.gamenight.table.Sleeper.Rest
 import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.legalMoves
-import com.sqftware.gamenight.table.letterGrid
-import com.sqftware.gamenight.table.letterTilesOf
 import com.sqftware.gamenight.table.nextHand
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
@@ -165,17 +110,12 @@ import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
 import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.keyTag
-import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pileTag
-import com.sqftware.gamenight.ui.table.pulledFor
 import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.Look
-import kotlin.math.hypot
 import kotlin.random.Random
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertSame
@@ -398,12 +338,12 @@ class TableShots {
         compose.shoot("trick-5-pick")
         shootTurned("trick-5-pick")
 
-        val rows = five.seats.map { pile("Hand", it, cards("KH 7C"), PileLayout.ROW) } + pile("Deck", cards = List(30) { null }) + pile("Dealer", cards = cards("9H"), layout = PileLayout.ROW)
-        val chips = five.seats.flatMap { listOf(Fact("Chips", "90", setOf(it)), Fact("Bet", "10", setOf(it)), Fact("Total", "17", setOf(it))) } + Fact("Dealer", "9")
-        val choices = listOf("Hit", "Stand", "Double").map { Move.Say(it) }
-        show(five, TableView(rows, facts = chips), choices)
+        val rows = five.seats.map { pile("Hand", it, cards("KH 7C"), PileLayout.ROW) } + pile("Deck", cards = List(30) { null }) + pile("Turned up", cards = cards("9H"), layout = PileLayout.ROW)
+        val said = five.seats.flatMap { listOf(Fact("Score", "90", setOf(it)), Fact("Bid", "10", setOf(it)), Fact("Tricks", "7", setOf(it))) } + Fact("Trump", "hearts")
+        val choices = listOf("Pass", "Double", "Bid").map { Move.Say(it) }
+        show(five, TableView(rows, facts = said), choices)
         compose.shoot("words-few")
-        show(five, five.seats.map { seat -> WrittenLink(seat, TableView(rows, facts = chips), choices.takeIf { seat == Seat(1) }.orEmpty(), setOf(Seat(1))) }, Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}))
+        show(five, five.seats.map { seat -> WrittenLink(seat, TableView(rows, facts = said), choices.takeIf { seat == Seat(1) }.orEmpty(), setOf(Seat(1))) }, Role.OnePhone(onPlayAgain = {}, onPause = {}, onEnd = {}))
         compose.shoot("words-few-one-phone")
         shootTurned("words-few-one-phone")
     }
@@ -496,7 +436,7 @@ class TableShots {
     fun theGamesThatArePaused() {
         val saved = SavedGames(TestJournals(), Catalog)
         val names = listOf("Ann", "Bartholomew", "Cy", "Dee").withIndex().associate { (seat, name) -> Seat(seat) to name }
-        for ((game, players) in listOf("Solitaire" to 1, "Who Wants to Be a Millionaire" to 4, "Monopoly" to 4, "War" to 2, "Chutes and Ladders" to 3, "Chess" to 2, "Monopoly" to 2)) {
+        for ((game, players) in listOf("Solitaire" to 1, "Hearts" to 4, "Canasta" to 4, "War" to 2, "Chinese Checkers" to 3, "Chess" to 2, "Canasta" to 2)) {
             val found = Catalog.first { it.name == game }
 
             saved.keep(Deal(found, players, Rules.DEFAULT.fitted(found.options, players), seed = 1), if (players == 3) emptyMap() else names.filterKeys { it.index < players })
@@ -524,161 +464,6 @@ class TableShots {
             show(table, listOf(WrittenLink(table.me, now.view, now.moves, now.toAct)), host, game = game)
             compose.shoot("game-${game.name.lowercase().replace(' ', '-')}")
         }
-    }
-
-    @Test
-    fun aTurnOfSkipBo() {
-        val two = HandTable(2)
-        SkipBo.shoot(two, "skip-bo") { now ->
-            now.view.piles.count { it.id.name.startsWith("discard") && it.pieces.isNotEmpty() } > 5 && now.moves.count { it is Move.Play && it.to in SkipBo.builds } > 1
-        }
-
-        pick(SkipBo.hand(two.me), 0)
-        compose.shoot("skip-bo-pick")
-    }
-
-    @Test
-    fun aTurnOfSequence() {
-        for (players in listOf(2, 6, 12)) {
-            val table = HandTable(players)
-            val now = SequenceGame.shoot(table, "sequence-$players") { now -> now.view.piles.any { it.glow[0] == Glow.WON } && now.moves.any { it is Move.Play && it.to.name != "discard" } }
-            val move = now.moves.filterIsInstance<Move.Play>().first { it.to.name != "discard" }
-
-            pick(move.from, move.positions.single())
-            compose.shoot("sequence-$players-pick")
-        }
-    }
-
-    @Test
-    fun aTurnOfCatchPhrase() {
-        for (players in listOf(4, 9, 16)) {
-            for ((name, board, isTicking) in listOf(Triple("press", PrintedBoard.DISC, false), Triple("word", PrintedBoard.DISC, true), Triple("ticking", PrintedBoard.HORSESHOE, true))) {
-                CatchPhrase.shoot(HandTable(players), "catchphrase-$players-$name") { now -> now.view.board == board && (now.view.ticks != null) == isTicking }
-            }
-        }
-
-        // No timer runs out on those who play at random
-        val (table, me) = HandTable(4).let { it to it.me }
-        val ready = (1L..500).firstNotNullOf { seed -> CatchPhrase.onward(CatchPhrase.start(4, Rules.DEFAULT, seed))?.takeIf { it.holder == me } }
-        val buzzed = generateSequence(CatchPhrase.play(ready, me, CatchPhrase.legalMoves(ready, me).single())) { CatchPhrase.timeUp(it) }.elementAt(3)
-
-        show(table, listOf(WrittenLink(me, CatchPhrase.view(buzzed, me), CatchPhrase.legalMoves(buzzed, me))), host, game = CatchPhrase)
-        compose.shoot("catchphrase-steal")
-    }
-
-    @Test
-    fun aRaceThroughCandyLand() {
-        for (table in (2..4).map(::HandTable)) {
-            val name = "candy-${table.players.size}"
-
-            CandyLand.shoot(table, "$name-drawn") { it.view.notice?.text.orEmpty().startsWith("draws double") }
-            CandyLand.shoot(table, "$name-stuck") { "is stuck" in it.view.notice?.text.orEmpty() }
-            shootTurned("$name-stuck")
-        }
-
-        window = DpSize(360.dp, 640.dp)
-        CandyLand.shoot(HandTable(4), "candy-4-small") { "goes straight" in it.view.notice?.text.orEmpty() }
-        window = null
-    }
-
-    @Test
-    fun aRaceOfChutesAndLadders() {
-        for (table in (2..4).map(::HandTable)) {
-            val name = "chutes-${table.players.size}"
-            val climbing = ChutesAndLadders.playedAt(table).first { "climbs" in it.view.notice?.text.orEmpty() }
-
-            ChutesAndLadders.shoot(table, "$name-together") { now -> now.view.piles.groupBy { it.label }.any { (label, pawns) -> label.startsWith("square") && pawns.size == minOf(table.players.size, 3) } }
-            show(table, listOf(WrittenLink(table.me, climbing.view, climbing.moves, climbing.toAct)), host, game = ChutesAndLadders)
-            compose.shoot("$name-climb")
-            shootTurned("$name-climb")
-        }
-
-        window = DpSize(360.dp, 640.dp)
-        ChutesAndLadders.shoot(HandTable(4), "chutes-4-small") { "slides" in it.view.notice?.text.orEmpty() }
-        window = null
-    }
-
-    @Test
-    fun aTurnOfDontWakeDaddy() {
-        fun Snapshot.rest() = view.piles.firstNotNullOf { it.pieces.singleOrNull() as? Sleeper }.rest
-
-        for (table in (2..4).map(::HandTable)) {
-            val name = "daddy-${table.players.size}"
-            val awake = DontWakeDaddy.playedAt(table).first { it.rest() == Rest.AWAKE }
-
-            DontWakeDaddy.shoot(table, "$name-spin") { (it.moves.single() as Move.Say).word == "Spin" && it.view.notice != null }
-            DontWakeDaddy.shoot(table, "$name-press") { it.rest() == Rest.STIRRED && (it.moves.single() as Move.Say).word == "Press" }
-            show(table, listOf(WrittenLink(table.me, awake.view, awake.moves, awake.toAct)), host, game = DontWakeDaddy)
-            compose.shoot("$name-awake")
-            shootTurned("$name-awake")
-        }
-
-        // With eight cards and with nine, as once a player has woken him, where there is the least room
-        window = DpSize(360.dp, 640.dp)
-        for (cards in 8..9) {
-            DontWakeDaddy.shoot(HandTable(2), "daddy-2-small-$cards") { now -> now.view.piles.single { it.id == PileId("faceUp", Seat(0)) }.pieces.size == cards }
-        }
-        window = null
-
-        val four = HandTable(4)
-        val press = Move.Say("Press", at = listOf(PileId("bed")))
-        val onePhone = generateSequence(Match.start(DontWakeDaddy, 4, Rules.DEFAULT, seed = 1)) { match ->
-            match.onward ?: match.able.single().let { match.play(it, match.snapshot(it).moves.single(), match.version) }
-        }.first { press in it.snapshot(Seat(2)).moves }
-        show(four, four.seats.map { seat -> onePhone.snapshot(seat).run { WrittenLink(seat, view, moves, toAct) } }, host, game = DontWakeDaddy)
-        compose.shoot("daddy-4-one-phone")
-    }
-
-    @Test
-    fun aTurnOfSorry() {
-        fun Snapshot.drew(card: String) = view.notice?.text == "draws $card"
-        fun Snapshot.pawns() = moves.filterIsInstance<Move.Play>().distinctBy { it.from }
-
-        for (table in (2..4).map(::HandTable)) {
-            val name = "sorry-${table.players.size}"
-            val split = Sorry.shoot(table, "$name-split") { it.drew("a 7") && it.pawns().size > 1 }
-
-            pick(split.pawns().first().from, 0)
-            compose.shoot("$name-split-picked")
-            shootTurned("$name-split")
-        }
-
-        window = DpSize(360.dp, 640.dp)
-        val sorry = Sorry.shoot(HandTable(4), "sorry-4-small") { now -> now.drew("a Sorry! card") && now.moves.size > 2 }
-        pick(sorry.pawns().single().from, 0)
-        compose.shoot("sorry-4-small-picked")
-        Sorry.shoot(HandTable(3), "sorry-3-small-pass") { Move.Say("Pass") in it.moves }
-        window = null
-
-        Sorry.shootWon("sorry")
-    }
-
-    @Test
-    fun aRoundOfRebound() {
-        fun Snapshot.alley() = view.piles.firstNotNullOf { it.pieces.singleOrNull() as? Alley }
-
-        for (table in listOf(HandTable(2), HandTable(4))) {
-            val name = "rebound-${table.players.size}"
-            val board = Rebound.shoot(table, "$name-aim") { it.alley().pucks.size >= 4 }.view.piles.single().id
-
-            compose.onNodeWithTag(pileTag(board)).performTouchInput {
-                down(Offset(width * 0.71f, height * 0.88f))
-                moveBy(Offset(0f, -height * 0.06f))
-            }
-            compose.shoot("$name-held")
-            compose.onNodeWithTag(pileTag(board)).performTouchInput { cancel() }
-            shootTurned("$name-aim")
-
-            val scored = Rebound.playedAt(table).first { it.view.notice?.text.orEmpty().startsWith("This round") }
-            show(table, listOf(WrittenLink(table.me, scored.view, scored.moves, scored.toAct)), host, game = Rebound)
-            compose.shoot("$name-scored")
-        }
-
-        window = DpSize(360.dp, 640.dp)
-        Rebound.shoot(HandTable(4), "rebound-4-small") { it.alley().pucks.size >= 5 }
-        window = null
-
-        Rebound.shootWon("rebound")
     }
 
     @Test
@@ -715,69 +500,6 @@ class TableShots {
         window = null
 
         game.shootWon(name)
-    }
-
-    @Test
-    fun aGameOfHotHoops() {
-        val go = generateSequence(HotHoops.start(2, Rules.DEFAULT, seed = 1), HotHoops::onward).last()
-
-        fun HoopsState.balls(seat: Seat) = (HotHoops.view(this, seat).piles.single().pieces.single() as Hoops).balls
-
-        fun shoot(name: String, state: HoopsState, table: HandTable = HandTable(2)) {
-            show(table, listOf(WrittenLink(table.me, HotHoops.view(state, table.me), HotHoops.legalMoves(state, table.me))), host, game = HotHoops)
-            compose.shoot(name)
-        }
-
-        /** The first moment, of shots pulled ever harder, that a ball the first seat shot is where [shown] says. */
-        fun shot(shown: (Hoops.Ball) -> Boolean) = (550..1000 step 5).firstNotNullOf { far ->
-            val pull = (HotHoops.legalMoves(go, Seat(0)).single() as Move.Pull).copy(far = far)
-            generateSequence(HotHoops.play(go, Seat(0), pull)) { it.takeIf { HotHoops.timer(it) != null }?.let(HotHoops::timeUp) }.take(150).firstOrNull { it.balls(Seat(0)).any(shown) }
-        }
-
-        shoot("hothoops-go", go)
-        val board = HotHoops.view(go, Seat(0)).piles.single().id
-        compose.onNodeWithTag(pileTag(board)).performTouchInput {
-            val (from, to) = pulledFor(Move.Pull(board, turn = -100, far = 700), width.toFloat())
-            down(from)
-            moveTo(to)
-        }
-        compose.shoot("hothoops-held")
-        compose.onNodeWithTag(pileTag(board)).performTouchInput { cancel() }
-
-        val aloft = shot { it.state == Hoops.BallState.FREE && it.y in -240..-150 && it.z > 180 }
-        shoot("hothoops-flying", aloft)
-        shoot("hothoops-in-the-cage", shot { it.state == Hoops.BallState.FREE && it.y in -Hoops.CAGE_FROM..-40 && it.z in 150..260 })
-        shoot("hothoops-through-the-rim", shot { it.state == Hoops.BallState.FREE && hypot(it.x.toFloat(), it.y + Hoops.RIM_Y.toFloat()) < 24 && it.z in Hoops.RIM_Z..Hoops.RIM_Z + 30 })
-        shoot("hothoops-far-end", aloft, HandTable(2, me = Seat(1)))
-        shoot("hothoops-alone", generateSequence(HotHoops.start(1, Rules.DEFAULT, seed = 1), HotHoops::onward).last(), HandTable(1))
-
-        window = DpSize(360.dp, 640.dp)
-        shoot("hothoops-small", aloft)
-        window = null
-    }
-
-    @Test
-    fun aRaceOfPerfection() {
-        fun shoot(players: Int, name: String, fitted: Int, left: Duration? = null) {
-            val table = HandTable(players)
-            val now = Perfection.playedAt(table).first { now -> now.view.facts.any { table.me in it.seats && it.value == "$fitted" } }
-            val link = WrittenLink(table.me, now.view.copy(hidesMoves = true), now.moves, now.toAct)
-
-            link.snapshots.value = link.snapshots.value.copy(timer = left?.let { Timer(60.seconds, TimeSource.Monotonic.markNow() + it) })
-            show(table, listOf(link), host, game = Perfection)
-            compose.shoot("perfection-$name")
-        }
-
-        shoot(players = 2, "racing", fitted = 9, left = 35.seconds)
-        pick(PileId("s4"), 0)
-        compose.shoot("perfection-picked")
-        shoot(players = 6, "6", fitted = 9, left = 35.seconds)
-        shootTurned("perfection-6")
-        Perfection.shootWon("perfection")
-
-        window = DpSize(360.dp, 640.dp)
-        shoot(players = 6, "6-small-ready", fitted = 0)
-        window = null
     }
 
     @Test
@@ -821,30 +543,6 @@ class TableShots {
         }
     }
 
-    @Test
-    fun theNumbersOfGamesThatAreOver() {
-        fun <S> Game<S>.shootStats(players: Int) {
-            val table = HandTable(players)
-            val over = matchesAt(table).last()
-            val random = Random(1)
-            val now = over.snapshot(table.me)
-
-            show(table, listOf(WrittenLink(table.me, now.view, outcome = now.outcome, results = over.results(List(over.version) { random.nextInt(1, 20).seconds }))), host, game = this)
-            // A game may have a last thing to show before its result
-            compose.waitUntil(15_000) { compose.onAllNodesWithText("Stats").fetchSemanticsNodes().isNotEmpty() }
-            compose.shoot("stats-${name.lowercase()}-over")
-            compose.onNodeWithText("Stats").performClick()
-            compose.shoot("stats-${name.lowercase()}")
-        }
-
-        Hearts.shootStats(4)
-        Shithead.shootStats(3)
-        War.shootStats(2)
-        Clue.shootStats(5)
-        Phase10.shootStats(6)
-        Millionaire.shootStats(8)
-    }
-
     /** The first time in any of many games that this seat has a move and it is as [shown]. */
     private fun <S> Game<S>.shoot(table: HandTable, name: String, rules: Rules = Rules.DEFAULT, shown: (Snapshot) -> Boolean): Snapshot {
         val now = (1L..500).firstNotNullOf { seed -> playedAt(table, seed, rules).firstOrNull { it.moves.isNotEmpty() && shown(it) } }
@@ -865,57 +563,6 @@ class TableShots {
             shootTurned("pickup-$players-thrown")
             Pickup.shoot(HandTable(players), "pickup-$players-late") { it.lying() == 20 }
         }
-    }
-
-    @Test
-    fun aBoardOfSquares() {
-        val mid = mapOf<Game<*>, (Snapshot) -> Boolean>(
-            Checkers to { now -> now.view.piles.filter { it.id.name == "taken" }.all { it.pieces.size > 2 } },
-            FourInARow to { now -> now.view.pieces > 15 },
-            Reversi to { now -> now.view.pieces > 20 && now.moves.any { it is Move.Flip } },
-            UltimateTicTacToe to { now -> now.view.pieces > 30 },
-            Chess to { now -> now.view.piles.filter { it.id.name == "taken" }.all { it.pieces.size > 2 } },
-            NoccaNocca to { now -> now.view.piles.any { it.pieces.size == 3 } && now.view.piles.count { it.pieces.size == 2 } > 1 },
-        )
-
-        for ((game, shown) in mid) {
-            val name = game.name.filter { it.isLetter() }.lowercase()
-
-            game.shoot(HandTable(2), name, shown = shown)
-            shootTurned(name)
-            game.shootWon(name)
-        }
-    }
-
-    @Test
-    fun houseRulesOfNoccaNocca() {
-        val table = HandTable(2)
-        val rules = with(NoccaNocca) { Rules.DEFAULT.with(tallOption, 1).with(higherOption, 2).with(lowerOption, 1).with(wallsOption, 4) }
-        fun Snapshot.towers() = view.piles.filter { it.place is PilePlace.Cell }.map { pile -> pile.pieces.map { it as Block } }
-
-        NoccaNocca.shoot(table, "nocca-place", rules.with(NoccaNocca.setupOption, NoccaNocca.OWN)) { now -> now.towers().flatten().count { it.color != PieceColor.GRAY } == 4 && now.view.ask.isNotEmpty() }
-        shootTurned("nocca-place")
-        NoccaNocca.shoot(table, "nocca-random", rules.with(NoccaNocca.setupOption, NoccaNocca.RANDOM)) { true }
-        NoccaNocca.shoot(table, "nocca-high", rules) { now ->
-            now.towers().count { tower -> tower.dropLast(1).any { it.number != null } } > 1 && now.towers().any { it.size > 2 && it.first().color == PieceColor.GRAY && it.last().color != PieceColor.GRAY }
-        }
-        shootTurned("nocca-high")
-    }
-
-    @Test
-    fun aTurnOfGuessWho() {
-        val two = HandTable(2)
-        fun Snapshot.down(kind: PieceKind) = view.piles.filter { it.kind == kind }.flatMap { it.pieces }.count { (it as? Portrait)?.isUp == false }
-
-        for (down in listOf(0, 6)) {
-            GuessWho.shoot(two, "guesswho-$down") { now -> Move.Say("End turn") in now.moves && now.down(PieceKind.PORTRAIT) == down && now.down(PieceKind.TRAY) >= down / 2 }
-        }
-        shootTurned("guesswho-6")
-
-        val guess = GuessWho.shoot(two, "guesswho-guess") { now -> now.moves.any { it is Move.Play } }.moves.filterIsInstance<Move.Play>().last()
-        pick(guess.from, *guess.positions.toIntArray())
-        compose.shoot("guesswho-picked")
-        GuessWho.shootWon("guesswho")
     }
 
     @Test
@@ -992,8 +639,8 @@ class TableShots {
     }
 
     @Test
-    fun aWordOfHangmanWithNumbersAndTheBatmanSymbol() {
-        val rules = Rules.DEFAULT.with(Hangman.numbersOption, true).with(Hangman.batOption, true)
+    fun aWordOfHangmanWithNumbers() {
+        val rules = Rules.DEFAULT.with(Hangman.numbersOption, true)
         val (setter, bea, cat) = seats(3)
         var match = Match.start(Hangman, players = 3, rules, seed = 0)
 
@@ -1010,8 +657,8 @@ class TableShots {
             return link
         }
 
-        shoot(setter, "think", typed = "BATMAN 1989 ^")
-        play(setter, match.snapshot(setter).moves.filterIsInstance<Move.Write>().single().copy(text = "BATMAN 1989 ^"))
+        shoot(setter, "think", typed = "PARTY IN 1989")
+        play(setter, match.snapshot(setter).moves.filterIsInstance<Move.Write>().single().copy(text = "PARTY IN 1989"))
 
         for ((seat, letter) in listOf(bea to '9', cat to 'A', bea to '7', cat to '0')) {
             play(seat, Hangman.call(letter))
@@ -1019,7 +666,7 @@ class TableShots {
         }
 
         // Drawn while it is watched, and not there from the start, for all of it to be seen to have been
-        play(bea, Hangman.call('^'))
+        play(bea, Hangman.call('P'))
         val watched = shoot(setter, "write")
         play(setter, match.snapshot(setter).moves.single())
         compose.runOnUiThread { watched.snapshots.value = match.snapshot(setter) }
@@ -1035,98 +682,6 @@ class TableShots {
         compose.shoot("hangman-setup")
     }
 
-    @Test
-    fun aCrosswordOfBananagrams() {
-        fun grid(vararg rows: String) = Grid().with(letterGrid(*rows, at = Square(3, -2)))
-
-        fun shoot(name: String, hands: List<Tiles>, caller: Seat? = null, picked: Int? = null) {
-            val state = BananagramsState(Rules.DEFAULT, hands, letterTilesOf("EEIOTRS"), isSplit = true, caller = caller).let { Bananagrams.onward(it) ?: it }
-            val ann = Seat(0)
-
-            show(HandTable(hands.size, ann), listOf(WrittenLink(ann, Bananagrams.view(state, ann), Bananagrams.legalMoves(state, ann), toAct = emptySet())), host, game = Bananagrams)
-            picked?.let { pick(Bananagrams.hand(ann), it) }
-            compose.shoot("bananagrams-$name")
-        }
-
-        val done = Tiles(emptyList(), grid("..PLAY", "F.E...", "A.E...", "SPLIT.", "T...H.", "...WIN", "....N.", "....K."))
-        val begun = Tiles(letterTilesOf("QUIETLYGROWNBEAD"), grid("CAT", "O..", "W.."))
-        val behind = Tiles(letterTilesOf("QUIETLYGROWNBEADSOFJAMANDHONEYTOASTS"))
-
-        shoot("begun", listOf(begun, behind), picked = 3)
-        shoot("done", listOf(done, behind))
-        shoot("rotten", listOf(begun, Tiles(emptyList(), grid("CTA", "O..", "W.."))) + List(6) { Tiles(emptyList(), out = "Rotten banana") }, caller = Seat(1))
-
-        window = DpSize(360.dp, 640.dp)
-        shoot("behind-small", listOf(behind, done))
-        shoot("wide-small", listOf(Tiles(letterTilesOf("QUIET"), grid("COUNTERCLOCKWISELY")), done), picked = 2)
-        window = null
-    }
-
-    @Test
-    fun aFaceForWoolyWilly() {
-        val recording = WoolyWilly.inPlay as Recording
-        val links = Match.start(WoolyWilly, recording.seats, Rules.DEFAULT, recording.seed).hosted()
-        fun shoot(stage: String) {
-            show(HandTable(recording.seats), listOf(links.first()), host, game = WoolyWilly)
-            compose.shoot("woolywilly-$stage")
-        }
-
-        shoot("start")
-        // All of it, whose last magnet is still down
-        val (card, all) = recording.moves.last { it.drawings.isNotEmpty() }.drawings.entries.single()
-        fun draw(entries: List<Int>) = entries.forEach { links[Drawing.handOf(it)].draw(card, listOf(Drawing.doneBy(it))) }
-        draw(all.done.dropLast(8))
-        shoot("drawing")
-        draw(all.done.takeLast(8))
-        shoot("drawn")
-        shootTurned("woolywilly-drawn")
-        window = DpSize(360.dp, 640.dp)
-        shoot("small")
-        window = null
-
-        links.forEach { it.play(imDone, runBlocking { it.snapshots.first() }.version) }
-        shoot("hello")
-    }
-
-    @Test
-    fun aTurnOfWhosit() {
-        for (players in listOf(3, 6)) {
-            Whosit.shoot(HandTable(players), "whosit-$players-ask") { now -> now.moves.any { it is Move.Play && it.from.name == "hand" } && now.view.facts.size > players * 3 }
-        }
-        val three = HandTable(3)
-        Whosit.shoot(three, "whosit-answer") { Move.Say("No") in it.moves }
-        Whosit.shoot(three, "whosit-choose") { now -> now.moves.any { it is Move.Take } }
-        Whosit.shoot(three, "whosit-wrong") { it.view.notice?.text == "is wrong" }
-    }
-
-    @Test
-    fun aTurnOfClue() {
-        for (players in listOf(3, 6)) {
-            Clue.shoot(HandTable(players), "clue-$players-move") { now -> now.moves.any { it is Move.Play && it.from.name != "hand" } }
-        }
-        val three = HandTable(3)
-        Clue.shoot(three, "clue-suggest") { now -> now.view.board == null && Move.Say("Don't accuse") !in now.moves }
-        Clue.shoot(three, "clue-accuse") { Move.Say("Don't accuse") in it.moves }
-        Clue.shoot(three, "clue-show") { now -> now.moves.any { it is Move.Play && it.from.name == "hand" } }
-        Clue.shoot(three, "clue-wrong") { Move.Say("Put them back") in it.moves }
-    }
-
-    @Test
-    fun aTurnOfLife() {
-        fun Snapshot.says(word: String) = moves.any { it is Move.Say && it.word == word }
-
-        for (players in listOf(2, 6)) {
-            Life.shoot(HandTable(players), "life-$players-spin") { now -> now.says("Buy") && now.says("Pay off a loan") && now.view.facts.any { it.label == "Insured" } }
-        }
-        val three = HandTable(3)
-        Life.shoot(three, "life-start") { it.says("College") }
-        Life.shoot(three, "life-read") { it.says("Skip") && it.view.ask == "Go to night school?" }
-        Life.shoot(three, "life-career") { it.view.ask == "Pick a career" }
-        Life.shoot(three, "life-buy") { now -> now.says("Done") && now.moves.size > 6 }
-        Life.shoot(three, "life-retire") { it.says("Millionaire Estates") }
-        Life.shootWon("life")
-    }
-
     private val TableView.pieces get() = piles.filter { it.place is PilePlace.Cell }.sumOf { it.pieces.size }
 
     private fun Game<*>.shootWon(name: String) {
@@ -1135,69 +690,6 @@ class TableShots {
 
         show(two, listOf(WrittenLink(two.me, over.view, over.moves, over.toAct, over.outcome)), host, game = this)
         compose.shoot("$name-won")
-    }
-
-    @Test
-    fun aHandOfCasinoWar() {
-        for (players in listOf(2, 4, 6)) {
-            val table = HandTable(players)
-
-            CasinoWar.shoot(table, "casinowar-$players-tie") { Move.Say("Go to war") in it.moves }
-            CasinoWar.shoot(table, "casinowar-$players-war") { now -> now.view.ask.isNotEmpty() && now.view.piles.any { it.id.name == "dealer" && it.pieces.size > 1 } }
-        }
-    }
-
-    @Test
-    fun aHandOfThreeCardPoker() {
-        for (players in listOf(1, 4, 6)) {
-            val table = HandTable(players)
-
-            ThreeCardPoker.shoot(table, "threecardpoker-$players-asked") { now -> now.moves.any { it == Move.Say("Fold") } }
-            ThreeCardPoker.shoot(table, "threecardpoker-$players-won") { now -> now.view.piles.any { it.id.seat == table.me && it.paid > 0 } }
-        }
-    }
-
-    @Test
-    fun aHorseRace() {
-        for (players in listOf(1, 4, 8)) {
-            val table = HandTable(players)
-
-            HorseRacing.shoot(table, "horseracing-$players-bets") { now -> now.view.piles.any { it.isToBetOn && it.chips.isNotEmpty() } }
-            HorseRacing.shoot(table, "horseracing-$players-won") { now -> now.view.piles.any { it.paid > 0 } }
-        }
-    }
-
-    @Test
-    fun aHandOfBaccarat() {
-        fun Snapshot.hasWon() = "wins" in view.notice?.text.orEmpty() && view.piles.any { it.paid > 0 }
-
-        for (players in listOf(1, 4, 8)) Baccarat.shoot(HandTable(players), "baccarat-$players") { it.hasWon() }
-        Baccarat.shoot(HandTable(2), "baccarat-no-pairs", Rules.DEFAULT.with(Baccarat.pairsOption, false)) { it.hasWon() }
-    }
-
-    @Test
-    fun blackjackWithEveryMoveThereIs() {
-        val rules = Rules.DEFAULT.with(Blackjack.surrenderOption, true)
-        val five = HandTable(5)
-
-        Blackjack.shoot(five, "blackjack-bets", rules) { now -> now.view.piles.count { it.chips.isNotEmpty() } == 3 && Blackjack.bet(10) in now.moves }
-        Blackjack.shoot(five, "blackjack-won", rules) { now -> nextHand in now.moves && now.view.piles.any { it.chips.isEmpty() && it.id.seat != null } && now.view.piles.count { it.chips.isNotEmpty() } > 2 }
-        Blackjack.shoot(five, "blackjack-choices", rules) { Blackjack.split in it.moves && Blackjack.surrender in it.moves }
-        Blackjack.shoot(five, "blackjack-insurance", rules) { Blackjack.insure in it.moves }
-        Blackjack.shoot(five, "blackjack-split", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.hand(five.me, 2) } }
-        Blackjack.shoot(five, "blackjack-two-splits", rules) { now -> now.view.piles.count { it.id.name == Blackjack.hand(five.me, 2).name } > 1 }
-        Blackjack.shoot(five, "blackjack-discards", rules) { now -> Blackjack.hit in now.moves && now.view.piles.any { it.id == Blackjack.discard && it.pieces.size > 20 } }
-    }
-
-    @Test
-    fun spanish21WithEveryMoveThereIs() {
-        val five = HandTable(5)
-
-        Spanish21.shoot(five, "spanish21-match") { Spanish21.noMatch in it.moves }
-        Spanish21.shoot(five, "spanish21-choices") { Spanish21.split in it.moves && Spanish21.surrender in it.moves }
-        Spanish21.shoot(five, "spanish21-rescue") { Spanish21.rescue in it.moves }
-        Spanish21.shoot(five, "spanish21-three-hands") { now -> Spanish21.hit in now.moves && now.view.piles.any { it.id == Spanish21.hand(five.me, 3) } }
-        Spanish21.shoot(five, "spanish21-won") { now -> nextHand in now.moves && now.view.piles.any { it.id.seat == five.me && it.paid > 0 } }
     }
 
     @Test
@@ -1281,27 +773,6 @@ class TableShots {
         compose.shoot("dice-setup")
     }
 
-    @Test
-    fun aTurnOfYahtzeeAndItsEnd() {
-        for (table in listOf(HandTable(2), HandTable(6))) {
-            val players = table.seats.size
-
-            Yahtzee.shoot(table, "yahtzee-$players-first") { now -> now.moves.single() is Move.Roll }
-            val turn = Yahtzee.shoot(table, "yahtzee-$players-turn") { now -> now.moves.size in 5..8 && now.moves.first() is Move.Roll && now.moves.any { it is Move.Score && it.points >= 25 } }
-            compose.settle()
-            listOf(1, 3).forEach { compose.touchPiece(Yahtzee.dice, it) }
-            compose.shoot("yahtzee-$players-kept")
-            compose.onNodeWithTag(lineTag(turn.moves.filterIsInstance<Move.Score>().maxBy { it.points }.line)).performClick()
-            compose.shoot("yahtzee-$players-chosen")
-            shootTurned("yahtzee-$players-chosen")
-        }
-
-        val two = HandTable(2)
-        val over = Yahtzee.playedAt(two).first { it.outcome != null }
-        show(two, listOf(WrittenLink(two.me, over.view, outcome = over.outcome)), host, game = Yahtzee)
-        compose.shoot("yahtzee-over")
-    }
-
     /** The first tile, then one that could go to several places and is picked, once [many] are laid, and the end of the hand. */
     private fun <S> Game<S>.shootTiles(name: String, vararg tables: Int, many: Int) {
         fun Snapshot.laid() = view.piles.filter { it.layout == PileLayout.CHAIN }.sumOf { it.pieces.size }
@@ -1344,35 +815,6 @@ class TableShots {
 
         Pig.shoot(HandTable(3), "pig-two-dice", Rules.DEFAULT.with(Pig.twoDiceOption, true)) { it.view.piles.single().tally.length > 2 }
         Pig.shoot(HandTable(2), "pig-bust") { "loses" in it.view.notice?.text.orEmpty() }
-    }
-
-    @Test
-    fun aTurnOfFarkle() {
-        fun shoot(players: Int, name: String, shown: (Snapshot) -> Boolean) = Farkle.shoot(HandTable(players), "farkle-$name", shown = shown)
-        fun Snapshot.picked() = checkNotNull(view.pile(Farkle.dice)).picked
-        fun Snapshot.kept() = view.piles.single { it.id == Farkle.kept }.pieces.size
-        fun Snapshot.says(words: String) = words in view.notice?.text.orEmpty()
-
-        shoot(3, "rolled") { it.kept() == 0 && it.says("worth") }
-        pick(Farkle.dice, shoot(3, "kept") { it.kept() == 3 && it.picked().size > 1 && it.moves.any { move -> move is Move.Say } }.picked().first())
-        compose.shoot("farkle-put-back")
-        shoot(3, "hot") { it.says("hot dice") }
-        shoot(3, "farkled") { it.says("farkles") }
-
-        shoot(8, "8") { now -> now.kept() == 4 && now.says("worth") && now.view.facts.any { "Last round" in it.label } }
-        shootTurned("farkle-8")
-        Farkle.shootWon("farkle")
-    }
-
-    @Test
-    fun aTurnOfPassThePigs() {
-        val words = listOf("Razorback", "Trotter", "Snouter", "Leaning Jowler", "Double", "Sider", "pigs out", "bacon")
-
-        for (word in words) {
-            PassThePigs.shoot(HandTable(2), "pigs-${word.replace(" ", "-").lowercase()}") { word in it.view.notice?.text.orEmpty() }
-        }
-        PassThePigs.shoot(HandTable(8), "pigs-8") { it.view.piles.single().tally.length > 2 }
-        shootTurned("pigs-8")
     }
 
     @Test
@@ -1467,13 +909,6 @@ class TableShots {
     }
 
     @Test
-    fun movesThatTheirPlayerHasToFind() {
-        showSetup(Kings)
-        compose.shoot("hidden-setup")
-        Kings.shootHidden("kings", Kings.hand(Seat(0)), position = 0, Kings.sides[0])
-    }
-
-    @Test
     fun solitaire() {
         val me = Seat(0)
         fun columns(vararg columns: String) = List(7) { index -> columns.getOrElse(index) { "|" }.split("|").map(::cards).let { (down, up) -> Column(down, up) } }
@@ -1522,43 +957,6 @@ class TableShots {
                 SetupScreen(Screen.Setup(game, players, rules), onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {})
             }
         }
-    }
-
-    @Test
-    fun aSetupPageOfRulesThatAreOnOrOff() {
-        showSetup(Shithead)
-        compose.shoot("setup-six-rules")
-        showSetup(Blackjack)
-        compose.shoot("setup-twelve-rules")
-        for (option in listOf(Blackjack.splitOption, Blackjack.tiesOption)) {
-            compose.onNodeWithTag(option.key).performScrollTo()
-            compose.shoot("setup-twelve-rules-to-${option.key}")
-        }
-    }
-
-    @Test
-    fun jokersAndDecks() {
-        val full = Rules.DEFAULT.with(OpenPlay.decks, 2).with(OpenPlay.jokers, true)
-
-        showSetup(OpenPlay, full)
-        compose.shoot("jokers-setup-open-table")
-        showSetup(Blackjack, Rules.DEFAULT.with(Blackjack.decksOption, 6))
-        compose.shoot("jokers-setup-blackjack")
-
-        val four = HandTable(4)
-        val played = four.view(hand = "3C 7D KH 10S *S", deck = 0, pile = "9C QS KC *H", notice = Notice("plays a joker on a king", Seat(3)))
-        show(four, played, (2..4).map { four.play(it) })
-        compose.shoot("jokers-shithead-played")
-
-        show(four, four.view(hand = "JC QD KH *H *S", deck = 0, pile = "9C QS KC"), (2..4).map { four.play(it) } + four.play(3, 4))
-        pick(four.hand(), 3, 4)
-        compose.shoot("jokers-shithead-held")
-
-        val five = HandTable(5)
-        val words = listOf("Deal 7 each") + List(30) { "Turn a card" }
-        val now = words.fold(Match.start(OpenPlay, five.players.size, full, seed = 1)) { match, word -> checkNotNull(match.play(five.me, Move.Say(word), match.version)) }.snapshot(five.me)
-        show(five, listOf(WrittenLink(five.me, now.view, now.moves, now.toAct)), host, game = OpenPlay)
-        compose.shoot("jokers-open-table")
     }
 
     @Test

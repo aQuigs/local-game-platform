@@ -96,21 +96,11 @@ class Match<S> private constructor(
     private val ready: Set<Seat> = emptySet(),
     private val resigned: Resigned = Resigned(),
     private val past: Past<S>? = null,
-    /** What each seat was dealt in with, where that was before this went on from a [Stand]. */
-    boughtIn: List<Int>? = null,
 ) {
     // Only what it came from and by what, since all that each match along the way offered would be a lot to keep
     private class Past<S>(val change: Change<S>, val earlier: Past<S>?)
 
     val outcome: Outcome? = game.outcome(state)
-
-    /** Told by the match and not by its game, for no gambling game to forget to show who wins. */
-    private val bankrolls: List<Int> = if (game.category == GameCategory.GAMBLING) checkNotNull(game.takings(state)) { "${game.name} tells of no chips" }.each else emptyList()
-
-    /** What each seat was dealt in with, at a gambling game. */
-    private val boughtIn: List<Int> = previous?.boughtIn ?: boughtIn ?: bankrolls
-
-    val takings: Takings? get() = if (outcome == null) null else game.takings(state)?.copy(boughtIn = boughtIn.ifEmpty { null })
 
     private val next: S? = if (outcome == null) game.onward(state) else null
 
@@ -131,7 +121,6 @@ class Match<S> private constructor(
             notice = resigned.last?.let { Notice("resigns", it) } ?: view.notice,
             facts = view.facts + resigned.did.map { Fact("Resigned", seats = setOf(it)) },
             hidesMoves = tries.values.any { it.isNotEmpty() },
-            bankrolls = bankrolls,
         )
     }
     private val views = BySeat(::view)
@@ -263,7 +252,7 @@ class Match<S> private constructor(
     fun onOnePhone(): Match<S> = Match(game, seats, state, version, hidesMoves, previous = null, mover = null, isApart = false)
 
     /** All that a later version of the app needs to go on from here. */
-    fun stand(): Stand = Stand(game.stateFormat.encodeToJsonElement(game.serializer, state), resigned.did, boughtIn)
+    fun stand(): Stand = Stand(game.stateFormat.encodeToJsonElement(game.serializer, state), resigned.did)
 
     fun snapshot(seat: Seat): Snapshot {
         val offered = moves.getValue(seat)
@@ -385,15 +374,14 @@ class Match<S> private constructor(
         /** How long a result stays for whoever has yet to put it away, who may have put their phone down or lost their line. */
         val PATIENCE = 30.seconds
 
-        /** Deals [game], on a device that has [had] so much of it before if it is [Stocked], to seats on these [teams] where they were picked, and with so many dollars each in [purses] where that limits what they buy in for. */
-        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList(), teams: List<Int>? = null, purses: List<Int>? = null): Match<S> {
+        /** Deals [game], on a device that has [had] so much of it before if it is [Stocked], to seats on these [teams] where they were picked. */
+        fun <S> start(game: Game<S>, players: Int, rules: Rules, seed: Long, had: List<String> = emptyList(), teams: List<Int>? = null): Match<S> {
             require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
 
             val played = rules.fitted(game.options, players)
             val dealt = if (game is Stocked<S>) game.start(players, played, seed, had) else game.start(players, played, seed)
 
-            val teamed = if (teams == null) dealt else game.teamed(dealt, teams)
-            val ready = if (purses != null && game is GamblingGame<S>) game.boughtInto(teamed, purses) else teamed
+            val ready = if (teams == null) dealt else game.teamed(dealt, teams)
 
             return Match(game, seats(players), ready, version = 0, hidesMoves = !played[showMoves], previous = null, mover = null)
         }
@@ -403,10 +391,12 @@ class Match<S> private constructor(
          * [apart][isApart]. Fails where this version cannot read it, has nothing to show for it or takes it to be over.
          */
         fun <S> from(stood: Stand, game: Game<S>, players: Int, rules: Rules, isApart: Boolean = true): Match<S> {
+            require(players in game.players) { "${game.name} takes ${game.players} players, not $players" }
+
             val state = game.stateFormat.decodeFromJsonElement(game.serializer, stood.state)
             val match = Match(
                 game, seats(players), state, version = 0, hidesMoves = !rules.fitted(game.options, players)[showMoves], previous = null, mover = null, isApart = isApart,
-                resigned = Resigned(did = stood.resigned), boughtIn = stood.boughtIn,
+                resigned = Resigned(did = stood.resigned),
             )
             match.seats.forEach(match::snapshot)
             check(match.outcome == null) { "It is over" }

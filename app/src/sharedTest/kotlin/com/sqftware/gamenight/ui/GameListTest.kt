@@ -98,12 +98,12 @@ class GameListTest {
 
     @Test
     fun theGamesFewKnowComeAfterAllTheOthersOfTheirCategory() {
-        showFrom(GameCategory.BOARD)
+        showFrom(GameCategory.CARDS)
         val top = { words: String -> compose.onNodeWithText(words).getUnclippedBoundsInRoot().top }
 
-        assertTrue(top("Catan") < top("Wooly Willy"))
-        assertTrue(top("Wooly Willy") < top("Extra games for nerds"))
-        assertTrue(top("Extra games for nerds") < top("Magical Athlete"))
+        assertTrue(top("Bridge") < top("War"))
+        assertTrue(top("War") < top("Extra games for nerds"))
+        assertTrue(top("Extra games for nerds") < top("Kickback"))
 
         tab(GameCategory.DICE).performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithText("Extra games for nerds").assertIsNotDisplayed()
@@ -143,12 +143,12 @@ class GameListTest {
     fun aSwipeOpensTheNextCategoryAtItsTop() {
         showFrom(GameCategory.CARDS)
 
-        compose.onNodeWithText("Uno").scrollIntoView().assertIsDisplayed()
+        compose.onNodeWithText("War").scrollIntoView().assertIsDisplayed()
         swipe(from = 0.8f, to = 0.2f)
 
         tab(GameCategory.DICE).assertIsDisplayed().assertIsSelected()
         assertTrue("the tabs are first in view", tab(GameCategory.DICE).getUnclippedBoundsInRoot().top - compose.onNodeWithText("Games").getUnclippedBoundsInRoot().bottom < 100.dp)
-        compose.onNodeWithText("Yahtzee").assertIsDisplayed()
+        compose.onNodeWithText("Bunco").assertIsDisplayed()
 
         // Under the few games there are
         swipe(from = 0.8f, to = 0.2f, down = 0.9f)
@@ -192,10 +192,10 @@ class GameListTest {
     fun theTabsStayInReachHoweverFarTheGamesAreScrolled() {
         showFrom(GameCategory.CARDS)
 
-        compose.onNodeWithText("Uno").scrollIntoView()
+        compose.onNodeWithText("War").scrollIntoView()
         tab(GameCategory.DICE).assertIsDisplayed().performClick().assertIsSelected()
 
-        assertTrue("the games start under the tabs", compose.onNodeWithText("Yahtzee").getUnclippedBoundsInRoot().top >= tab(GameCategory.DICE).getUnclippedBoundsInRoot().bottom)
+        assertTrue("the games start under the tabs", compose.onNodeWithText("Bunco").getUnclippedBoundsInRoot().top >= tab(GameCategory.DICE).getUnclippedBoundsInRoot().bottom)
     }
 
     @Test
@@ -203,19 +203,19 @@ class GameListTest {
         showFrom(GameCategory.CARDS)
         tab(GameCategory.DICE).performScrollTo().performClick()
 
-        search("war")
-        compose.onNodeWithText("War").assertIsDisplayed()
-        compose.onNodeWithText("Casino War").assertIsDisplayed()
+        search("whist")
+        compose.onNodeWithText("Classic Whist").assertIsDisplayed()
+        compose.onNodeWithText("German Whist").assertIsDisplayed()
         compose.onNodeWithText("Hearts").assertDoesNotExist()
         tab(GameCategory.DICE).assertDoesNotExist()
-        compose.onNodeWithContentDescription("Favorite War").performClick()
+        compose.onNodeWithContentDescription("Favorite German Whist").performClick()
 
         search("zz")
         compose.onNodeWithText("No games match.").assertExists()
 
         compose.onNodeWithContentDescription("Clear search").performClick()
         tab(GameCategory.DICE).assertIsSelected()
-        compose.onNodeWithText("Yahtzee").assertExists()
+        compose.onNodeWithText("Bunco").assertExists()
         compose.onNodeWithText("Favorites").assertExists()
     }
 
@@ -234,7 +234,7 @@ class GameListTest {
         compose.takeOff("Long")
         compose.takeOff("4 players")
         assertEquals(GameFilter(), filter)
-        compose.onNodeWithText("Netrunner").assertExists()
+        compose.onNodeWithText("Pinochle").assertExists()
     }
 
     @Test
@@ -267,12 +267,12 @@ class GameListTest {
         showFrom(GameCategory.CARDS)
         compose.onNodeWithText("Favorites").assertDoesNotExist()
 
-        compose.onNodeWithContentDescription("Favorite War").scrollIntoView().performClick()
+        compose.onNodeWithContentDescription("Favorite German Whist").scrollIntoView().performClick()
         compose.onNodeWithText("Favorites").scrollIntoView().performClick().assertIsSelected()
-        compose.onNodeWithText("War").assertIsDisplayed()
+        compose.onNodeWithText("German Whist").assertIsDisplayed()
         compose.onNodeWithText("Hearts").assertDoesNotExist()
 
-        compose.onNodeWithContentDescription("Favorite War").scrollIntoView().performClick()
+        compose.onNodeWithContentDescription("Favorite German Whist").scrollIntoView().performClick()
         compose.onNodeWithText("Favorites").assertDoesNotExist()
     }
 

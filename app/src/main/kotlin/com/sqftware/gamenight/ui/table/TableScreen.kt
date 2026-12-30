@@ -63,7 +63,6 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.Stick
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isHand
 import com.sqftware.gamenight.ui.Buttons
@@ -487,7 +486,7 @@ private object AlikeButForMarbles : SnapshotMutationPolicy<Snapshot?> {
     // A move answers the older version as well, since what it is offered is the same
     private fun Snapshot.still() = if (view.piles.none { it.kind.isLive }) this else copy(version = 0, view = view.copy(piles = view.piles.map { if (it.kind.isLive) it.still() else it }))
 
-    private fun PileView.still() = copy(pieces = pieces.map { (it as? Stick)?.copy(out = 0) })
+    private fun PileView.still() = copy(pieces = pieces.map { null })
 }
 
 /**

@@ -4,7 +4,6 @@ import { stillToy } from './draw.js';
 import { stillOf } from './example.js';
 import { keyOf } from './offer.js';
 import { drawPiece, lookOf } from './pieces.js';
-import { slanted } from './slant.js';
 
 // All as in the app's Lessons.kt
 const LONGEST_UNDER = 14;
@@ -62,7 +61,7 @@ const captioned = ({ caption = '', isAllowed }) => (caption || isAllowed !== und
 
 const isOnBoard = ({ place }) => place?.type === 'cell';
 
-const isToy = (pile) => (!lookOf(pile).draw || (lookOf(pile).isToy && !isOnBoard(pile))) && pile.layout !== 'ASIDE';
+const isToy = (pile) => !lookOf(pile).draw && pile.layout !== 'ASIDE';
 
 /** Whether a table has a toy, or a board that is a picture more than so many squares. */
 const isWide = ({ board, closely, piles }) => Boolean(board || closely || piles.some(isToy));
@@ -74,9 +73,8 @@ const partsOf = ({ piles }) => [piles.filter(isOnBoard), piles.filter(isToy), pi
 
 function columnsOf({ board, piles }) {
     const places = piles.filter(isOnBoard).map(({ place }) => place);
-    const columns = PRINTED[board]?.columns ?? Math.max(0, ...places.map(({ column, columns = 1 }) => column + columns));
 
-    return places.some(({ shade }) => shade === 'SHEET') ? slanted(columns, 1).size.columns : columns;
+    return PRINTED[board]?.columns ?? Math.max(0, ...places.map(({ column, columns = 1 }) => column + columns));
 }
 
 /** How many pieces wide a table is, a square of its board as wide as one. */
@@ -86,7 +84,7 @@ function acrossOf(table) {
     return (isWide(table) ? WIDE : columnsOf(table)) + loose.reduce((all, pile) => all + 1 + Math.max(pile.pieces.length - 1, 0) * stepOf(pile), 0);
 }
 
-/** How wide the smallest piece of a table is likewise: more than one only on a board of squares finer than its pieces, as Catan's. */
+/** How wide the smallest piece of a table is likewise: more than one only on a board of squares finer than its pieces. */
 function smallestOf(table) {
     const [cells, , loose] = partsOf(table);
 
@@ -121,10 +119,10 @@ function laid({ deck = '', ...table }, players, goes = [], takes = [], drawings 
     ];
 }
 
-/** `drawn` without what a table's pieces are found by, or those of the table under this would seem to come from it. What one with a screen of its own shows on it stays. */
+/** `drawn` without what a table's pieces are found by, or those of the table under this would seem to come from it. */
 function unfound(drawn) {
     for (const { dataset } of [drawn, ...drawn.querySelectorAll('*')]) {
-        for (const name of Object.keys(dataset)) if (name !== 'prop') delete dataset[name];
+        for (const name of Object.keys(dataset)) delete dataset[name];
     }
 
     return drawn;

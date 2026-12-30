@@ -37,7 +37,6 @@ import com.sqftware.gamenight.openAtTable
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.platform.Goal
 import com.sqftware.gamenight.platform.LastMove
-import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
@@ -46,7 +45,7 @@ import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.stillTable
-import com.sqftware.gamenight.table.LetterTile
+import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Outcome
@@ -54,8 +53,10 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Tiebreaker
 import com.sqftware.gamenight.table.placedByHighest
@@ -161,7 +162,7 @@ class TableScreenTest {
 
     @Test
     fun whatAPlayerHasArrangedAndTypedIsAsItWasOnceTheLastMoveIsOver() {
-        fun view(letters: String) = TableView(listOf(PileView(PileId("rack", ann), "Rack", PileLayout.SPREAD, letters.map { LetterTile(it, 1) }, kind = PieceKind.LETTER_TILE)), hasKeyboard = true)
+        fun view(letters: String) = TableView(listOf(PileView(PileId("rack", ann), "Rack", PileLayout.SPREAD, letters.map { Card(Rank.entries[it - 'A'], Suit.HEARTS) }, kind = PieceKind.CARD)), hasKeyboard = true)
         val written = WrittenLink(ann, view("ABC"))
         val orders = HandOrders(TestStore())
 
@@ -220,15 +221,6 @@ class TableScreenTest {
 
         compose.onNodeWithText("Bea wins the night!").assertExists()
         compose.shoot("night-won")
-    }
-
-    @Test
-    fun aMillionDollarsFitInTheScoresOfANight() {
-        show(guest, over = true) { NightScores(Goal(Prize.MONEY, target = 1_000_000), listOf(Standing("Bea", Tally(), score = 1_120_000, gained = 1_000_000), Standing("Ann", Tally(), score = 112_000, gained = 32_000))) }
-
-        compose.onNodeWithText("First to $1M").assertExists()
-        compose.onNodeWithText("+$1,000,000").assertExists()
-        compose.shoot("night-money-won")
     }
 
     @Test

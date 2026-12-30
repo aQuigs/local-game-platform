@@ -1,168 +1,72 @@
 package com.sqftware.gamenight.games.catalog
 
-import com.sqftware.gamenight.games.abalone.Abalone
-import com.sqftware.gamenight.games.aceydeucey.AceyDeucey
-import com.sqftware.gamenight.games.avalon.Avalon
-import com.sqftware.gamenight.games.baccarat.Baccarat
 import com.sqftware.gamenight.games.backgammon.Backgammon
-import com.sqftware.gamenight.games.balderdash.Balderdash
-import com.sqftware.gamenight.games.bananagrams.Bananagrams
-import com.sqftware.gamenight.games.barrelofmonkeys.BarrelOfMonkeys
-import com.sqftware.gamenight.games.battleship.Battleship
-import com.sqftware.gamenight.games.blackjack.Blackjack
-import com.sqftware.gamenight.games.blackjack.Spanish21
-import com.sqftware.gamenight.games.blokus.Blokus
-import com.sqftware.gamenight.games.boggle.Boggle
-import com.sqftware.gamenight.games.boobytrap.BoobyTrap
 import com.sqftware.gamenight.games.bridge.Bridge
 import com.sqftware.gamenight.games.bs.Bs
 import com.sqftware.gamenight.games.bunco.Bunco
 import com.sqftware.gamenight.games.canasta.Canasta
-import com.sqftware.gamenight.games.candyland.CandyLand
-import com.sqftware.gamenight.games.casinowar.CasinoWar
-import com.sqftware.gamenight.games.catan.Catan
-import com.sqftware.gamenight.games.catchphrase.CatchPhrase
-import com.sqftware.gamenight.games.chardee.Chardee
 import com.sqftware.gamenight.games.checkers.Checkers
 import com.sqftware.gamenight.games.chess.Chess
 import com.sqftware.gamenight.games.chinesecheckers.ChineseCheckers
-import com.sqftware.gamenight.games.chutesandladders.ChutesAndLadders
-import com.sqftware.gamenight.games.clue.Clue
-import com.sqftware.gamenight.games.codenames.Codenames
 import com.sqftware.gamenight.games.concentration.Concentration
-import com.sqftware.gamenight.games.coup.Coup
 import com.sqftware.gamenight.games.couronne.Couronne
-import com.sqftware.gamenight.games.craps.Craps
 import com.sqftware.gamenight.games.cribbage.Cribbage
-import com.sqftware.gamenight.games.darktower.DarkTower
-import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dicejiujitsu.DiceJiuJitsu
-import com.sqftware.gamenight.games.dominion.Dominion
 import com.sqftware.gamenight.games.dominoes.AllFives
 import com.sqftware.gamenight.games.dominoes.Dominoes
-import com.sqftware.gamenight.games.dontbreaktheice.DontBreakTheIce
-import com.sqftware.gamenight.games.dontwakedaddy.DontWakeDaddy
 import com.sqftware.gamenight.games.doodlebluff.DoodleBluff
 import com.sqftware.gamenight.games.dotsandboxes.DotsAndBoxes
 import com.sqftware.gamenight.games.euchre.Euchre
-import com.sqftware.gamenight.games.explodingkittens.ExplodingKittens
-import com.sqftware.gamenight.games.familyfeud.FamilyFeud
-import com.sqftware.gamenight.games.farkle.Farkle
 import com.sqftware.gamenight.games.fivesandthrees.FivesAndThrees
-import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.fourinarow.FourInARow
-import com.sqftware.gamenight.games.foursouls.FourSouls
 import com.sqftware.gamenight.games.fs.Fs
 import com.sqftware.gamenight.games.ginrummy.GinRummy
 import com.sqftware.gamenight.games.go.Go
 import com.sqftware.gamenight.games.gofish.GoFish
-import com.sqftware.gamenight.games.goldenballs.GoldenBalls
 import com.sqftware.gamenight.games.golf.Golf
-import com.sqftware.gamenight.games.guesswho.GuessWho
-import com.sqftware.gamenight.games.hanabi.Hanabi
 import com.sqftware.gamenight.games.handsandfeet.HandsAndFeet
 import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.hearts.Hearts
-import com.sqftware.gamenight.games.hippos.Hippos
-import com.sqftware.gamenight.games.hive.Hive
-import com.sqftware.gamenight.games.horseracing.HorseRacing
-import com.sqftware.gamenight.games.hothoops.HotHoops
-import com.sqftware.gamenight.games.indianpoker.IndianPoker
-import com.sqftware.gamenight.games.jenga.Jenga
-import com.sqftware.gamenight.games.jeopardy.Jeopardy
 import com.sqftware.gamenight.games.jiujitsu.PsychologicalJiuJitsu
 import com.sqftware.gamenight.games.kemps.Kemps
-import com.sqftware.gamenight.games.kerplunk.KerPlunk
 import com.sqftware.gamenight.games.kickback.Kickback
-import com.sqftware.gamenight.games.kings.Kings
-import com.sqftware.gamenight.games.labyrinth.Labyrinth
 import com.sqftware.gamenight.games.liarsdice.LiarsDice
-import com.sqftware.gamenight.games.life.Life
-import com.sqftware.gamenight.games.magicalathlete.MagicalAthlete
 import com.sqftware.gamenight.games.mahjong.Mahjong
-import com.sqftware.gamenight.games.makuta.Makuta
 import com.sqftware.gamenight.games.mancala.Mancala
 import com.sqftware.gamenight.games.mao.Mao
-import com.sqftware.gamenight.games.mastermind.Mastermind
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
-import com.sqftware.gamenight.games.millionaire.Millionaire
-import com.sqftware.gamenight.games.mole.TheMole
-import com.sqftware.gamenight.games.monopoly.Monopoly
-import com.sqftware.gamenight.games.mousetrap.MouseTrap
-import com.sqftware.gamenight.games.munchkin.Munchkin
-import com.sqftware.gamenight.games.netrunner.Netrunner
-import com.sqftware.gamenight.games.nocca.NoccaNocca
 import com.sqftware.gamenight.games.ohhell.OhHell
 import com.sqftware.gamenight.games.oldmaid.OldMaid
 import com.sqftware.gamenight.games.open.OpenPlay
 import com.sqftware.gamenight.games.paperfootball.PaperFootball
-import com.sqftware.gamenight.games.parcheesi.Parcheesi
-import com.sqftware.gamenight.games.patchwork.Patchwork
-import com.sqftware.gamenight.games.peggame.PegGame
-import com.sqftware.gamenight.games.perfection.Perfection
-import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.games.pickup.Pickup
-import com.sqftware.gamenight.games.pictionary.Pictionary
-import com.sqftware.gamenight.games.pig.PassThePigs
 import com.sqftware.gamenight.games.pig.Pig
 import com.sqftware.gamenight.games.pinochle.Pinochle
 import com.sqftware.gamenight.games.pool.EightBall
 import com.sqftware.gamenight.games.pool.NineBall
-import com.sqftware.gamenight.games.popparade.PopParade
-import com.sqftware.gamenight.games.pressyourluck.PressYourLuck
-import com.sqftware.gamenight.games.priceisright.PriceIsRight
-import com.sqftware.gamenight.games.puppyracers.PuppyRacers
-import com.sqftware.gamenight.games.quiddler.Quiddler
 import com.sqftware.gamenight.games.ratscrew.RatScrew
-import com.sqftware.gamenight.games.rebound.Rebound
-import com.sqftware.gamenight.games.resistance.Resistance
 import com.sqftware.gamenight.games.reversi.Reversi
 import com.sqftware.gamenight.games.ringer.Ringer
-import com.sqftware.gamenight.games.risk.Risk
-import com.sqftware.gamenight.games.roulette.Roulette
-import com.sqftware.gamenight.games.rummikub.Rummikub
 import com.sqftware.gamenight.games.rummy.Rummy
-import com.sqftware.gamenight.games.scattergories.Scattergories
-import com.sqftware.gamenight.games.scoundrel.Scoundrel
-import com.sqftware.gamenight.games.scrabble.Scrabble
-import com.sqftware.gamenight.games.secrethitler.SecretHitler
-import com.sqftware.gamenight.games.sequence.Sequence
 import com.sqftware.gamenight.games.shadowtheater.ShadowTheater
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.games.shuffleboard.DeckShuffleboard
 import com.sqftware.gamenight.games.shuffleboard.TableShuffleboard
 import com.sqftware.gamenight.games.shutthebox.ShutTheBox
-import com.sqftware.gamenight.games.simon.Simon
-import com.sqftware.gamenight.games.skipbo.SkipBo
 import com.sqftware.gamenight.games.slapjack.Slapjack
-import com.sqftware.gamenight.games.slots.Slots
 import com.sqftware.gamenight.games.snap.Snap
 import com.sqftware.gamenight.games.solitaire.Solitaire
-import com.sqftware.gamenight.games.sorry.Sorry
 import com.sqftware.gamenight.games.spades.Spades
 import com.sqftware.gamenight.games.speed.Speed
 import com.sqftware.gamenight.games.spoons.Spoons
-import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.tens.Tens
-import com.sqftware.gamenight.games.thinice.ThinIce
-import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker
 import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
-import com.sqftware.gamenight.games.triominoes.Triominoes
-import com.sqftware.gamenight.games.tsuro.Tsuro
-import com.sqftware.gamenight.games.twister.Twister
 import com.sqftware.gamenight.games.ultimate.UltimateTicTacToe
-import com.sqftware.gamenight.games.uno.Uno
-import com.sqftware.gamenight.games.uno.UnoNoMercy
 import com.sqftware.gamenight.games.war.War
-import com.sqftware.gamenight.games.weredoomed.WereDoomed
 import com.sqftware.gamenight.games.werewolf.Werewolf
-import com.sqftware.gamenight.games.wheeloffortune.WheelOfFortune
 import com.sqftware.gamenight.games.whist.ClassicWhist
 import com.sqftware.gamenight.games.whist.GermanWhist
 import com.sqftware.gamenight.games.whist.Whist
-import com.sqftware.gamenight.games.whosit.Whosit
-import com.sqftware.gamenight.games.woolywilly.WoolyWilly
-import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.MidGame
@@ -182,6 +86,13 @@ private val UNWATCHED = setOf("Mao", "Open Table")
 class CatalogTest {
     @Test
     fun everyGameIsMeantForAsManyAsItCanSeat() = assertEquals(emptyList<Game<*>>(), Catalog.filter { it.usualMost !in it.sizes })
+
+    /** At a table of the full app's, which has more games, and some of these for more players. */
+    @Test
+    fun aGameIsHereOnlyForAsManyAsItSeats() {
+        assertEquals(listOf(true, true, false), (1..3).map { isHere("Reversi", players = it) })
+        assertEquals(false, isHere("Another", players = 2))
+    }
 
     /** Each move made at its version and not only tried, as a rule or the shuffle may have changed since it was made. */
     @Test
@@ -226,13 +137,13 @@ class CatalogTest {
     fun aGameOfTurnsIsPlayedOnOnePhonePassedAroundWhereSeatsHaveSecretsOrASheetToWriteOn() {
         val (passed, open) = Catalog.filter { it.takesTurns }.partition { it.isPassedAround }
 
-        assertEquals(listOf(TicTacToe3D, EightBall, NineBall, Abalone, AceyDeucey, Backgammon, BarrelOfMonkeys, Blackjack, Blokus, BoobyTrap, CandyLand, Checkers, Chess, ChineseCheckers, ChutesAndLadders, Concentration, Couronne, DeckShuffleboard, DontBreakTheIce, DontWakeDaddy, DotsAndBoxes, FourInARow, Go, Golf, Hive, Jenga, KerPlunk, Mancala, MouseTrap, NoccaNocca, PaperFootball, Parcheesi, Patchwork, Rebound, Reversi, Ringer, Simon, Sorry, Spanish21, TableShuffleboard, ThinIce, PopParade, Twister, UltimateTicTacToe, War), open)
-        assertEquals(listOf(AllFives, Battleship, Makuta, Bridge, Bunco, Canasta, Catan, CatchPhrase, ClassicWhist, Clue, Cribbage, DarkTower, DealOrNoDeal, DiceJiuJitsu, Dominion, Dominoes, Euchre, Farkle, FivesAndThrees, Flip7, GermanWhist, GinRummy, GoFish, GuessWho, Hanabi, HandsAndFeet, Hangman, Hearts, IndianPoker, Kickback, Kings, Whist, LiarsDice, Life, MagicalAthlete, Mastermind, MexicanTrain, Monopoly, OhHell, OldMaid, PassThePigs, Phase10, Pig, Pinochle, PsychologicalJiuJitsu, Quiddler, Risk, Rummikub, Rummy, Scrabble, Sequence, Shithead, ShutTheBox, SkipBo, Spades, Stratego, Tens, PriceIsRight, Triominoes, Tsuro, WheelOfFortune, Whosit, Yahtzee), passed)
+        assertEquals(listOf(TicTacToe3D, EightBall, NineBall, Backgammon, Checkers, Chess, ChineseCheckers, Concentration, Couronne, DeckShuffleboard, DotsAndBoxes, FourInARow, Go, Golf, Mancala, PaperFootball, Reversi, Ringer, TableShuffleboard, UltimateTicTacToe, War), open)
+        assertEquals(listOf(AllFives, Bridge, Bunco, Canasta, ClassicWhist, Cribbage, DiceJiuJitsu, Dominoes, Euchre, FivesAndThrees, GermanWhist, GinRummy, GoFish, HandsAndFeet, Hangman, Hearts, Kickback, Whist, LiarsDice, MexicanTrain, OhHell, OldMaid, Pig, Pinochle, PsychologicalJiuJitsu, Rummy, Shithead, ShutTheBox, Spades, Tens), passed)
     }
 
     @Test
     fun theGamesPlayedWithoutTurnsSaySo() {
-        assertEquals(listOf(Pickup, Avalon, Bs, Baccarat, Balderdash, Bananagrams, Boggle, CasinoWar, Chardee, Codenames, Coup, PegGame, Craps, DoodleBluff, RatScrew, ExplodingKittens, Fs, FamilyFeud, GoldenBalls, HorseRacing, HotHoops, Hippos, FourSouls, Jeopardy, Kemps, Labyrinth, Mahjong, Mao, Munchkin, Netrunner, Perfection, Pictionary, PressYourLuck, PuppyRacers, Roulette, Scattergories, Scoundrel, SecretHitler, ShadowTheater, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Resistance, ThreeCardPoker, Uno, UnoNoMercy, WereDoomed, Werewolf, Millionaire, WoolyWilly, OpenPlay), Catalog.filterNot { it.takesTurns })
+        assertEquals(listOf(Pickup, Bs, DoodleBluff, RatScrew, Fs, Kemps, Mahjong, Mao, ShadowTheater, Slapjack, Snap, Solitaire, Speed, Spoons, Werewolf, OpenPlay), Catalog.filterNot { it.takesTurns })
     }
 
     @Test
@@ -242,15 +153,13 @@ class CatalogTest {
 
     @Test
     fun theGamesNobodyWatchesAreNamedHere() {
-        assertEquals(setOf(Bananagrams, Boggle, CasinoWar, Fs, Millionaire, Monopoly, PegGame, Perfection, Scoundrel, ShadowTheater, Solitaire, TheMole), Catalog.filterNot { it.isWatched }.toSet())
+        assertEquals(setOf(Fs, ShadowTheater, Solitaire), Catalog.filterNot { it.isWatched }.toSet())
     }
 
     @Test
     fun theGamesWhoseLastMoveIsNotReplayedAreNamedHere() {
         val notReplayed = setOf(
-            Bananagrams, Boggle, Chardee, Concentration, DoodleBluff, Hippos, HotHoops, Kemps, Labyrinth, Mao, PegGame, Perfection, Pickup, Pictionary, PuppyRacers, RatScrew, Scattergories, Scoundrel, ShadowTheater, Simon, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Twister,
-            WereDoomed, WoolyWilly,
-        )
+            Concentration, DoodleBluff, Kemps, Mao, Pickup, RatScrew, ShadowTheater, Slapjack, Snap, Solitaire, Speed, Spoons,                     )
 
         assertEquals(notReplayed, Catalog.filterNot { it.isReplayed }.toSet())
     }

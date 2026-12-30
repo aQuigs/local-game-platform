@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpinTest {
-    private fun seen(turned: List<Int>, spin: List<Int> = Spun.STILL) = Tube.Ball(0, 0, 0, turned, spin)
+    private fun seen(turned: List<Int>, spin: List<Int> = Spun.STILL) = Ring.Marble(0, 0, turned = turned, spin = spin)
 
     /** A quarter turn counterclockwise as seen from above, and the same written the other way. */
     private val quarter = listOf(707, 0, 0, 707)

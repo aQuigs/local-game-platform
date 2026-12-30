@@ -8,14 +8,13 @@ const isThere = ({ position }) => position !== undefined;
 /**
  * Which of a hand's tiles stands in each place of its rack, as the app's `holding` has it: what is new comes last, and while its player is laying
  * some of it, what has left keeps its place, to be taken back. Of several alike, those that were `played` have left, and those that are back come after
- * the rest in the hand. With many new at once it has been dealt, and is as it came, unless it `refills` as it is played. It is `sorted` only as its
- * player chooses another order.
+ * the rest in the hand. With many new at once it has been dealt, and is as it came. It is `sorted` only as its player chooses another order.
  */
-export function onRack(pieces, sorted, order, isLaying, refills, isPlayed) {
+export function onRack(pieces, sorted, order, isLaying, isPlayed) {
     const tiles = pieces.map((piece) => JSON.stringify(piece));
     const isSorting = by && by !== order;
     const added = tiles.filter((tile) => !kept.some((place) => place.tile === tile)).length;
-    const isDealt = !refills && added > Math.max(1, Math.floor(tiles.length / 3));
+    const isDealt = added > Math.max(1, Math.floor(tiles.length / 3));
     if (isSorting || isDealt || (added && added === tiles.length)) kept = [];
     by = order;
 
@@ -44,11 +43,6 @@ export function untouched(drawn) {
     [kept, by] = before;
 
     return given;
-}
-
-/** Puts them all in any order. */
-export function shuffle() {
-    kept = kept.map((tile) => [Math.random(), tile]).sort(([a], [b]) => a - b).map(([, tile]) => tile);
 }
 
 /** Moves the tiles in each of those places to where they are listed. */

@@ -18,7 +18,6 @@ const WRITTEN = {
     COUNT: (number) => number.toLocaleString('en-US'),
     SECONDS: clock,
     MILLIS: (number) => `${(number / 1000).toFixed(2)} s`,
-    DOLLARS: (number) => `${number < 0 ? '-' : ''}$${Math.abs(number).toLocaleString('en-US')}`,
 };
 export const written = (number, measure = 'COUNT') => (WRITTEN[measure] ?? WRITTEN.COUNT)(number);
 

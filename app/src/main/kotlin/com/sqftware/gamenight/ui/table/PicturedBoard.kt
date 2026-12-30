@@ -41,8 +41,6 @@ private val pitsLengthwise = Ground(pits.edge, aspect = 1 / 0.9f) {
         rotate(-90f) { inset(longer, -longer) { with(picture) { draw(size) } } }
     }
 }
-private val pegholes = painted(0xFF7A3F2D, 0.72f, R.drawable.pegholes)
-private val field = painted(0xFF4A5878, 1f, R.drawable.field, hides = true)
 private val crossings = mapOf(9 to R.drawable.crossings9, 13 to R.drawable.crossings13, 19 to R.drawable.crossings19).mapValues { (_, picture) -> painted(0xFFB98A3C, 1f, picture, hides = true) }
 private val dimples = painted(0xFFB8894E, 1.732f, R.drawable.dimples)
 
@@ -63,8 +61,6 @@ private val dotted = Ground(WritingPaper, aspect = 1f) { cell ->
 /** The board that is a picture and has so many [columns] of cells like this, as tools/boards.html draws it, or a sheet of paper, if it is one. */
 internal fun Shade.pictured(columns: Int): Ground? = when (this) {
     Shade.PIT -> if (columns == 2) pits else pitsLengthwise
-    Shade.PEGHOLE -> pegholes
-    Shade.FIELD -> field
     Shade.DIMPLE -> dimples
     Shade.CROSSING -> crossings[columns]
     Shade.DOTTED, Shade.BETWEEN_DOTS -> dotted

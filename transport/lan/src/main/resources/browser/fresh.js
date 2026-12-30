@@ -33,7 +33,7 @@ export function seeing(fresh, now, seat) {
     if (isRefused(now, view)) return { ...fresh, view: now, hasMoved: false };
 
     const { pieces: hand = [], gaps = [] } = handOf(now, seat) ?? {};
-    const gained = without(hand, held).filter((piece) => !piece?.property || !held.some((old) => old?.property === piece.property));
+    const gained = without(hand, held);
     const came = without(gained, away).length ? gained : [];
     const isDealt = came.length * 2 > hand.length;
 

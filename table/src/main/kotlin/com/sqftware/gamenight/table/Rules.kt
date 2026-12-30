@@ -58,12 +58,6 @@ sealed interface RuleOption<T : Any> {
 
 /** Whether a table shows which moves are legal, for anyone still learning. It is one rule for every game that has it, so a phone keeps one choice for them all. */
 val showMoves = RuleOption.Switch("showMoves", "Show possible moves", default = false)
-
-const val NO_CLOCK = 0
-
-/** How many seconds there are to respond to what someone does, for a game to go on by itself after that. */
-fun timeToRespond(key: String) = RuleOption.Pick(key, "Time to respond", listOf(3, 5, 8, NO_CLOCK), default = 5, words = mapOf(3 to "3 s", 5 to "5 s", 8 to "8 s", NO_CLOCK to "No clock"))
-
 /** The house rules a table chose for one game. An option nobody set keeps its default. */
 @Serializable(with = RulesInState::class)
 data class Rules private constructor(private val chosen: Map<String, Any>) {

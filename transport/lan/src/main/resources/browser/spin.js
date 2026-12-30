@@ -7,9 +7,9 @@ const [MADE, STILL] = [[TURNED, 0, 0, 0], [0, 0, 0]];
 const SLOWLY = .5;
 
 // Quaternions as [w, x, y, z]: one turn after another, and so many radians about an axis that is one long
-export const after = ([w, x, y, z], [ow, ox, oy, oz]) => [w * ow - x * ox - y * oy - z * oz, w * ox + x * ow + y * oz - z * oy, w * oy + y * ow + z * ox - x * oz, w * oz + z * ow + x * oy - y * ox];
+const after = ([w, x, y, z], [ow, ox, oy, oz]) => [w * ow - x * ox - y * oy - z * oz, w * ox + x * ow + y * oz - z * oy, w * oy + y * ow + z * ox - x * oz, w * oz + z * ow + x * oy - y * ox];
 const inverse = ([w, x, y, z]) => [w, -x, -y, -z];
-export const about = (axis, angle) => [Math.cos(angle / 2), ...times(axis, Math.sin(angle / 2))];
+const about = (axis, angle) => [Math.cos(angle / 2), ...times(axis, Math.sin(angle / 2))];
 
 /** So much of a turn, the short way. */
 function part([w, ...axis], by) {

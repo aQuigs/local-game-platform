@@ -22,110 +22,6 @@
             return giving.signal;
         },
     });
-    lend(CanvasRenderingContext2D.prototype, {
-        roundRect(x, y, wide, high, round) {
-            const [right, foot, most] = [x + wide, y + high, Math.min(round, wide / 2, high / 2)];
-            this.moveTo(x + most, y);
-            this.arcTo(right, y, right, foot, most);
-            this.arcTo(right, foot, x, foot, most);
-            this.arcTo(x, foot, x, y, most);
-            this.arcTo(x, y, right, y, most);
-            this.closePath();
-        },
-    });
-
-    // How wide the shadows of solid.js and its pictures are, which shrink smoothly only in a power of two
-    const WIDE = 2048;
-    // What a shader of before WebGL 2 has under another name or not at all, as how deep a shadow is, which it keeps as a color
-    const LENT = `
-        uniform bool isShadow;
-        varying float deep;
-        const vec4 DEEP = vec4(1.0, 255.0, 65025.0, 16581375.0);
-        vec4 texture(sampler2D from, vec2 at) { return texture2D(from, at); }
-        float texture(sampler2D from, vec3 at) { return step(at.z, dot(texture2D(from, at.xy), 1.0 / DEEP)); }
-        #define textureSize(from, level) ivec2(${WIDE})`.replace(/^ +/gm, '');
-    const DEPTH = `void main() {
-        if (isShadow) {
-            vec4 parts = fract(deep * DEEP);
-            gl_FragColor = parts - vec4(parts.yzw / 255.0, 0.0);
-            return;
-        }`;
-
-    const CORNERS = (half) => half
-        .replace(/\bflat out vec4 (\w+);/, 'varying float deep;\nvarying vec4 flat_$1;\n#define $1 flat_$1')
-        .replace(/\blayout\(location = \d\) in\b/g, 'attribute')
-        .replace(/^out\b/gm, 'varying')
-        .replace(/gl_Position = [^;]*;/, '$&\n    deep = gl_Position.z / 2.0 + 0.5;');
-    // What is the same all over a triangle is only nearly so
-    const BETWEEN = (half) => half
-        .replace(/\bflat in vec4 (\w+);/, 'varying vec4 flat_$1;\n#define $1 vec4(flat_$1.rgb, floor(flat_$1.a + 0.5))')
-        .replace(/^in\b/gm, 'varying')
-        .replace(/^out vec4 (\w+);/m, `#define $1 gl_FragColor${LENT}`)
-        .replace('void main() {', DEPTH);
-
-    /** The half that is asked for of a shader of WebGL 2, as solid.glsl, as one of before that. */
-    function shader(text) {
-        const [both, corners, between] = text.split(/^#(?:ifdef CORNERS|else|endif)$/m);
-
-        return (both + (text.includes('#define CORNERS') ? CORNERS(corners) : BETWEEN(between)))
-            .replace('#version 300 es\n', '')
-            .replace('precision highp sampler2DShadow;', '')
-            .replace('sampler2DShadow', 'sampler2D')
-            .replace(/\bmat3\((\w+)\)/g, 'mat3($1[0].xyz, $1[1].xyz, $1[2].xyz)')
-            .replace(/(\w+) % (\d+)/g, '($1 - $1 / $2 * $2)');
-    }
-
-    /** What solid.js draws with, made of WebGL 1. */
-    function solidly(gl) {
-        const { shaderSource, linkProgram, texImage2D, texParameteri, framebufferTexture2D, bindFramebuffer } = gl;
-        let corners;
-
-        return Object.assign(gl, {
-            shaderSource(part, text) {
-                corners ??= [...text.matchAll(/layout\(location = (\d)\) in \w+ (\w+)/g)];
-                shaderSource.call(gl, part, shader(text));
-            },
-            linkProgram(program) {
-                for (const [, at, name] of corners) gl.bindAttribLocation(program, at, name);
-                linkProgram.call(gl, program);
-            },
-            texImage2D(...all) {
-                const picture = all.pop();
-                const square = Object.assign(document.createElement('canvas'), { width: WIDE, height: WIDE });
-                square.getContext('2d').drawImage(picture, 0, 0, WIDE, WIDE);
-                texImage2D.call(gl, ...all, square);
-                // Or its memory is held until it is collected
-                square.width = 0;
-            },
-            texStorage2D: (type, levels, format, wide, high) => texImage2D.call(gl, type, 0, gl.RGBA, wide, high, 0, gl.RGBA, gl.UNSIGNED_BYTE, null),
-            // Shadows are compared by the shader itself, and between two depths there is none
-            texParameteri: (type, name, value) => name && texParameteri.call(gl, type, name, value === gl.LINEAR ? gl.NEAREST : value),
-            framebufferTexture2D(to, at, ...all) {
-                const nearest = gl.createRenderbuffer();
-                framebufferTexture2D.call(gl, to, gl.COLOR_ATTACHMENT0, ...all);
-                gl.bindRenderbuffer(gl.RENDERBUFFER, nearest);
-                gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, WIDE, WIDE);
-                gl.framebufferRenderbuffer(to, at, gl.RENDERBUFFER, nearest);
-            },
-            bindFramebuffer(type, to) {
-                bindFramebuffer.call(gl, type, to);
-                if (!to) return;
-
-                gl.clearColor(1, 1, 1, 1);
-                gl.clear(gl.COLOR_BUFFER_BIT);
-            },
-        });
-    }
-
-    // An iPad Air 2 has no WebGL 2, whatever its Safari
-    const { getContext } = HTMLCanvasElement.prototype;
-    HTMLCanvasElement.prototype.getContext = function (type, asked) {
-        const pen = getContext.call(this, type, asked);
-        if (pen || type !== 'webgl2') return pen;
-
-        const gl = getContext.call(this, 'webgl', asked);
-        return !gl || gl.texStorage2D ? gl : solidly(gl);
-    };
 
     /** The symbols of a code of Huffman's, in which they have codes of these `lengths`, each by its code with a 1 before it. */
     function codeOf(lengths) {
@@ -449,5 +345,5 @@
         return addressIn(sources, addressOf, 'main.js');
     }
 
-    window.older = { containers, queries, shader, style, start };
+    window.older = { containers, queries, style, start };
 })();

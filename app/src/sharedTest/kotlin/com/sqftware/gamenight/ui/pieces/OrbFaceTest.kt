@@ -29,7 +29,7 @@ class OrbFaceTest {
 
     @Test
     fun onlyMarblesAreOfTheMakeChosen() {
-        val kinds = listOf(PieceKind.MARBLE, PieceKind.OPAQUE_MARBLE, PieceKind.GEM, PieceKind.STONE)
+        val kinds = listOf(PieceKind.MARBLE, PieceKind.GEM, PieceKind.STONE)
 
         compose.show {
             Row {
@@ -46,10 +46,8 @@ class OrbFaceTest {
             compose.pixels(compose.onNodeWithTag("$make $kind")).run { (width / 4..width * 3 / 4).map { get(it, height / 2) } }
         }
 
-        val (glass, opaque, gems, stones) = kinds.map(::looksOf)
+        val (glass, gems, stones) = kinds.map(::looksOf)
 
-        // The two kinds of marble differ only where each game has its own
-        assertEquals(listOf(false, true, true, true), glass.zip(opaque, ::isAlike))
         assertEquals(List(3) { false }, glass.zipWithNext(::isAlike))
         for (all in listOf(gems, stones)) assertEquals(List(3) { true }, all.zipWithNext(::isAlike))
     }

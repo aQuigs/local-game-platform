@@ -17,8 +17,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
 import com.sqftware.gamenight.filterBy
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.cribbage.Cribbage
 import com.sqftware.gamenight.games.hearts.Hearts
-import com.sqftware.gamenight.games.kings.Kings
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.scrollIntoView
@@ -39,7 +39,7 @@ class SurpriseTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private var games by mutableStateOf(listOf<Game<*>>(Hearts, Kings, War))
+    private var games by mutableStateOf(listOf<Game<*>>(Hearts, Cribbage, War))
     private var filter by mutableStateOf(GameFilter())
     private var leftOut by mutableStateOf(emptySet<String>())
     private val picked = mutableListOf<Game<*>>()
@@ -90,7 +90,7 @@ class SurpriseTest {
         compose.filterBy("2")
         toggle(War)
 
-        assertEquals(Kings, drawn())
+        assertEquals(Cribbage, drawn())
         compose.onNodeWithText("Draw again").assertIsNotEnabled()
     }
 

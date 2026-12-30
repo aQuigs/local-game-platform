@@ -17,13 +17,11 @@ import com.sqftware.gamenight.platform.Heard
 import com.sqftware.gamenight.platform.KeptSounds
 import com.sqftware.gamenight.platform.Softly
 import com.sqftware.gamenight.platform.allHeard
-import com.sqftware.gamenight.platform.anyPace
 import com.sqftware.gamenight.platform.recordings
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.StateFlow
 
 private const val TAG = "DeviceCues"
 
@@ -51,8 +49,8 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
     private val isInSight get() = window.windowVisibility == View.VISIBLE
 
     private val pool = SoundPool.Builder()
-        // As many as Android gives, since a sound that cuts another short has to wait for that: the blocks of a tower that falls and marbles that pour into a
-        // tube strike so often that fewer would run out
+        // As many as Android gives, since a sound that cuts another short has to wait for that: the balls of a rack that is
+        // broken strike so often that fewer would run out
         .setMaxStreams(32)
         .setAudioAttributes(gameAudio(AudioAttributes.CONTENT_TYPE_SONIFICATION))
         .build()
@@ -76,9 +74,6 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
         },
         stop = pool::stop,
     )
-
-    /** Whether a game's own music is kept going, which the app's gives way to. */
-    val playsMusic: StateFlow<Boolean> get() = kept.playsMusic
 
     private val hidden = ViewTreeObserver.OnWindowVisibilityChangeListener { visibility -> if (visibility != View.VISIBLE) kept.hide() }
 
@@ -109,7 +104,7 @@ class DeviceCues(private val window: View, private val turnNotice: () -> Notific
             return
         }
 
-        pool.play(soundOf(heard), volume, volume, 1, 0, heard.anyPace())
+        pool.play(soundOf(heard), volume, volume, 1, 0, 1f)
     }
 
     override fun keep(heard: Heard, volume: Float, pace: Float) = kept.keep(heard, if (isHeardNow(heard)) volume else 0f, pace)

@@ -1,14 +1,11 @@
 44 Bid count:Int face:Int?= suit:Suit?=
 44 Candidate game:String medium:PieceKind= votes:list<Seat>=
-44 CardColor BLUE GREEN RED YELLOW
-44 CardSign DISCARD DIVIDE FLIP FREEZE HEART LUCKY MINUS NUMBER ONE_MORE PLUS REVERSE SKIP STEAL SWAP TIMES UNLUCKY WILD WILD_DRAW
 44 ChessRole BISHOP KING KNIGHT PAWN QUEEN ROOK
-44 Deck BANDED COURT DECO LOYALTY MISSION OVAL PLAYING TABLEAU
+44 Deck PLAYING
 44 DieShape CUBE EIGHT FOUR LARGE MEDIUM SMALL TEN TWELVE TWENTY
 44 Direction DOWN DOWN_LEFT DOWN_RIGHT LEFT RIGHT UP UP_LEFT UP_RIGHT
 44 Dye BLACK BLUE GREEN IVORY ORANGE PURPLE RED WHITE YELLOW
 44 Fact isSecret:Boolean= label:String seats:list<Seat>= value:String=
-44 Frame BLUE RED
 44 FromGuest.draw from:Int match:Int more:list<Int> sketch:Int
 44 FromGuest.heard call:Int
 44 FromGuest.join key:String?= name:String protocol:Int wire:Int
@@ -26,52 +23,37 @@
 44 Moment after:Long since:Int
 44 Notice seat:Seat?= sound:Sound?= text:String
 44 Parting ENDED FULL LOST OLD_INVITE OTHER_VERSION UNDER_WAY UNREACHABLE
-44 Person ALEX ALFRED ANITA ANNE BERNARD BILL CHARLES CLAIRE DAVID ERIC FRANS GEORGE HERMAN JOE MARIA MAX PAUL PETER PHILIP RICHARD ROBERT SAM SUSAN TOM
 44 PieceColor BLACK RED WHITE YELLOW
-44 PieceKind BLOCK CARD CHECKER CHESSMAN COIN DEED DIE DOMINO FLAP GEM HEADSHOT LETTER_DIE MARBLE MARK NUMBER_TILE PAD PAPER PEG PHRASE PICTURE_CARD PIG PIN PORTRAIT SOLDIER STONE TOKEN
-44 PigPose DOT JOWLER PLAIN RAZORBACK SNOUTER TROTTER
+44 PieceKind BLOCK CARD CHECKER CHESSMAN DIE DOMINO FLAP GEM MARBLE MARK PAD PAPER PEG PHRASE STONE TOKEN
 44 PileId name:String seat:Seat?=
 44 PileLayout ASIDE CHAIN COLUMN HEAP JOINED LOOSE ROW SPREAD STACK
 44 PileView chips:list<Int>= counts:list<Int>= deck:Deck?= faded:list<Int>= gaps:list<Int>= glow:map<Int,Glow>= id:PileId kind:PieceKind= label:String layout:PileLayout pieces:list<Piece?> place:PilePlace= rolls:list<Int>= secret:list<Piece?>= tally:String=
-44 Print AMBASSADOR APPROVE ASSASSIN CAPTAIN CONTESSA DUKE FAIL FAILED LEADER LOYAL_A LOYAL_B LOYAL_C LOYAL_D LOYAL_E LOYAL_F MISSION_2 MISSION_3 MISSION_4 MISSION_4_TWICE MISSION_5 MISSION_5_TWICE REJECT SPY_A SPY_B SPY_C SPY_D SUCCEEDED SUCCESS TEAM
-44 PrintedBoard MANSION
-44 Property ATLANTIC BALTIC BOARDWALK B_AND_O CONNECTICUT ELECTRIC ILLINOIS INDIANA KENTUCKY MARVIN_GARDENS MEDITERRANEAN NEW_YORK NORTH_CAROLINA ORIENTAL PACIFIC PARK_PLACE PENNSYLVANIA PENNSYLVANIA_RAILROAD READING SHORT_LINE STATES ST_CHARLES ST_JAMES TENNESSEE VENTNOR VERMONT VIRGINIA WATER_WORKS
 44 Rank ACE EIGHT FIVE FOUR JACK JOKER KING NINE QUEEN SEVEN SIX TEN THREE TWO
 44 Remark by:String number:Int text:String
 44 Seat index:Int
-44 Shade BARE BLUE_TRAY CHOICE CROSSING DARK DIMPLE FELT FIELD HOLES LIGHT MARQUEE PEGHOLE PIT PLAIN PRINTED RED_TRAY SHEET
+44 Shade BARE CHOICE CROSSING DARK DIMPLE FELT HOLES LIGHT PIT PLAIN
 44 Sheet lines:list<SheetLine>
 44 SheetLine label:String marks:list<String> sum:Boolean=
 44 SideScore points:Int side:list<Seat>
 44 Sign O X
-44 SoldierRole BOMB CAPTAIN COLONEL FLAG GENERAL LIEUTENANT MAJOR MARSHAL MINER SCOUT SERGEANT SPY
-44 Sound BLAST BUST CHEER KNOCK TIME_UP
+44 Sound BUST CHEER KNOCK TIME_UP
 44 Standing player:String tally:Tally
 44 Suit CLUBS DIAMONDS HEARTS SPADES
 44 TableView acesLow:Boolean= ask:String= board:PrintedBoard?= bySuit:Boolean= deck:Deck= draws:Int?= facts:list<Fact>= hasChoices:Boolean= hasKeyboard:Boolean= notebook:Sheet?= notice:Notice?= partners:list<Seat>= piles:list<PileView> scores:list<SideScore>= sheet:Sheet?=
 44 Tally lost:Int= played:Int= won:Int=
-44 TileColor BLACK BLUE ORANGE RED
 44 TimeLeft lasts:Long left:Long
-44 WordLine color:Dye mark:String word:String
 44 Worth kind:PieceKind name:String pieces:list<Piece> worth:String
 44 around direction:Direction pile:PileId
-44 block color:PieceColor
 44 card rank:Rank suit:Suit
-44 cell column:Int columns:Int= dye:Dye?= part:Int= row:Int rows:Int= shade:Shade=
+44 cell column:Int columns:Int= part:Int= row:Int rows:Int= shade:Shade=
 44 checker color:PieceColor crowned:Boolean= under:PieceColor?=
 44 chessman color:PieceColor role:ChessRole
-44 colorcard color:CardColor?= number:Int= sign:CardSign
-44 deed property:Property
 44 die face:Int
 44 domino first:Int second:Int
 44 flap isUp:Boolean number:Int
 44 flip from:PileId to:PileId word:String?=
 44 gallows strokes:Int
-44 headshot aside:String= name:String picture:Int traits:String?=
-44 headshot.picture 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19
-44 letterDie letters:String turns:Int
 44 mark sign:Sign
-44 numberTile color:TileColor number:Int?=
 44 oddDie color:Dye face:String= ink:Dye?= shape:DieShape
 44 orb color:Dye isMark:Boolean=
 44 over pile:PileId
@@ -79,244 +61,96 @@
 44 peg hole:Int track:Int
 44 phrase lead:String= words:String
 44 pick choice:String label:String
-44 pictureCard name:String picture:Int
-44 pictureCard.picture 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
-44 pig isTouching:Boolean= isTurned:Boolean= pose:PigPose
 44 play from:PileId most:Int?= positions:list<Int> to:PileId word:String?=
 44 point seat:Seat
-44 portrait frame:Frame?= isUp:Boolean= person:Person
 44 print print:Print
 44 roll kept:list<Int>= pile:PileId
-44 say at:list<PileId>= bid:Bid?= color:CardColor?= word:String
+44 say at:list<PileId>= bid:Bid?= word:String
 44 score line:String points:Int
-44 sketch color:PieceColor?= number:Int
-44 soldier color:Dye role:SoldierRole?=
+44 sketch number:Int
 44 swap from:PileId other:Int position:Int with:PileId
 44 switch label:String on:Boolean
 44 take from:PileId to:PileId word:String?=
 44 token name:String picture:Int
-44 token.picture 0 1 2 3 4 5 6 7 8 9 10 11
-44 type Bid Candidate Fact FromGuest.draw FromGuest.heard FromGuest.join FromGuest.play FromGuest.say FromGuest.vote FromHost.call FromHost.drawn FromHost.parted FromHost.said FromHost.seated FromHost.showing Guide Moment Notice PileId PileView Remark Seat Sheet SheetLine SideScore Standing TableView Tally TimeLeft WordLine Worth around block card cell checker chessman coin colorcard deed die domino flap flip gallows headshot letterDie mark middle numberTile oddDie orb over owned peg phrase pick pictureCard pig play point portrait print roll say score seat sketch soldier swap switch take token wordCard write written
-44 wordCard at:Int lines:list<WordLine>
+44 type Bid Candidate Fact FromGuest.draw FromGuest.heard FromGuest.join FromGuest.play FromGuest.say FromGuest.vote FromHost.call FromHost.drawn FromHost.parted FromHost.said FromHost.seated FromHost.showing Guide Moment Notice PileId PileView Remark Seat Sheet SheetLine SideScore Standing TableView Tally TimeLeft Worth around card cell checker chessman die domino flap flip gallows mark middle oddDie orb over owned peg phrase pick play point print roll say score seat sketch swap switch take token write written
 44 write blanks:String= least:Int most:Int spaced:Boolean= text:String= word:String
 44 written isCrossed:Boolean= text:String
-45 PieceKind BAG LETTER_TILE
-45 Shade DOUBLE_LETTER DOUBLE_WORD LETTERS STAR TRIPLE_LETTER TRIPLE_WORD
-45 letterTile letter:Char? points:Int
-45 type letterTile
 46 Deck VILLAGE
 46 Print DOCTOR HUNTER SEER VILLAGER WEREWOLF WITCH
 46 Sound DAWN NIGHTFALL
-47 PieceKind TRIOMINO
 47 PileView turned:map<Int,Piece>=
 47 Shade TRIANGLE_DOWN TRIANGLE_UP
-47 triomino first:Int isUp:Boolean= second:Int third:Int
-47 type triomino
-48 Agent ASSASSIN BLUE BYSTANDER RED
-48 PieceKind BADGE
-48 badge agent:Agent?= word:String
-48 type badge
-49 Paper GREEN ORANGE POSTER YELLOW
-49 PieceKind SLIP
-49 PrintedBoard STREETS
-49 deed isMortgaged:Boolean=
+49 Paper GREEN YELLOW
 49 phrase paper:Paper=
-49 token.picture 12 13 14 15 16 17 18 19 20 21
-50 PrintedBoard WORLD
-50 pictureCard.picture 21 22 23 24
-50 token.picture 22 23 24 25 26 27 28
-51 Head isUp:Boolean= reach:Int= seat:Seat?=
-51 Marble isGold:Boolean= x:Int y:Int
-51 PieceKind POND
-51 pond heads:list<Head> marbles:list<Marble>
-51 type Head Marble pond
-55 Deck CAREER HOME PAPER SALARY STOCK
-55 Paper BLUE RED WHITE
-55 PieceKind CAR SPINNER
-55 Print ACCOUNTANT ARTIST ATHLETE BEACH_HOUSE CAR_INSURANCE COUNTRY_COTTAGE DUTCH_COLONIAL FARMHOUSE HOME_INSURANCE LOG_CABIN MOBILE_HOME PHYSICIAN POLICE_OFFICER SALARY_100 SALARY_20 SALARY_30 SALARY_40 SALARY_50 SALARY_60 SALARY_70 SALARY_80 SALARY_90 SALESPERSON SPLIT_LEVEL STOCK_1 STOCK_2 STOCK_3 STOCK_4 STOCK_5 STOCK_6 STOCK_7 STOCK_8 STOCK_9 SUPERSTAR TEACHER TRAVEL_AGENT TUDOR VICTORIAN
-55 PrintedBoard ROAD
-55 Rider BLUE PINK
-55 car color:Dye heading:Int= riders:list<Rider>=
-55 spinner number:Int
-55 type car spinner
+55 Paper RED WHITE
 56 MahjongSuit BAMBOO CHARACTERS CIRCLES DRAGONS FLOWERS WINDS
 56 PieceKind MAHJONG_TILE
 56 mahjongTile number:Int suit:MahjongSuit
 56 type mahjongTile
-57 PieceKind TRAY
-57 portrait person:Person?
-58 TableView cash:list<Int>=
 59 TableView signs:String=
 59 write signs:String=
 60 TableView hidesMoves:Boolean=
-61 PanelMake CASE OPEN_CASE PLAIN SUM
+61 PanelMake PLAIN
 61 PieceKind PANEL
-61 PrintedBoard STUDIO
 61 panel lead:String= make:PanelMake words:String=
 61 type panel
-62 PanelMake CAPTION CLOCK LETTER_TILE LIT_TILE SPARE_TILE
-62 PieceKind WHEEL
-62 Wedge color:WedgeColor words:String
-62 WedgeColor BLACK BLUE GOLD GREEN ORANGE PINK PURPLE RED SILVER WHITE YELLOW
-62 prizeWheel stop:Int= turned:Int= wedges:list<Wedge>
-62 type Wedge prizeWheel
+62 PanelMake CLOCK
 62 write letters:Boolean=
 63 cell turn:Int=
 64 PileLayout FAN
-65 PanelMake LIGHT PRICE SCREEN
-66 PanelMake ANSWER AUDIENCE BAR CROSS FINAL_ANSWER HELP LIT_RUNG PHONE QUESTION RIGHT_ANSWER RUNG SAFE_RUNG WINNINGS
 66 write at:list<PileId>=
-67 PanelMake COUNT FRAME OPEN_SLOT SLOT STRIKE
-68 PanelMake BALL DISH PLATE RED_BALL YELLOW_BALL
-69 PanelMake BLUE_LECTERN CHIP DOORS GOLD_LECTERN GREEN_LECTERN RED_LECTERN SHELF STAGE TAG
-69 PieceKind PROP
-69 chipDrop path:list<Int>=
-69 climb from:Int= to:Int=
-69 prizeWheel isOnEdge:Boolean=
-69 type chipDrop climb
-70 PanelMake DARK_PRINT DARK_SCREEN GREEN_SCREEN JOURNAL PAGE PRINT RED_SCREEN TRAPDOOR
 71 PieceKind SPOON
 71 type spoon
 72 FromGuest.join pass:String?=
-73 Deck NUMERAL
-74 PieceKind CHIP
-74 PrintedBoard CARDMAT
-75 PanelMake TIMER WINDOW
-75 PrintedBoard DISC HORSESHOE
-75 Sound BUZZER
 75 TableView ticks:Int?=
-75 token.picture 30 31
-76 Deck NOISE
-76 Print BABY BASEBALL CAKE CAT CUCKOO_CLOCK DOG FRUIT_BOWL KEYBOARD PARROT PICTURE_FRAME POTS RADIO SKATES TELEVISION TRICYCLE VASE
-76 PrintedBoard BEDROOM
-76 Rest ASLEEP AWAKE STIRRED
-76 Sound CLICK TWANG
-76 arrow degrees:Int on:String
-76 sleeper rest:Rest
-76 token.picture 32 33 34 35
-76 type arrow sleeper
-77 PanelMake DIAL
-77 PrintedBoard PERFECTION
-77 token.picture 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60
+76 Sound TWANG
 78 token held:Int?= turn:Int=
-78 token.picture 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85
-79 Hole column:Int row:Int
 79 Notice isPassing:Boolean=
-79 PieceKind TUBE
-79 Sound DROP POUR PULL
-79 Ball x:Int y:Int z:Int
-79 stick dye:Dye from:Hole out:Int= to:Hole
-79 tube dye:Dye marbles:list<Ball> sides:list<Seat?>
-79 type Ball Hole stick tube
 80 Football rolled:Int= tipped:Int= turned:Int= x:Int y:Int z:Int=
 80 PieceKind DESK
-80 Sound FLICK LAND SLIDE
+80 Sound FLICK LAND
 80 desk ball:Football isGoal:Boolean= near:Seat
 80 flick ahead:Int= aside:Int= pile:PileId
 80 type Football desk flick
-81 PieceKind IVORY_TILE POUCH
 81 PiecePlace pile:PileId position:Int
 81 arrange pieces:list<PiecePlace> to:list<PileId>
 81 type PiecePlace arrange
-82 Deck PACE
-82 Print PACE_1 PACE_10 PACE_11 PACE_12 PACE_2 PACE_3 PACE_4 PACE_5 PACE_7 PACE_8 PACE_SORRY
-82 PrintedBoard SLIDES
-82 token.picture 86 87 88 89
 83 Chart courses:list<Course> label:String measure:Measure= rounds:Int
 83 Count count:Int many:String one:String
 83 Course points:list<Int> side:list<Seat>
 83 FromHost.showing results:Results?=
-83 Measure COUNT DOLLARS MILLIS SECONDS
+83 Measure COUNT MILLIS SECONDS
 83 ResultLine label:String measure:Measure= numbers:list<Int?>
 83 Results chart:Chart?= lines:list<ResultLine> seconds:Long totals:list<Count>
 83 type Chart Count Course ResultLine Results
-85 PrintedBoard CHUTES
-85 token.picture 1000 1001 1002 1003
-86 Deck CANDY
-86 Print BLUE_DOUBLE BLUE_SINGLE CANDY_HEART GINGERBREAD GREEN_DOUBLE GREEN_SINGLE GUMDROP ICE_CREAM_FLOAT LOLLIPOP ORANGE_DOUBLE ORANGE_SINGLE PEANUT_BRITTLE PEPPERMINT_STICK PURPLE_DOUBLE PURPLE_SINGLE RED_DOUBLE RED_SINGLE YELLOW_DOUBLE YELLOW_SINGLE
-86 PrintedBoard CANDYLAND
-86 token.picture 2000 2001 2002 2003
-87 PieceKind CASINO_CHIP
 87 PileLayout SUPPLY
-87 PileView theirs:list<Int>=
-87 PrintedBoard CRAPS
-87 casinoChip worth:Int
-87 token.picture 3000 3001
-87 type casinoChip
 88 FromHost.seated goal:Goal?=
 88 Goal prize:Prize= target:Int?=
 88 Prize PLACES WINS
 88 Standing gained:Int= score:Int=
 88 type Goal
-89 Prize MONEY
-90 Shade ADDED
-91 PrintedBoard ROULETTE ROULETTE_SINGLE
-91 roulette hasDoubleZero:Boolean= pocket:String= stop:Int=
-91 type roulette
-92 PileView paid:Int=
-92 TableView gained:Int=
-93 PrintedBoard CASINO_WAR
-94 soldier lowIsBest:Boolean=
 95 PieceKind STRIP
-96 tube hits:list<Int>=
 97 PieceColor GRAY
-97 block isTall:Boolean= number:Int?=
-98 PrintedBoard BACCARAT
-99 TableView bankrolls:list<Int>=
 100 FromHost.showing tiebreaks:map<Int,String>=
-101 pond eaten:Int= strikes:Int=
-102 PrintedBoard POPPER
-102 popDie face:Int turn:Int x:Int y:Int
-102 token.picture 4000 4001 4002 4003
-102 type popDie
 103 PieceKind MODEL
-103 PrintedBoard BATTLESHIP OCEAN_GRID
-103 Shade GRID
-103 token.picture 5000 5001 5002 5003 5004 5005 5006 5007 5008 5009 5010 5011 5012 5013 5014 5015 5016 5017 5018 5019 5020 5021 5022 5023 5024
 104 Chart isTimed:Boolean=
-105 PrintedBoard POPPER
 106 FromHost.seated free:Int= watchers:list<String>= watching:Int?=
-107 PrintedBoard DARKTOWER
-107 TowerPicture BAZAAR_CLOSED BEAST BRASS_KEY BRIGANDS CURSED DRAGON FOOD GOLD GOLD_KEY HEALER KEY_MISSING LOST PEGASUS PLAGUE SCOUT SILVER_KEY SWORD VICTORY WARRIOR WARRIORS WIZARD
-107 TowerTune BAZAAR BEEP DEATH_MARCH DOOR_OPENS DOOR_SHUTS DRAGON DRAGON_SLAIN FAILURE FRONTIER HORN LOW_FOOD PEGASUS ROUND_LOST ROUND_WON SANCTUARY SIEGE THEME TURN_OVER
-107 token.picture 6000 6001 6002 6003 6004 6005 6006 6007 6008 6009 6010 6011 6012
-107 tower digits:String= from:Int= isFast:Boolean= isFlashing:Boolean= isOut:Boolean= picture:TowerPicture?= to:Int= tune:TowerTune?=
-107 type tower
-108 PrintedBoard TOWERPAD
 108 say token:token?=
-108 token.picture 7000 7001 7002 7003 7004 7005 7006 7007 7008 7009 7010 7011
-108 type looming
 109 Shade OUTLINED
 109 TableView closely:cell?= turned:Int=
 110 FromHost.showing atOnce:list<Int>=
-111 tower faces:Int=
 112 FromHost.showing premoves:list<Premove>=
 112 Premove moves:list<Move>
 112 type Premove
-113 Strike at:Int before:Int high:Int=
-113 roulette strikes:list<Strike>=
-113 type Strike
 114 PieceKind INK
 114 Shade BETWEEN_DOTS DOTTED
 114 initial seat:Seat
 114 line isAcross:Boolean
 114 type initial line pen
-115 PieceKind OPAQUE_MARBLE
-115 PrintedBoard ABALONE
-116 DiscSize LARGE MEDIUM SMALL
-116 PieceKind DISC SPRING_TRAY
-116 Spot size:DiscSize x:Int y:Int
-116 disc size:DiscSize
-116 springTray bar:Int discs:list<Spot?> held:Int?= popped:list<Spot>=
-116 type Spot disc springTray
 117 Feature CHAT GUIDE
 117 FromGuest.use feature:Feature match:Int
 117 use feature:Feature
 117 type FromGuest.use use
-118 Deck CLUES
-118 PieceKind WORD_CARD
-118 PrintedBoard BALDERDASH
-118 token.picture 8000 8001 8002 8003 8004 8005
 119 FromHost.showing tied:list<Int>=
 120 FromHost.showing hold:Holding?=
 120 Holding awaiting:list<Seat>= goesOn:TimeLeft?=
@@ -329,18 +163,10 @@
 122 Example rules:list<HouseRule>= said:String?= steps:list<ExampleStep>=
 122 ExampleStep after:Int gone:list<PileId>= said:String?= view:TableView
 122 type ExampleStep
-123 TowerTune DOOR_OPENS_AND_SHUTS
 124 PileView playsAtTouch:Boolean=
-125 PieceKind YARD
-125 Racer isComingBack:Boolean= presses:Int= step:Int=
-125 YardBall dye:Dye isHome:Boolean= x:Int y:Int z:Int
 125 press isHard:Boolean= pile:PileId
-125 yard balls:list<YardBall> racers:list<Racer>
-125 type Racer YardBall press yard
-126 PieceKind SECTION
-126 Shade SPACE
+125 type press
 126 token back:token?=
-126 token.picture 9000 9001 9002 9003 9004 9005 9006 9007 9008 9009 9010 9011 9012 9013 9014 9015 9016 9017 9018 9019 10000 10001 10002 10003 10004 10005 10006 10007 10008 10009 10010 10011 10012 10013 10014 10015 10016 10017 10018 10019 10020 10021 10022 10023 10024 10025 10026 10027 10028 10029 10030 10031 10032 10033 10034 10035 10036 10037 10038 10039 10040 10041 10042 10043 10044 10045 10046 10047 10048 10049 10050 10051 10052 11000 11001 11002 11003 11004 11005
 127 PieceKind RING
 127 RingMarble isRolling:Boolean= number:Int= seat:Seat?= shot:RingShot?= x:Int y:Int
 127 RingShot toward:Int x:Int y:Int
@@ -348,49 +174,22 @@
 127 Sound SHOT
 127 shoot fast:Int= from:Int?= pile:PileId toward:Int=
 127 type RingMarble RingShot ring shoot
-128 PieceKind MAZE
-128 maze hole:Int?= knocks:Int= round:Int= x:Int y:Int
 128 tilt ahead:Int= aside:Int= pile:PileId
-128 type maze tilt
-129 AlleyPuck dye:Dye x:Int y:Int
-129 PieceKind ALLEY
-129 alley bumps:Int= clacks:Int= drops:Int= inHand:list<Dye>= knocks:Int= pucks:list<AlleyPuck> slides:list<Int>=
-129 type AlleyPuck alley
+128 type tilt
 130 PileView via:list<cell>=
 131 FromHost.seated out:list<String>=
 132 FromHost.showing after:Long?=
-133 Call dye:Dye finger:Finger
-133 Finger INDEX MIDDLE PINKY RING
-133 Fingertip finger:Finger seat:Seat
-133 PieceKind MAT
-133 mat call:Call degrees:Int held:list<Fingertip?> turn:Seat
 133 touch isDown:Boolean= pile:PileId spot:Int
-133 type Call Fingertip mat touch
+133 type touch
 134 FromHost.showing made:Long?=
-135 PileView on:token?= spaces:list<Piece>=
-135 token.picture 12000 12001 12002 12003 12004 12005
 136 FromGuest.use after:Long?=
-136 LensPress lens:Int seat:Seat
-136 PieceKind LENSES
-136 lenses isBuzzing:Boolean= off:Int= on:Int= pressed:Int= presses:list<LensPress>= signals:list<Int>=
 136 press button:Int=
-136 type LensPress lenses
 137 shoot behind:Int?=
 139 FromHost.showing isFirst:Boolean=
-140 Monkey by:Int= dx:Int= dy:Int= floor:Int?= link:Int= lip:Int= spin:Int= turn:Int= x:Int y:Int
-140 MonkeysHand dx:Int= dy:Int= x:Int y:Int
-140 PieceKind MONKEYS
 140 hold held:Piece?= pile:PileId
-140 monkeys catches:Int= hand:MonkeysHand?= hangs:Int= kept:Int?= landings:Int= monkeys:list<Monkey> tip:Int=
-140 type Monkey MonkeysHand hold monkeys
-141 PieceKind ICE_TRAY
-141 iceBlock down:Int= isBig:Boolean= lean:Int= tip:Int= x:Int y:Int
-141 iceTray crash:Int?= hits:list<Int>= landed:Int= strikes:Int= target:Int?= x:Int= y:Int=
+140 type hold
 141 strike fast:Int= pile:PileId position:Int x:Int= y:Int=
-141 type iceBlock iceTray strike
-143 iceBlock isOut:Boolean= turn:Int=
-143 iceTray fast:Int=
-144 monkeys isClear:Boolean=
+141 type strike
 145 Candidate fewest:Int= most:Int=
 146 PileView picked:list<Int>=
 147 Drawing done:list<Int>=
@@ -407,157 +206,28 @@
 149 Pick sitsOut:Boolean= team:Int?=
 149 Teams across:Boolean= most:Int names:list<String>
 149 type FromGuest.picks Pick Teams
-150 Deck DEVELOPMENT RESOURCE
-150 Print BRICK CHAPEL GRAIN GREAT_HALL KNIGHT LARGEST_ARMY LIBRARY LONGEST_ROAD LUMBER MARKET MONOPOLY ORE ROAD_BUILDING UNIVERSITY WOOL YEAR_OF_PLENTY
-150 PrintedBoard CATAN
-150 token.picture 13000 13001 13002 13003 13004 13005 14000 14001 14002 14003 14004 14005 14006 14007 14008 14009 14010 14011 14012 14013 14014 14015 14016 14017 14018 14019 14020 14021 14022 14023 14024 14025 14026 14027 14028 14029 14030 14031 14032 14033 14034
-151 HoopsBall spin:list<Int>= state:HoopsBallState= turned:list<Int>= x:Int y:Int z:Int
-151 HoopsBallState CHUTE CUP FREE LOADING
-151 HoopsHits cage:Int= court:Int= rim:Int= tray:Int=
-151 PieceKind HOOPS
-151 hoops balls:list<HoopsBall> hits:HoopsHits= isRolling:Boolean= snaps:list<Int>=
 151 pull far:Int= pile:PileId turn:Int=
-151 type HoopsBall HoopsHits hoops pull
-152 Ball spin:list<Int>= turned:list<Int>=
+151 type pull
 152 RingMarble spin:list<Int>= turned:list<Int>=
 153 PrintedBoard SHELVES
-156 PrintedBoard PARCHEESI
-156 token.picture 15000 15001 15002 15003
-160 PrintedBoard CATAN_LARGE
-160 token.picture 14035 14036 14037 14038 14039 14040 14041 14042 14043 14044 14045 14046 14047 14048
-161 PrintedBoard SEA_10 SEA_11 SEA_7 SEA_8 SEA_9
-161 token.picture 16000 16001 16002 16003 16004 16005 16006 16007 17000 17001 17002 17003 17004 17005 17006 17007 17008
-162 token.picture 16008
-163 PrintedBoard SEA_11_CARDS SEA_9_CARDS
-163 token.picture 17009 17010 17011 18000 18001 18002 18003 18004
-164 token.picture 17012 17013 17014 17015 17016 17017 17018 17019 17020 17021 17022 17023
-165 CardSet FOUR_SOULS
-165 Deck LOOT MONSTER TREASURE
 165 PileView counters:map<Int,Int>= sideways:list<Int>=
 165 TableView silence:String=
 165 pointat pile:PileId position:Int word:String?=
-165 scan card:String name:String set:CardSet
-165 type pointat scan
-166 PanelMake YELLOW_SCREEN
-166 litSum dollars:Int isTaken:Boolean=
+165 type pointat
 166 press after:Int=
-166 slideBoard after:Int?= lit:list<Int>= seed:Int= slides:list<list<Int>>
-166 token.picture 19000 19001 19002 19003 19004 19005 19006 19007 19008 19009 19010 19011 19012 19013 19014 19015 19016 19017 19018 19019 19020 19021 19022 19023 19024 19025 19026 19027 19028 19029 19030 19031 19032 19033 19034 19035 19036 19037 19038 19039 19040 19041 19042 19043 19044 19045 19046 19047 19048 19049 19050 19051 19052 19053 19054 19055 19056 19057 19058 19059 19060 19061 19062 19063 19064 19065 19066 19067 19068 19069 19070 19071 19072 19073 19074 19075 19076 19077 19078 19079 20000
-166 type litSum slideBoard
-167 Laid lie:Int= set:Int shape:Polyomino x:Int= y:Int=
-167 PieceKind TILING
-167 Polyomino F I1 I2 I3 I4 I5 L4 L5 N O4 P S4 T4 T5 U V3 V5 W X Y Z5
-167 TileSet dye:Dye isOut:Boolean= left:list<Polyomino> seat:Seat
-167 lay laid:Laid?= pile:PileId room:list<String>= set:Int shapes:list<Polyomino>=
-167 tiling laid:list<Laid>= sets:list<TileSet> size:Int turn:Int?=
-167 type Laid TileSet lay tiling
-170 Deck PROGRESS
-170 Print ALCHEMIST BISHOP CLOTH COIN COMMERCIAL_HARBOR CONSTITUTION CRANE DEFENDER DESERTER DIPLOMAT ENGINEER INTRIGUE INVENTOR IRRIGATION MASTER_MERCHANT MEDICINE MERCHANT MERCHANT_FLEET MINING PAPER POLITICS_CARD PRINTER RESOURCE_MONOPOLY ROADS SABOTEUR SCIENCE_CARD SMITH SPY TRADE_CARD TRADE_MONOPOLY WARLORD WEDDING
-170 PrintedBoard KNIGHTS KNIGHTS_LARGE
-170 token.picture 21000 21001 21002 21003 21004 21005 21006 21007 21008 21009 21010 21011 21012 21013 21014 21015 21016 21017 21018 21019 21020 21021 21022 21023 21024 21025 21026 21027 21028 21029 21030 21031 21032 21033 21034 21035 21036 21037 21038 21039 21040 21041 21042 21043 21044 22000 22001 22002 22003 22004 22005 22006 22007 22008 22009 22010 22011 22012 22013 22014
-180 PrintedBoard CATAN_LARGE_TALL CATAN_TALL
-180 token.picture 23000 23001 24000 24001 24002 24003 24004 24005 24006 24007 24008 24009 24010 24011 25000 25001 25002 25003 25004
-181 CardSet FOUR_SOULS_GOLD_BOX FOUR_SOULS_PLUS
-182 token.picture 26000 26001 26002 26003 26004 26005 26006 26007 26008 26009 27000 27001 27002 27003 27004 27005 27006 27007 27008
 183 Dye BROWN
 183 sketch pens:list<Dye>=
-184 FormLine asks:String isCrossed:Boolean= mark:String= text:String=
-184 PieceKind FORM
-184 fill line:Int= lines:Int most:Int pile:PileId text:String=
-184 form lines:list<FormLine> start:String= title:String=
-184 type FormLine fill form
-190 CardSet UNO_NO_MERCY
-190 CardSign DISCARD_ALL SKIP_ALL WILD_REVERSE_DRAW WILD_ROULETTE
-190 Deck MERCILESS
-200 Deck INVASION
-200 Print CAPTURE KNIGHTHOOD SWIFT_KNIGHT TREASON
-200 token.picture 28000 28001 29000 29001 29002 29003 29004 29005 29006 29007
-203 CardSet FOUR_SOULS_REQUIEM
-203 Deck ROOM
-203 PieceKind WIDE_CARD
-203 scan isWide:Boolean=
 210 FromHost.seated host:String?=
-211 Deck TRADERS
-211 Print GLASSMAKING PATROL QUARRY SWIFT_JOURNEY TOOLMAKING TRAIN_1 TRAIN_2 TRAIN_3 TRAIN_4 TRAIN_5 TRAIN_BACK_2 TRAIN_BACK_3 TRAIN_BACK_4 TRAIN_BACK_5
-211 PrintedBoard CATAN_LARGEST_TALL
-211 token.picture 30000 30001 30002 30003 30004 30005 31000 31001 31002 31003 31004 31005 31006 31007 31008 31009 31010
-212 PrintedBoard THREE_CARD_POKER
-214 token.picture 32000 32001 32002 32003 32004 32005 32006 32007 32008 32009
-215 token.picture 33000 34000 34001
-217 token.picture 8006 8007 8008 8009
-219 PanelMake ENTRY ODDS
-219 PrintedBoard HORSE_RACING
-219 RaceCall at:Int words:String
-219 horseRace backed:list<Int>?= calls:list<RaceCall>= horses:list<String> number:Int title:String ways:list<list<Int>>=
-219 token.picture 35000 35001 35002 35003 35004 35005 35006 35007
-219 type RaceCall horseRace
 221 PileView sources:list<PileId>=
-221 TableView inPennies:Boolean=
-225 Deck EVENT
-225 Print CALM_SEAS_12 CALM_SEAS_9 CONFLICT EARTHQUAKE EPIDEMIC_6 EPIDEMIC_8 GOOD_NEIGHBORS HARBORMASTER LABOR_10 LABOR_11 LABOR_3 LABOR_4 LABOR_5 LABOR_6 LABOR_8 LABOR_9 NEIGHBORLY_ASSISTANCE_10 NEIGHBORLY_ASSISTANCE_11 NEW_YEAR PLENTIFUL_YEAR ROBBER_ATTACKS ROBBER_FLEES TOURNAMENT TRADE_ADVANTAGE
-226 PrintedBoard OCEAN_11 OCEAN_12 OCEAN_13 SEA_12
-226 token.picture 36000 36001 36002 37000 37001 37002 37003 37004 37005 37006 37007 37008 37009 37010 37011 37012 37013 37014 37015 37016 37017 37018 37019 37020 37021 37022 37023 37024 37025 37026 37027 37028 37029 37030 37031 37032 37033 37034 37035 37036 37037 37038 37039 37040 37041 37042 37043 37044 37045 37046 37047 37048 37049 37050 37051 37052 37053 37054 37055 37056 37057 37058 37059 37060 37061 37062 37063 37064 37065 37066 37067 37068 37069 37070 37071 37072 37073 38000
-227 token.picture 36003 36004 36005 36006 36007 36008 36009 36010 36011 36012 36013 37074 37075 37076 37077 37078 37079 37080 37081 37082 37083 37084 37085 37086 37087 37088 37089 37090 37091 37092 37093 37094 37095 37096 37097 37098 37099 37100 37101 37102 37103 37104 37105 37106 37107 37108 37109 37110 37111 37112 37113 37114 37115 37116 37117 37118 37119 37120 37121 37122 37123 37124 37125 38001 38002
-228 PieceKind BLOCK_TOWER
-228 TowerStage FELL LAY LEFT STOOD TAKE
-228 blockTower held:Int?= knocked:Int= levels:list<list<Int>>= moved:map<Int,list<Int>>= rest:list<list<Int>>= rubs:Int= stage:TowerStage= stuck:Int= thick:list<Int>= told:Int= turn:Int=
-228 type blockTower
-229 Deck CAMELOT QUEST REGALIA
-229 Print BLACK_BALL CROWN EVIL GOOD LADY_OF_THE_LAKE MERLIN MERLINS_ASSASSIN MINION_A MINION_B MINION_C MORDRED MORGANA OBERON PERCIVAL QUEST_2 QUEST_3 QUEST_4 QUEST_4_TWICE QUEST_5 QUEST_5_TWICE QUEST_FAIL QUEST_FAILED QUEST_SUCCEEDED QUEST_SUCCESS SERVANT_A SERVANT_B SERVANT_C SERVANT_D SERVANT_E SHIELD WHITE_BALL
-230 Bonus isOver:Boolean= picks:Int popped:list<Hidden>=
-230 Bubbles before:list<Int>= blown:list<Int>= bursts:list<Int>= isBoosted:Boolean= next:list<Int>= rose:list<Int>=
-230 FreeGames isOver:Boolean= of:Int played:Int
-230 Hidden games:Int picks:Int=
-230 LineWin count:Int line:Int pays:Int rows:String
-230 PieceKind KEY
-230 PrintedBoard OCEAN_MAGIC
-230 Reel at:Int from:String ring:String
-230 slotScreen bet:Int= bonus:Bonus?= bubbles:Bubbles= credits:Int= free:FreeGames?= held:list<Int>= isAside:Boolean= isHurried:Boolean= isStill:Boolean= land:list<Int>= lines:list<LineWin>= lit:list<Int>= pays:Int= reels:list<Reel> wilds:list<Int>= won:Int=
-230 token.picture 39000 39001 39002 39003 39004 39005 39006 39007 39008 39009 40000 40001 40002 40003 40004 40005 40006 40007 40008 40009 41000 41001
-230 type Bonus Bubbles FreeGames Hidden LineWin Reel slotScreen
 231 LaneBed TABLE
 231 LaneDisk side:Int spin:list<Int>= turned:list<Int>= x:Int y:Int z:Int=
 231 PieceKind LANE
 231 lane along:Int= bed:LaneBed disks:list<LaneDisk> falls:Int= next:Int?= scores:list<Int>= strikes:Int=
 231 type LaneDisk lane
 232 LaneBed COURT
-233 Big before:list<Int>= blown:list<Int>= bursts:list<Int>=
-233 Bubbles big:Big=
-233 PrintedBoard OCEAN_MAGIC_GRAND
-233 slotScreen cabinet:PrintedBoard=
-233 type Big
 234 shoot twist:Int=
 235 LaneBed COURT
-236 PrintedBoard CASH_MACHINE GREEN_MACHINE
-236 ReelSpin at:list<Int> from:Int= isRed:Boolean= stops:list<Int>
-236 moneyReels bet:Int cabinet:PrintedBoard counts:Int= credits:Int= from:list<Int> grows:Int= isAside:Boolean= pays:Int= played:Int rings:list<String> spins:list<ReelSpin>= waits:Int=
-236 token.picture 42000 42001 42002 42003 42004 42005 43000 43001 44000 44001 44002 44003 44004 44005 44006 44007 44008 44009 45000 45001
-236 type ReelSpin moneyReels
-237 PrintedBoard OCEAN_MAGIC_GRAND
-238 Goal buyIn:Int= start:Int=
-239 CardSet NETRUNNER
-239 Deck CORP RUNNER
-240 FreeGames times:Int=
-240 PrintedBoard TRIPLE_RED_HOT
-240 moneyReels free:FreeGames?= lines:list<LineWin>= won:Int=
-240 token.picture 46000 46001 46002 46003 46004 46005 46006 46007 46008 46009 47000 47001 47002 47003
-241 Patch ARGYLE BUTTERCUPS CANDY_STRIPES CIRCLES DAISIES DIAMONDS HEARTS LEATHER LEAVES LILACS LILIES LINEN MEDALLIONS MOSS OGEES PEACHES PETALS PINSTRIPES PINWHEELS PLAID POLKA_DOTS RIBBONS RINGS ROSETTES SCALES SNOWFLAKES SPECKLES SQUARES SUNFLOWERS TILES TRELLIS VALENTINES VINES WAVES
-241 PieceKind QUILTING
-241 Polyomino F6 H7 M6 P6 S6 T6 U6 W6 X6 X7 X8 Y6 Z6
-241 Quilt at:Int= buttons:Int hasTile:Boolean= laid:list<Laid>=
-241 quilting hasLeather:Boolean= quilts:list<Quilt> ring:list<Patch>= turn:Int?=
-241 type Quilt quilting
-242 mat landing:list<Seat>?= turn:Seat?
-243 PieceKind TISSUE_HOOP
-243 TissueHit at:Int loud:Int
-243 TissueMarble number:Int x:Int y:Int z:Int
-243 tissueHoop clatter:list<TissueHit>= knocks:list<TissueHit>= marbles:list<TissueMarble>= rips:list<Int>= sag:String tick:Int= tissues:Int= torn:list<Int>= wet:String
-243 tweezers drop:Int?= grips:Int= marble:Int?= seat:Seat x:Int= y:Int= z:Int=
-243 type TissueHit TissueMarble tissueHoop tweezers
-244 PieceKind FILINGS
 244 Scene drawings:map<Int,Drawing>=
-244 filings number:Int
-244 type filings
 245 Confidence by:Seat number:Int text:String
 245 FromGuest.confide match:Int text:String to:list<Seat>
 245 FromHost.confided confidences:list<Confidence>
@@ -568,45 +238,17 @@
 246 Handling isClosed:Boolean= order:list<Int> up:list<Int>=
 246 PileView isHandled:Boolean=
 246 type FromGuest.handle Handling
-247 Clack BOARD CAGE DIVE FALL KICK SNAP STEP TIP TOOTH TUB
-247 Clacked at:Int clack:Clack loud:Int=
-247 LoosePiece BOOT BUCKET CAGE DIVER MARBLE
-247 MovingPart BOARD BOOT BUCKET CAGE DIVER MARBLE SECOND_MARBLE SIGN
-247 PieceKind CONTRAPTION
-247 PieceKind PART
-247 Placement along:Int aside:Int=
-247 PrintedBoard MOUSETRAP
-247 Way frames:Int from:Int lean:list<Int> near:list<Int> right:list<Int> rolls:list<Int>= tip:list<Int> up:list<Int>
-247 chainReaction heard:list<Clacked>= ways:map<MovingPart,Way>
-247 contraption built:Int= falls:Int= held:LoosePiece?= jolt:Int= lies:map<LoosePiece,Placement>= told:Int= turned:Int=
-247 token.picture 48000 48001 48002 48003 48004 49000 49001 49002 49003 49004 49005 49006 49007 49008 49009 49010 49011 49012 49013 49014 49015 49016 49017 49018 49019 49020 49021 49022 49023
-247 type Clacked Placement Way chainReaction contraption
 248 PileLayout
 249 PileLayout
-250 CardSet HANABI
-250 Deck FIREWORKS
 250 PileView tags:map<Int,Tag>=
 250 Tag dye:Dye?= text:String
-250 token.picture 50000 50001 50002 50003
 250 type Tag
-251 CardSet MAGICAL_ATHLETE
-251 Deck RACERS
-251 DieShape ROUNDED
 251 Dye PINK
-251 PrintedBoard MILDMILE WILDWILDS
-251 token.picture 51000 51001 51002 51003 51004 51005 51006 51007 51008 51009 51010 51011 51012 51013 51014 51015 51016 51017 51018 51019 51020 51021 51022 51023 51024 51025 51026 51027 51028 51029 51030 51031 51032 51033 51034 51035 52000 52001 52002 52003 52004 52005
-253 Person ABBY AISHA AMARA AMIR ANGUS ARCHIE ARJUN BARRY BASIL BELLA BORIS BRENDA BRUNO CARLOS CARMEN CHESTER CHLOE CLYDE COCO CORA DAISY DAMIEN DEXTER DIANA DIEGO DUNCAN EARL EDNA ELVIS ERNIE FARAH FELIX FINN FIONA FLORA FLOYD FRANCO GINA GRACE GUS HANA HAZEL HUGO IGOR INGRID IRIS IVAN JACK JADE JAMAL JANET JENNY JINX KATE KENT KEVIN KIRA KITTY KOFI LAYLA LENA LEO LILY LOLA LOUIS LUCY MABEL MARCUS MAYA MEI MERLIN MILO MONA NADIA NICK NORA OLIVE OSCAR PEARL PENNY RAJ ROCKY ROSA RUBY RUSTY SHADOW SOFIA STAN STELLA TESS THEO TOBY TUT VERA VICTOR WANDA WINSTON ZACK ZIGGY ZOE
 254 token.picture 53000
-256 Sound JEER
 256 phrase isCrossed:Boolean=
-257 CardSet QUIDDLER
-257 Deck ILLUMINATED
 257 play isSpelled:Boolean=
 258 Bid
 259 TableView highToLow:list<Rank>=
-260 Deck ARTICLES BALLOTS WEIMAR
-260 Print CHANCELLOR FASCIST_A FASCIST_B FASCIST_C FASCIST_PARTY FASCIST_POLICY HITLER JA LIBERAL_A LIBERAL_B LIBERAL_C LIBERAL_D LIBERAL_E LIBERAL_F LIBERAL_PARTY LIBERAL_POLICY NEIN PARTY_CARD PRESIDENT
-260 PrintedBoard REICHSTAG REICHSTAG_7 REICHSTAG_9
 261 FromHost.showing replaysAt:Long= replaysFrom:Int?=
 262 Candidate isNiche:Boolean=
 263 Candidate difficulty:Difficulty?=
@@ -616,37 +258,10 @@
 264 FromGuest.askOverview game:String
 264 FromHost.overviewOf game:String glimpse:Example? overview:String
 264 type FromGuest.askOverview FromHost.overviewOf
-265 MovingPart HAND POST
-265 contraption
-266 CardSet WERE_DOOMED
-266 Deck DOOM
-266 Paper BLACK CREAM
-266 token.picture 54000 54001 54002 54003 54004 55000 55001 55002 55003 55004 55005 55006 55007 55008 55009 55010 55011 55012 55013 55014 55015 55016 55017 55018 55019 55020 55021 55022 55023 55024 55025 55026 55027 55028 55029 56000 56001 56002 56003 56004 56005 56006 56007 56008 56009 57000
 268 branch pile:PileId
 268 type branch
-269 yard balls:list<YardBall> racers:list<Racer>
-270 Standing near:Int right:Int turn:Int=
-270 contraption beside:map<Int,Standing>= slip:chainReaction?=
-271 Dart turn:Int x:Int y:Int
-271 Deck SCRAWLED
-271 FingerSpot dye:Dye?= isDown:Boolean= seat:Seat y:Int=
-271 Flight from:Int millis:Int
-271 PanelMake BLUE_TAPE GOLD_TAPE STOPWATCH
-271 Paper INKED RULED
-271 PieceKind FINGER_SPOTS
-271 PondLook GRAPES HIPPOS
-271 PrintedBoard BROKEN_BOTTLE PLANK
-271 dartboard flies:Flight?= stuck:list<Dart>=
-271 fingerSpots phase:Int= seconds:Int?= spots:list<FingerSpot>
-271 pond look:PondLook=
-271 token.picture 58000 58001 58002 58003 58004 58005 58006 58007 59000 59001 59002 59003 59004 59005 60000 60001 61000 61001 61002 61003 61004 61005 61006 61007 61008 61009 61010 61011 61012 61013 61014 61015 61016 61017 61018 61019 61020 61021 61022 61023 62000 62001 62002 62003 62004 62005
-271 type Dart FingerSpot Flight dartboard fingerSpots
-272 CardSet DOMINION
-272 Deck KINGDOM
-273 PieceKind SQUARE_TILE
-273 PrintedBoard TSURO
+271 PanelMake BLUE_TAPE GOLD_TAPE
 273 play turn:Int?=
-273 token.picture 63000 63001 63002 63003 63004 63005 63006 63007 63008 63009 63010 63011 63012 63013 63014 63015 63016 63017 63018 63019 63020 63021 63022 63023 63024 63025 63026 63027 63028 63029 63030 63031 63032 63033 63034 63035 63036 64000 64001 64002 64003 64004 64005 64006 64007
 274 lane
 275 PanelMake LIT_PAPER PICKED_PAPER TORN_PAPER
 275 PrintedBoard THEATER THEATER_DARK THEATER_DOOR THEATER_RED
@@ -668,24 +283,13 @@
 279 PocketRing bends:list<PoolBend>= number:Int team:Int? x:Int y:Int z:Int=
 279 pocketBoard from:list<Int>= hasLine:Boolean= hits:list<PocketHit>= rings:list<PocketRing> sides:list<Seat?> strays:Int= teams:list<list<Seat>> tick:Int= widest:Int=
 279 type PocketHit PocketRing pocketBoard
-280 token.picture 68000 68001 68002 68003 68004 68005 68006 68007 69000 69001 69002
 281 written
-282 PieceKind HEX_TILE
-282 token.picture 70000 70001 70002 70003 70004 70005 70006 70007 70008 70009 70010 70011 70012 70013 70014 70015
 283 Deck GOALS
 283 Print FLUSH FLUSH_OF_4 FULL_HOUSE STRAIGHT STRAIGHT_OF_4 THREE_OF_A_KIND TWO_PAIR
 284 Print EIGHT_OF_ONE_COLOR FOUR_FACE_CARDS JUMP_AHEAD KICKER SIX_EVENS SUITED_21 THREE_PAIR
-285 Wedge isGlittering:Boolean= token:String=
-285 WedgeColor AMBER ROSE ROYAL_BLUE
 286 PileView isNumbered:Boolean=
 288 FromHost.exampleFor packed:String?=
 289 PrintedBoard SHELF_SETS
-290 PrintedBoard PEGGAME
-290 token.picture 71000 71001 71002 71003 71004 71005 71006 71007 71008 71009 71010 71011 71012 71013 71014 71015
-291 CardSet MUNCHKIN
-291 Deck DUNGEON_DOORS DUNGEON_TREASURES
-292 CardSet EXPLODING_KITTENS
-292 Deck KITTENS
 293 PrintedBoard CHESS_FOR_THREE
 294 PieceColor BLUE GREEN
 294 PrintedBoard CHESS_FOR_FOUR
@@ -693,10 +297,4 @@
 295 play least:Int?=
 296 FromHost.missed match:Int packed:String
 296 type FromHost.missed
-297 PieceKind BALL
-297 token.picture 72000 72001 72002 72003
-298 PrintedBoard STRATEGO_FOR_THREE STRATEGO_FOR_FOUR
-298 SoldierRole CANNON
-298 token.picture 73000 73001 73002 73003
-299 PrintedBoard STRATEGO_LAKE_FOR_THREE STRATEGO_LAKE_FOR_FOUR
 300 Guide notes:map<String,list<String>>=

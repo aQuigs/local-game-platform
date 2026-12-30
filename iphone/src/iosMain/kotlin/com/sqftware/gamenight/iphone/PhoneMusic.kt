@@ -26,11 +26,11 @@ import platform.UIKit.UIApplicationDidBecomeActiveNotification
 /** How many seconds of a piece are decoded ahead of what is heard, rather than all of it, which would take 60 MB. */
 private const val AHEAD = 3
 
-/** Recorded music, which gives way to anything else the phone plays, a game's [own] included. */
-fun phoneMusic(speaker: Speaker, own: Flow<Boolean>): Music {
+/** Recorded music, which gives way to anything else the phone plays. */
+fun phoneMusic(speaker: Speaker): Music {
     val player = AVAudioPlayerNode().also { speaker.connect(2, it) }
 
-    return Jukebox(playsElsewhere(), own, record = { PhoneRecord(it, player, speaker) })
+    return Jukebox(playsElsewhere(), record = { PhoneRecord(it, player, speaker) })
 }
 
 private fun playsElsewhere() = callbackFlow {

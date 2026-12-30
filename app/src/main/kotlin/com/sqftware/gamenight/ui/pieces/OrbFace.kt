@@ -6,12 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -24,11 +19,7 @@ import com.sqftware.gamenight.table.Orb
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
-internal val OrbSheet = PictureSheet(R.drawable.orbs, columns = Dye.IVORY.ordinal, rows = 7, room = 1.3f)
-
-/** The lid over pegs that are not seen, and how wide it is over each, for the width of that. */
-private val Lid = arrayOf(0.02f to Color(0xFFD09A80), 0.08f to Color(0xFFA5654A), 0.88f to Color(0xFF8F5138), 1f to Color(0xFF4E241A))
-private const val LID = 1.56f
+internal val OrbSheet = PictureSheet(R.drawable.orbs, columns = Dye.IVORY.ordinal, rows = 5, room = 1.3f)
 
 /** How large one is that only marks a place. */
 private const val MARK = 0.4f
@@ -36,13 +27,13 @@ private const val MARK = 0.4f
 /** The row of marbles that are all made so, and none for those that each game has its own of. */
 internal val MarbleMake.row get() = when (this) {
     MarbleMake.CLASSIC -> null
-    MarbleMake.SOLID -> 4
-    MarbleMake.CATS_EYE -> 5
-    MarbleMake.SWIRL -> 6
+    MarbleMake.SOLID -> 2
+    MarbleMake.CATS_EYE -> 3
+    MarbleMake.SWIRL -> 4
 }
 
 /** Pieces each called a [noun], from this [row] of their pictures, unless each [isMarble] and the host likes those of another make. */
-internal class OrbLook(private val row: Int, private val noun: String, private val isMarble: Boolean = false, override val isMarker: Boolean = false) : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
+internal class OrbLook(private val row: Int, private val noun: String, private val isMarble: Boolean = false) : PieceLook(aspect = 1f, corner = 0.5f, R.plurals.pieces_described) {
     override val isCounted get() = false
     override val pick get() = R.string.table_pick_piece
 
@@ -58,15 +49,8 @@ internal class OrbLook(private val row: Int, private val noun: String, private v
                 // Not in a layer of its own, which would cut off its shadow
                 .graphicsLayer(alpha = if (dimmed) 0.45f else 1f, compositingStrategy = CompositingStrategy.ModulateAlpha)
                 .scale(if (orb?.isMark == true) MARK else 1f)
-                .drawBehind { if (orb == null) lid() else with(OrbSheet) { draw(picture, orb.color.ordinal, row) } }
+                .drawBehind { if (orb != null) with(OrbSheet) { draw(picture, orb.color.ordinal, row) } }
                 .clearAndSetSemantics { if (speaks && orb != null) contentDescription = "${orb.color.title} ${if (orb.isMark) "mark" else noun}" },
         )
     }
-}
-
-/** So wide that those side by side are one. */
-private fun DrawScope.lid() {
-    val across = size.width * LID
-
-    drawRect(Brush.verticalGradient(*Lid, startY = -size.height * 0.04f), Offset((size.width - across) / 2, -size.height * 0.04f), Size(across + 1, size.height * 1.08f))
 }

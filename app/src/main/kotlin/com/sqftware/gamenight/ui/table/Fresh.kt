@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.ui.table
 
-import com.sqftware.gamenight.table.Deed
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PieceKind
@@ -54,8 +53,7 @@ internal data class Fresh(val view: TableView? = null, val held: List<Piece?> = 
 
         val pile = now.handOf(seat)
         val hand = pile?.pieces.orEmpty()
-        // A deed is the same one once it is mortgaged
-        val gained = hand.without(held).filterNot { it is Deed && held.any { old -> old is Deed && old.property == it.property } }
+        val gained = hand.without(held)
         // What was laid down for now is taken back by itself, and never as others are drawn
         val came = if (gained.without(away).isEmpty()) emptyList() else gained
         val isDealt = came.size * 2 > hand.size

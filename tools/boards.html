@@ -46,48 +46,6 @@ function pits() {
     `];
 }
 
-/** Mastermind's board, of six by twelve cells: where the code is hidden, ten rows of holes with small ones beside them, and a tray of pegs. */
-function pegholes() {
-    const [w, h, columns, rows] = [100, 72, 6, 12];
-    const engraved = (d) => `<path d="${d}" transform="translate(0 2)" fill="none" stroke="#c08a70" stroke-width="2.5" opacity=".6"/><path d="${d}" fill="none" stroke="#4e241a" stroke-width="2.5"/>`;
-    const hole = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r * 1.6}" fill="url(#ring)"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#deep)"/>`;
-    const sunk = (x, y, width, height) => `
-        <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="6" fill="#6b3526"/><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="6" fill="url(#sunk)"/>
-        <rect x="${x + 1.5}" y="${y + 1.5}" width="${width - 3}" height="${height - 3}" rx="5" fill="none" stroke="url(#edge)" stroke-width="3"/>`;
-    // It bulges around each hole
-    const cloud = (y) => {
-        const side = (up) => each(3, (at) => {
-            const x = w * (2.5 + (up < 0 ? at : 3 - at));
-            const on = -up;
-
-            return `C${x + on * 34} ${y + up * 32} ${x + on * 34} ${y + up * 22} ${x + on * 50} ${y + up * 22}C${x + on * 66} ${y + up * 22} ${x + on * 66} ${y + up * 32} ${x + on * 100} ${y + up * 32}`;
-        });
-
-        return `M250 ${y - 32}${side(-1)}A32 32 0 0 1 550 ${y + 32}${side(1)}A32 32 0 0 1 250 ${y - 32}Z`;
-    };
-    const row = (at) => {
-        const y = h * (at + 1.5);
-        const peg = at % 3 === 1 ? `M14 ${y - 8}h16v16h-16z` : `M30 ${y}a8 8 0 1 1 -16 0a8 8 0 1 1 16 0`;
-
-        return engraved(cloud(y)) + engraved(`M44 ${y + 32}V${y - 32}H156V${y + 18}`) + engraved(peg) + engraved(`M22 ${y - 28}v16M22 ${y + 12}v16`) +
-            each(4, (across) => hole(w * (across + 2.5), y, 13)) + [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([right, down]) => hole(100 + right * 16.6, y + down * 16.6, 5)).join('');
-    };
-
-    return [w * columns, h * rows, `
-        ${noise('swirl', .02, .09, [.74, .5, .4], 1.5)}${noise('fleck', .09, .4, [.3, .12, .08], .9)}
-        ${gradient('ring', [[0, '#000', .5], [.6, '#4e241a', .9], [.7, '#b57d64', .95], [.88, '#a06a52', .8], [.94, '#4e241a', .9], [1, '#4e241a', 0]])}
-        ${gradient('deep', [[0, '#0b0605'], [.7, '#1a0e0a'], [1, '#2a1c18']])}
-        ${gradient('sunk', [[0, '#000', .5], [.25, '#000', .2], [1, '#fff', .05]], 'x1="0" y1="0" x2="0" y2="1"', 'linearGradient')}
-        ${gradient('edge', [[0, '#000', .5], [.5, '#000', .1], [1, '#fff', .3]], 'x1="0" y1="0" x2="0" y2="1"', 'linearGradient')}
-    `, `
-        <rect width="${w * columns}" height="${h * rows}" fill="#8a4b36"/><g transform="rotate(-24 300 432)"><rect x="-400" y="-300" width="1400" height="1500" filter="url(#swirl)" opacity=".5"/></g><rect width="${w * columns}" height="${h * rows}" filter="url(#fleck)" opacity=".6"/>
-        ${sunk(203, 3, 394, h - 6)}${each(4, (at) => hole(w * (at + 2.5), h / 2, 13))}
-        ${['MASTER', 'MIND'].map((word, at) => [[-1.6, '#d09a80'], [1.6, '#4e241a'], [0, '#955740']].map(([off, color]) => `<text x="100" y="${h / 2 - 5 + at * 27 + off}" text-anchor="middle" font-family="Jost, Futura, sans-serif" font-weight="700" font-size="27" textLength="${at ? 92 : 150}" lengthAdjust="spacingAndGlyphs" fill="${color}">${word}</text>`).join('')).join('')}
-        ${each(10, row)}
-        ${sunk(3, h * 11 + 3, w * columns - 6, h - 6)}
-    `];
-}
-
 /** A go board of so many lines each way, which cross in the middle of its cells. */
 function crossings(lines) {
     const cell = Math.round(1080 / lines);
@@ -104,36 +62,6 @@ function crossings(lines) {
         <rect width="${whole}" height="${whole}" fill="url(#wood)"/><rect width="${whole}" height="${whole}" filter="url(#grain)"/><rect width="${whole}" height="${whole}" filter="url(#fine)"/>
         ${each(lines, (line) => `<path d="M${at(line)} ${at(0)}V${at(lines - 1)}M${at(0)} ${at(line)}H${at(lines - 1)}" stroke="#1a1408" stroke-width="${line % (lines - 1) ? 2.6 : 4}" stroke-linecap="square"/>`)}
         ${stars.flatMap((column) => stars.filter((row) => isStar(column, row)).map((row) => `<circle cx="${at(column)}" cy="${at(row)}" r="${Math.max(cell * .09, 6)}" fill="#1a1408"/>`)).join('')}
-    `];
-}
-
-/** The battlefield of Stratego, of ten by ten squares, with two lakes. */
-function field() {
-    const [cell, whole] = [100, 1000];
-    // A blob around a point, so rough, by waves that close up on themselves
-    const blob = (x, y, r, rough, phase) => `M${each(72, (at) => {
-        const turn = at * Math.PI / 36;
-        const out = r * (1 + rough * (Math.sin(turn * 3 + phase) * .5 + Math.sin(turn * 7 + phase * 2) * .3 + Math.sin(turn * 13 + phase * 3) * .2));
-
-        return `${at ? 'L' : ''}${(x + out * Math.cos(turn)).toFixed(1)} ${(y + out * Math.sin(turn)).toFixed(1)}`;
-    })}Z`;
-    const lake = (x) => `
-        ${[150, 132, 116].map((r, at) => `<path d="${blob(x, 500, r, .1, at + x)}" fill="#4e9a3a" opacity=".3"/>`).join('')}
-        <path d="${blob(x, 500, 97, .07, x)}" fill="#5a3a1e"/><path d="${blob(x, 502, 92, .08, x)}" fill="#f4f8f4"/><path d="${blob(x, 503, 87, .08, x)}" fill="url(#water)"/>
-        ${[[-40, -34, 34], [12, -14, 44], [-52, 12, 30], [-6, 34, 50], [28, 56, 24]].map(([across, down, long]) => `<path d="M${x + across} ${500 + down}q${long / 4} -7 ${long / 2} 0t${long / 2} 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`).join('')}`;
-    const bush = (x, y, r, phase) => `<path d="${blob(x + 5, y + 7, r, .16, phase)}" opacity=".25"/><path d="${blob(x, y, r, .16, phase)}" fill="#2e7d4a"/><path d="${blob(x - r * .18, y - r * .2, r * .66, .2, phase + 2)}" fill="#3f9657"/><path d="${blob(x - r * .3, y - r * .34, r * .3, .2, phase + 4)}" fill="#5cb06a"/>`;
-    // Along its edges, and the same from either side
-    const bushes = [[0, 30, 90], [110, -20, 70], [20, 170, 66], [-20, 300, 56], [250, -30, 58], [-24, 470, 52], [400, -40, 56], [1000, 30, 90], [890, -20, 70], [980, 170, 66], [1020, 300, 56], [750, -30, 58], [600, -40, 56]];
-
-    return [whole, whole, `
-        ${noise('turf', .02, .03, [.2, .42, .12], 1.5)}${noise('blades', .5, .25, [.12, .34, .08], .9)}
-        ${gradient('grass', [[0, '#c9c44a'], [.22, '#a8cc5a'], [.6, '#82c255'], [1, '#62ac45']], 'cx=".5" cy=".5" r=".72"')}
-        ${gradient('water', [[0, '#b8e2f4'], [.6, '#8cc8e8'], [1, '#5ea6d2']])}
-    `, `
-        <rect width="${whole}" height="${whole}" fill="url(#grass)"/><rect width="${whole}" height="${whole}" filter="url(#turf)" opacity=".55"/><rect width="${whole}" height="${whole}" filter="url(#blades)" opacity=".5"/>
-        ${bushes.flatMap(([x, y, r], at) => [bush(x, y, r, at), bush(whole - x, whole - y, r, at + .5)]).join('')}
-        ${each(9, (line) => `<path d="M${(line + 1) * cell} 0V${whole}M0 ${(line + 1) * cell}H${whole}" stroke="#23401c" stroke-width="2.4" opacity=".6"/>`)}
-        ${lake(300)}${lake(700)}
     `];
 }
 
@@ -165,7 +93,7 @@ function dimples() {
     `];
 }
 
-for (const [title, draw] of Object.entries({ pits, pegholes, field, dimples, crossings9: () => crossings(9), crossings13: () => crossings(13), crossings19: () => crossings(19) })) {
+for (const [title, draw] of Object.entries({ pits, dimples, crossings9: () => crossings(9), crossings13: () => crossings(13), crossings19: () => crossings(19) })) {
     const [width, height, defs, drawing] = draw();
     const board = new Image();
     board.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs}</defs>${drawing}</svg>`)}`;

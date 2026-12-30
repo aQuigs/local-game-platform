@@ -9,7 +9,6 @@ import { lesson, longestWord } from './lessons.js';
 import { goalText, nightScores } from './night.js';
 import { invite, player } from './opened.js';
 import { drawPiece } from './pieces.js';
-import { rising } from './rise.js';
 import { followSeats } from './seatrow.js';
 import { laySets } from './sets.js';
 import { layShelves, openShelf } from './shelves.js';
@@ -31,7 +30,7 @@ export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
     const drawn = () => h('main', { id: page.id }, screen(state, offer, mine, browsing, act), state.place && !state.parted && [arrivals(state.chat, act), chatting && chatPanel(state, chatting, act)], mine.reading === 'guide' && state.place && overAll(state.place.game, [guide(state), houseRules(state.place)], act.read), mine.reading === 'settings' && state.place && settingsSheet(act), state.place && mine.isLeaving && leaveSheet(state, act));
     const fresh = drawn();
 
-    const [rise, zoom, handle] = [rising, zooming, handling].map((motion) => motion(page, fresh));
+    const [zoom, handle] = [zooming, handling].map((motion) => motion(page, fresh));
 
     flying(page, () => {
         update(page, fresh);
@@ -45,7 +44,6 @@ export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
         followSeats();
         layShelves();
     }, mine);
-    rise();
     zoom();
     handle();
 }
@@ -127,7 +125,7 @@ function teamPicker({ game, teams, picks = [], seat, watching }, act) {
 }
 
 // What each category of games is called, by the medium it goes by, as the app's `GameCategory` has them
-const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', MARBLE: 'Marbles', BLOCK: 'Coordination', PAPER: 'Words', PHRASE: 'Social', PANEL: 'Shows', COIN: 'Gambling' };
+const CATEGORIES = { CARD: 'Cards', DIE: 'Dice', DOMINO: 'Tiles', CHECKER: 'Board', MARBLE: 'Marbles', BLOCK: 'Coordination', PAPER: 'Words', PHRASE: 'Social' };
 
 // What each trait of a game can be, as the app's `Traits` have them
 const TRAITS = { difficulty: { EASY: 'Easy', MODERATE: 'Moderate', HARD: 'Hard' }, length: { SHORT: 'Short', MEDIUM: 'Medium', LONG: 'Long' } };

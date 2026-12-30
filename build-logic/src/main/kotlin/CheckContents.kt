@@ -30,7 +30,7 @@ abstract class CheckContents : DefaultTask() {
 
         logger.lifecycle(held)
         check(twice.isEmpty()) { "The app holds ${twice.size} files more than once, so have one copy read wherever it is needed:\n" + twice.take(10).joinToString("\n") { same -> same.joinToString(" = ") { it.name } } }
-        check(megabytes <= limit.get()) { "$held. Shrink what was added, as the new-game skill says of art. For what is left, raise the limit, and say why in the PR" }
+        check(megabytes <= limit.get()) { "$held. Shrink what was added. For what is left, raise the limit, and say why in the PR" }
         check(megabytes > limit.get() - SPARE) { "$held. Lower the limit to ${megabytes.toInt() + 2}, for what was saved to stay so" }
     }
 

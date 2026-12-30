@@ -39,18 +39,14 @@ import com.sqftware.gamenight.breaksBetweenWords
 import com.sqftware.gamenight.choose
 import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.games.catalog.Catalog
-import com.sqftware.gamenight.games.clue.Clue
-import com.sqftware.gamenight.games.dealornodeal.DealOrNoDeal
 import com.sqftware.gamenight.games.dominoes.Dominoes
+import com.sqftware.gamenight.games.hearts.Hearts
 import com.sqftware.gamenight.games.pig.Pig
-import com.sqftware.gamenight.games.roulette.Roulette
+import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.solitaire.Solitaire
 import com.sqftware.gamenight.games.speed.Speed
-import com.sqftware.gamenight.games.twister.Mats
-import com.sqftware.gamenight.games.twister.Twister
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.games.war.WarState
-import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.nameField
 import com.sqftware.gamenight.show
@@ -108,7 +104,7 @@ class SetupScreenTest {
 
     @Test
     fun onlyTheWaysTheGameCanBePlayedAreOffered() {
-        var setup by mutableStateOf(Screen.Setup(Yahtzee, players = 2, Rules.DEFAULT))
+        var setup by mutableStateOf(Screen.Setup(ShutTheBox, players = 2, Rules.DEFAULT))
         compose.show { SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {}) }
 
         fun offered() = ways.filter { compose.shows(it) }
@@ -127,7 +123,7 @@ class SetupScreenTest {
 
     @Test
     fun eachWayToPlayIsReadWholeInTwoLinesAtMostOnASmallPhoneInLargeText() {
-        show(Screen.Setup(Yahtzee, players = 2, Rules.DEFAULT), phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp)) then DeviceConfigurationOverride.FontScale(1.3f))
+        show(Screen.Setup(ShutTheBox, players = 2, Rules.DEFAULT), phone = DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 640.dp)) then DeviceConfigurationOverride.FontScale(1.3f))
 
         for (way in ways) {
             val words = compose.onNodeWithText(way, useUnmergedTree = true).fetchSemanticsNode().layout
@@ -139,13 +135,13 @@ class SetupScreenTest {
 
     @Test
     fun aGameThatDealsHandsIsDealtAndAnyOtherStarted() {
-        var setup by mutableStateOf(Screen.Setup(Yahtzee, players = 2, Rules.DEFAULT, sharing = true))
+        var setup by mutableStateOf(Screen.Setup(ShutTheBox, players = 2, Rules.DEFAULT, sharing = true))
         compose.show { SetupScreen(setup, onChange = {}, onInvite = {}, onDeal = {}, onBack = {}, onTell = {}) }
 
         compose.onNodeWithText("Start").assertExists()
         compose.onNodeWithText("Deal").assertDoesNotExist()
 
-        for (game in listOf(War, Dominoes, Solitaire, Clue)) {
+        for (game in listOf(War, Dominoes, Solitaire, Hearts)) {
             setup = setup.copy(game = game)
             compose.onNodeWithText("Deal").assertExists()
         }
@@ -170,7 +166,7 @@ class SetupScreenTest {
 
     @Test
     fun aPhoneIsSharedByTwoAtLeast() {
-        show(Screen.Setup(DealOrNoDeal, players = 2, Rules.DEFAULT, sharing = true))
+        show(Screen.Setup(ShutTheBox, players = 2, Rules.DEFAULT, sharing = true))
 
         compose.onNodeWithTag("players:1").assertDoesNotExist()
         compose.onNodeWithTag("players:2").assertIsSelected()
@@ -352,16 +348,6 @@ class SetupScreenTest {
     }
 
     @Test
-    fun aSmallestBetTooBigForTheBuyInSaysWhatItNeeds() {
-        show(Screen.Setup(Roulette, players = 2, Rules.DEFAULT))
-
-        compose.choose("roulette.least", 5_000)
-
-        assertEquals(listOf("To set Smallest bet to $5,000, set Buy-in to $50,000 or more."), told)
-        assertEquals(emptyList<Screen.Setup>(), changes)
-    }
-
-    @Test
     fun aChoiceForMorePlayersSaysSoToo() {
         show(sharing)
 
@@ -369,22 +355,6 @@ class SetupScreenTest {
 
         assertEquals(listOf("To set Lives to 5, play with 3 or more players."), told)
         assertEquals(emptyList<Screen.Setup>(), changes)
-    }
-
-    @Test
-    fun aGameWithAPhoneForEachPlayerIsNotForThisPhoneAlone() {
-        val mine = Rules.DEFAULT.with(Twister.mats, Mats.EACH.ordinal)
-        val here = Screen.Setup(Twister, players = 2, mine, sharing = true)
-        show(here)
-
-        compose.onNodeWithTag("players:2").assertIsDisplayed()
-        compose.onNodeWithTag("players:3").assertDoesNotExist()
-        compose.onNodeWithTag("twister.mat").assertTextEquals("On one phone")
-        compose.choose("twister.mat", Mats.SHARED.ordinal)
-
-        assertEquals(listOf("To set Mat to Shared on every phone, host a game, with a phone for each player."), told)
-        assertEquals(emptyList<Screen.Setup>(), changes)
-        assertEquals("kept for a table", mine, here.rules)
     }
 
     @Test

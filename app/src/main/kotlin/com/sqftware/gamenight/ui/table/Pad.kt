@@ -23,7 +23,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
@@ -35,7 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -55,12 +53,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.Drawing
@@ -68,10 +63,7 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Sketch
-import com.sqftware.gamenight.table.WordCard
-import com.sqftware.gamenight.ui.pieces.Ink
 import com.sqftware.gamenight.ui.pieces.paint
-import com.sqftware.gamenight.ui.pieces.plastic
 
 /** How much of its width a sheet has under it, or for each pad there is beside it, for the sand timer and the rest. */
 private const val UNDER = 0.3f
@@ -170,7 +162,6 @@ private fun TopSheet(pile: PileView, ui: TableUi, modifier: Modifier) {
     val tagged = modifier.testTag(pileTag(pile.id))
 
     when (val top = pile.pieces.firstOrNull()) {
-        is WordCard -> WordCardFace(top, tagged)
         is Sketch -> Box(
             tagged
                 .semantics { contentDescription = pile.label.shown() }
@@ -178,7 +169,7 @@ private fun TopSheet(pile: PileView, ui: TableUi, modifier: Modifier) {
                 .background(Sheet)
                 .clipToBounds()
                 .drawBehind {
-                    drawRect(top.color?.plastic ?: Binding, size = Size(size.width, size.width * BINDING))
+                    drawRect(Binding, size = Size(size.width, size.width * BINDING))
                     ui.drawings.all.value[top.number]?.let { drawn(it, top.pens) }
                 }
                 .then(if (top.number == ui.view.draws) Modifier.penciling(top) { ui.drawings.draw(top.number, it) } else Modifier),
@@ -225,22 +216,5 @@ private fun WordCardBack(onPeek: (() -> Unit)?, modifier: Modifier) = BoxWithCon
 
     Box(Modifier.fillMaxSize(0.8f).shadow(6.dp, shape).background(CardStock).then(touched).padding(minOf(maxWidth, maxHeight) * 0.04f).background(Binding, shape), Alignment.Center) {
         if (onPeek != null) Text(stringResource(R.string.pad_peek), color = CardStock, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-internal fun WordCardFace(card: WordCard, modifier: Modifier) = BoxWithConstraints(modifier, Alignment.Center) {
-    val width = minOf(maxWidth, maxHeight) * 0.8f
-
-    Column(Modifier.shadow(6.dp, RoundedCornerShape(10.dp)).background(CardStock).padding(width * 0.06f), Arrangement.spacedBy(width * 0.025f)) {
-        card.lines.forEachIndexed { index, (mark, color, word) ->
-            val isChosen = index == card.at
-            val ring = if (isChosen) Modifier.border(3.dp, Ink, RoundedCornerShape(4.dp)) else Modifier.alpha(0.45f)
-
-            Row(Modifier.fillMaxWidth(0.8f).then(ring).background(color.print, RoundedCornerShape(4.dp)).padding(width * 0.035f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
-                Text(mark.shown(), Modifier.weight(0.16f), style = TextStyle(Ink, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), maxLines = 1)
-                Text(word.shown(), Modifier.weight(0.84f), style = TextStyle(Ink, fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, if (isChosen) 20.sp else 15.sp))
-            }
-        }
     }
 }

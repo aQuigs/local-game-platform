@@ -4,31 +4,27 @@ import { holdBack } from './back.js';
 import { lookClosely, tipHold } from './closeup.js';
 import { me } from './chat.js';
 import { listed, sayWhy } from './dom.js';
-import { telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
-import { showCombed } from './filings.js';
 import { FRESH, marking, seeing } from './fresh.js';
 import { handledBy, numbersOf, put } from './handling.js';
-import { addings, comparable, gains, heard, later, rolling, ticking, wins } from './heard.js';
+import { addings, comparable, heard, later, rolling, ticking } from './heard.js';
 import { stayed } from './launch.js';
 import { LastMove } from './lastmove.js';
 import { Line } from './line.js';
 import { wantMusic } from './music.js';
-import { keep } from './kept.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { overviews } from './overview.js';
 import { bringPictures } from './pictures.js';
 import { deckOf, deckOfPrint, keepPictures, pageLooks, usualOrder } from './pieces.js';
 import { PRINTS, SHEETS } from './prints.js';
-import { arrange, shuffle } from './rack.js';
-import { ROLL_CUES, SLOT_CUES, jolt, roll, rolled, shake } from './roll.js';
+import { arrange } from './rack.js';
+import { ROLL_CUES, jolt, roll, rolled, shake } from './roll.js';
 import { set } from './settings.js';
 import { countLines, showDrawings } from './sketch.js';
-import { hurry, kept, keptGoing, sound } from './sound.js';
+import { hurry, keptGoing, sound } from './sound.js';
 import { swing, turnBoard } from './swung.js';
-import { isOpen, isWide, paysToRead, spoken } from './table.js';
+import { isWide, paysToRead, spoken } from './table.js';
 import { answers, hearing, isRefused, tellsWhy, triedAt } from './told.js';
-import { typedOn } from './tray.js';
 import { YOUR_TURN, callTo } from './turn.js';
 import { versions } from './versions.js';
 import { wanted } from './wanted.js';
@@ -50,17 +46,15 @@ const UNSURE_AFTER = 300;
 const MARKS = ['', '✗', '✓'];
 
 // What is heard with what the game says. The owner found the cheer too loud here, though not in the app, so here it is only as loud as the chime when a game is over
-const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), JEER: sound('jeer', 4), BLAST: sound('blast', 1), CHEER: sound('cheer', 1, { volume: .5 }), TIME_UP: sound('time_up', 1), BUZZER: sound('buzzer', 1), CLICK: sound('click', 1), TWANG: sound('twang', 1), PULL: sound('pull', 1), DROP: sound('drop', 1), POUR: sound('pour', 1), FLICK: sound('flick', 1), SLIDE: sound('slide', 1), LAND: sound('land', 1), SHOT: sound('shot', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
+const SAID = { KNOCK: sound('knock', 1), BUST: sound('bust', 1), CHEER: sound('cheer', 1, { volume: .5 }), TIME_UP: sound('time_up', 1), TWANG: sound('twang', 1), FLICK: sound('flick', 1), LAND: sound('land', 1), SHOT: sound('shot', 1), NIGHTFALL: sound('nightfall', 1), DAWN: sound('dawn', 1) };
 
 // And with what becomes of the pieces
 const CUES = {
     ...SAID,
-    ...SLOT_CUES,
     CARD_MOVED: sound('card', 5),
     TILE_MOVED: sound('tile', 4),
     CHECKER_MOVED: sound('checker', 3),
     FLAP_MOVED: sound('flap', 3),
-    BAG_USED: sound('bag', 2),
     COIN_MOVED: sound('coin', 1),
     GEM_MOVED: sound('gem', 1),
     PIN_MOVED: sound('pin', 1),
@@ -72,18 +66,13 @@ const CUES = {
     PIECE_TAKEN: sound('taken', 3),
     PIECE_TURNED: sound('turned', 3),
     PIECE_DROPPED: sound('dropped', 3),
-    MARBLE_STRUCK: sound('clack', 6),
-    HEAD_SENT: sound('chomp', 4),
-    MARBLES_MET: sound('balls', 6),
     GLASS_CLICKED: sound('glass', 1),
     BORDER_KNOCKED: sound('border', 1),
     MARBLES_PICKED_UP: sound('pickup', 1),
-    WALL_HIT: sound('wall_tick', 1),
     WEIGHTS_MET: sound('weights', 1),
     WEIGHT_FELL: sound('gutter', 1),
     DISCS_MET: sound('disc_hit', 1),
     DISC_FELL: sound('alley_drop', 1),
-    HOLE_DROP: sound('hole_drop', 1),
     CUE_STRUCK: sound('cue_strike', 1),
     RACK_SCATTERED: sound('pool_break', 1),
     BALLS_CLICKED: sound('pool_click', 4),
@@ -93,70 +82,22 @@ const CUES = {
     RINGS_MET: sound('ring_click', 4),
     RIM_KNOCKED: sound('ring_rim', 3),
     RING_POCKETED: sound('ring_pocket', 2),
-    HOOK_CAUGHT: sound('hook', 1),
-    MONKEY_LANDED: sound('clatter', 1),
-    MONKEYS_POURED: sound('spill', 1),
-    LOOSE_ONE_TAKEN: sound('loose', 1),
-    HELD_ONE_TAKEN: sound('held', 1),
-    BAR_JUMPED: sound('sprung', 1),
     TICK: sound('tick', 1),
-    CLOCKWORK: sound('clockwork', 1),
-    PROP_HIT: sound('claves', 1),
-    PRESS: sound('press', 1),
-    FLIP: sound('flip', 1),
-    RAZZ: sound('razz', 1),
-    ICE_STRUCK: sound('tap', 1),
-    ICE_LANDED: sound('cube', 1),
-    FIGURE_FELL: sound('crash', 1),
-    TWEEZERS_GRIPPED: sound('grip', 1),
-    TISSUE_TORE: sound('tear', 5),
-    MARBLE_LANDED: sound('base', 5),
-    BLOCK_STUCK: sound('stuck', 1),
-    // No two blocks sound quite alike, and a fall has a hundred of them
-    BLOCK_KNOCKED: sound('block', 1, { varies: .08 }),
-    LEVER_SNAPPED: sound('snap', 1),
-    RIM_HIT: sound('rim', 2),
-    CAGE_HIT: sound('cage', 1),
-    // Of the same bounce, 5 dB under a ball's knock into a tray, as on the toy
-    BALL_BOUNCED: sound('bounce_soft', 1),
-    TRAY_KNOCKED: sound('bounce', 1),
-    SIGN_SNAPPED: sound('trap_snap', 1),
-    BUCKET_KICKED: sound('trap_kick', 1),
-    BUCKET_TIPPED: sound('trap_tip', 1),
-    STAIR_KNOCKED: sound('trap_step', 4),
-    BATHTUB_HIT: sound('trap_tub', 1),
-    BOARD_SLAPPED: sound('trap_board', 1),
-    DIVER_LANDED: sound('trap_diver', 1),
-    TOOTH_CAUGHT: sound('trap_tooth', 3),
-    CAGE_LANDED: sound('trap_cage', 1),
-    PART_SET: sound('trap_part', 1),
-    PART_FELL: sound('trap_fall', 1),
-    FILINGS_SHAKEN: sound('filings_shake', 1),
 };
 
-// What is kept going for as long as something rolls or slides on a board, by what it is heard as. A slide starts as its flick or push, and a puck as it always has
+// What is kept going for as long as something rolls or slides on a board, by what it is heard as. A slide starts as its flick or push
 const KEPT = {
-    PUCK_ROLLING: keptGoing('puck_roll', false),
-    CHUTE_ROLLING: keptGoing('chute_roll'),
     MARBLE_ROLLING: keptGoing('roll'),
-    ROLLING: keptGoing('steel_roll'),
     PAPER_SLIDING: keptGoing('paper_slide', false),
     WEIGHT_SLIDING: keptGoing('weight_slide', false),
     DISC_SLIDING: keptGoing('disc_slide', false),
     RING_SLIDING: keptGoing('ring_slide', false),
-    BLOCK_SLIDING: keptGoing('block_slide'),
-    CRANK_TURNING: keptGoing('trap_crank'),
-    GUTTER_ROLLING: keptGoing('trap_gutter'),
-    FILINGS_DRAGGED: keptGoing('filings_drag'),
 };
 
 const OVER = sound('game_over', undefined, { isCall: true });
 
-// What each lens is heard with while it is lit, as the app's `LensTone`
-const TONES = { GREEN: kept('lens_green'), RED: kept('lens_red'), YELLOW: kept('lens_yellow'), BLUE: kept('lens_blue') };
-
 // Every sound of a table, by what the app calls it
-const HEARD = { ...ROLL_CUES, ...CUES, ...KEPT, ...TONES };
+const HEARD = { ...ROLL_CUES, ...CUES, ...KEPT };
 
 // Whether seats race to make a move
 const isRace = () => offered.raced?.size > 0;
@@ -180,7 +121,7 @@ const lastMove = new LastMove(changed);
 const onTable = () => lastMove.over(line.state.showing, line.shown);
 
 let picked = null;
-// Whether that has been played. Where there are always more of it, as of a color of peg, it would otherwise stay picked
+// Whether that has been played. Where there are always more of it, it would otherwise stay picked
 let spent = false;
 // What is picked of the hand that is handled here, by number
 let raised = [];
@@ -192,11 +133,8 @@ let noting = false;
 let isLeaving = false;
 // Whether the result has been put aside, once it has been or been brought back
 let isAside;
-// The pile whose cards are laid out over the middle to be read, and whether what lies there was clicked when it was
-let opened = null;
-let wasAsked = false;
-// What its player sees of the board in place of the part of it to look at closely, as map.js has it: all of it, or where a hand moved a map, until that part is another
-let looked;
+// Whether its player sees all of the board in place of the part of it to look at closely, until that part is another
+let isSeenWhole = false;
 // What everyone says at the table, and what this seat and the `only` ones it now confides in, if any, do: the number of the last of its remarks that has been read, and
 // that of the `newest` there was, once what was said before has been told
 const everyone = { only: [], read: 0, say: (text) => act.say(text) };
@@ -303,24 +241,9 @@ const act = {
         fresh = { ...fresh, hasMoved: true };
         const at = triedAt(move);
         tried = at ? { at: keyOf(at), on: showing } : null;
-        // Ahead of a move that may end the writing
-        sendWritten();
         line.play(move);
         return true;
     },
-
-    // What this phone alone hears of a move made here, before the host's view of it comes back
-    hear: (cue, percent) => CUES[cue](percent),
-
-    // And of a lens while it is lit, until what it gives stops it
-    tone(lens) {
-        const tone = Object.values(TONES)[lens];
-        tone(1, 1);
-        return () => tone(0);
-    },
-
-    // And of what goes on and on, as wood that slides on wood, as loud and as quick as its board has it now
-    keep: (cue, volume, pace) => KEPT[cue](volume, pace),
 
     // Only where it is offered, which a host that knows no such move never does
     use(feature) {
@@ -365,25 +288,9 @@ const act = {
     key(key) {
         const now = offer();
 
-        if (now?.fill) act.fill(now.fill, key);
-        else if (now?.keys.has(key)) act.play(now.keys.get(key));
+        if (now?.keys.has(key)) act.play(now.keys.get(key));
         else if (key === 'Enter' && now?.written) act.play(now.written);
-        else if (key !== 'Enter' && now?.typed) {
-            const tray = line.state.showing.view.piles.find(({ kind }) => kind === 'LETTER_DIE');
-
-            act.choose(tray ? typedOn(tray, now.typed, key) : now.type(key));
-        }
-    },
-
-    /** Types on the form that `fill` is of. */
-    fill(fill, key) {
-        const left = (line.state.showing.timer?.end ?? Infinity) - performance.now();
-
-        if (left > 0 && act.isLive(fill)) keepDraft(typedOnForm(formOn(fill.pile), drafted(fill.pile), key, fill.most), left);
-    },
-
-    line(at) {
-        keepDraft({ ...drafted(offer().fill.pile), at });
+        else if (key !== 'Enter' && now?.typed) act.choose(now.type(key));
     },
 
     /** Writes down what has been typed, or if it is not enough, has it all typed anew. */
@@ -396,11 +303,6 @@ const act = {
 
     sort() {
         localStorage.setItem(`order:${line.state.place.game}`, order() === 'suit' ? 'rank' : 'suit');
-        show();
-    },
-
-    shuffle() {
-        shuffle();
         show();
     },
 
@@ -424,11 +326,6 @@ const act = {
         show();
     },
 
-    open(pile) {
-        opened = opened === pile ? null : pile;
-        show();
-    },
-
     note() {
         noting = !noting;
         show();
@@ -444,8 +341,8 @@ const act = {
         show();
     },
 
-    see(look) {
-        looked = look;
+    see(isWhole) {
+        isSeenWhole = isWhole;
         show();
     },
 
@@ -492,7 +389,6 @@ function drawn(drawings) {
     if (now > lines) CUES.PEN_USED();
     lines = now;
     showDrawings(drawings);
-    showCombed(drawings);
 }
 
 function putDown() {
@@ -548,28 +444,20 @@ function changed() {
     // A notebook is of one game
     if (!showing || showing.places || showing.match !== last?.match) noting = false;
     if (!showing?.places) isAside = undefined;
-    // Something that lies under it is to be clicked, or it would open again by itself with the next cards that lie there
-    const isAsked = moves.some(({ type, pile, word }) => type === 'pointat' && !word && view.piles.some(({ id, place }) => keyOf(id) === keyOf(pile) && place?.type === 'cell'));
-    if (isAsked !== wasAsked || !isOpen(view?.piles ?? [], opened)) opened = null;
-    wasAsked = isAsked;
-    if (showing?.match !== last?.match || JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) looked = undefined;
-    let [won, added] = [[], []];
+    if (showing?.match !== last?.match || JSON.stringify(showing?.view.closely) !== JSON.stringify(last?.view.closely)) isSeenWhole = false;
+    let added = [];
     if (showing && last?.match === showing.match && !isCut) {
-        won = [
-            ...wins(last.view, showing.view, line.state.place.seat),
-            ...gains(last.view, showing.view).map(({ seat, more }) => ({ seat, bets: [], words: `${more > 0 ? '+' : '−'}${Math.abs(more)}¢` })),
-        ];
         added = addings(...comparable(last.view, showing.view));
-        for (const cue of heard(last.view, showing.view, line.state.place.seat)) CUES[cue]();
+        for (const cue of heard(last.view, showing.view)) CUES[cue]();
         // Not once the game is gone from the page
-        for (const [cue, after, percent] of later(last.view, showing.view, last.moves, line.state.place.seat)) setTimeout(() => last?.match === showing.match && last.replays === showing.replays && CUES[cue](percent), after);
+        for (const [cue, after, percent] of later(last.view, showing.view, last.moves)) setTimeout(() => last?.match === showing.match && last.replays === showing.replays && CUES[cue](percent), after);
         if (showing.places && !last.places) OVER();
         if (JSON.stringify(last.view.notice) !== JSON.stringify(showing.view.notice)) SAID[showing.view.notice?.sound]?.();
     }
     const before = last?.match === showing?.match ? last : null;
     // The line changes as it is waited on, or as someone speaks, with the same view
     if (showing !== last && before && showing && !isCut) {
-        for (const [cue, [volume, pace]] of Object.entries(rolling(before.view, showing.view, line.state.place.seat, before.moves))) KEPT[cue](volume, pace);
+        for (const [cue, [volume, pace]] of Object.entries(rolling(before.view, showing.view, before.moves))) KEPT[cue](volume, pace);
     }
     if (!before) {
         said = undefined;
@@ -602,8 +490,7 @@ function changed() {
         fresh = seeing(fresh, now.view, line.state.place.seat);
         if (JSON.stringify(fresh.pieces) !== were) fade();
     }
-    show({ won, added, rolled: dice, isCut });
-    // Once its light is drawn, which starts again with it
+    show({ added, rolled: dice, isCut });
     tick(view);
     answered(now);
     if (!made) played = [];
@@ -638,7 +525,6 @@ function tick(view) {
     if (!now) return;
 
     const [cue, every] = now;
-    for (const light of document.getAnimations()) if (light.animationName === 'tick') light.currentTime = 0;
     CUES[cue]();
     ticker = setInterval(CUES[cue], every);
 }
@@ -653,9 +539,6 @@ function fade() {
         show();
     }, FRESH);
 }
-
-// All that comes into sight at once as a tower gets up from its board, or lies down on it again
-const TOWERS = ['DARKTOWER', 'TOWERPAD', 'TOWERBASE', 'TOWERDRUM', 'TOWEROUT', 'TOWERRISE', 'TOWERTOP'];
 
 const secrets = (view) => view.piles.filter(({ secret }) => secret).map(({ id }) => keyOf(id)).join();
 
@@ -762,35 +645,6 @@ function firstGame(moves) {
 
 const order = () => localStorage.getItem(`order:${line.state.place?.game}`) ?? usualOrder(line.state.showing?.view);
 
-const formOn = (pile) => pileOf(keyOf(pile)).pieces[0];
-
-/** What this page has written on the form on a pile, kept in case it is loaded again before the host has heard of it all. */
-function drafted(pile) {
-    const { place, showing } = line.state;
-    const of = `${place.key}:${showing.match}:${keyOf(pile)}`;
-    const kept = JSON.parse(sessionStorage.getItem('draft'));
-
-    return kept?.of === of ? kept : { of, at: 0, written: {} };
-}
-
-/** Keeps a `draft` written with so much time `left`, if any runs. */
-function keepDraft(draft, left) {
-    sessionStorage.setItem('draft', JSON.stringify(draft));
-    tell(left);
-    show();
-}
-
-/** Sends what the host has yet to show of what is written here, if there is any. */
-function sendWritten() {
-    const fill = offer()?.fill;
-    const lines = fill ? unsent(formOn(fill.pile), drafted(fill.pile)) : [];
-    for (const [at, text] of lines) line.play({ ...fill, line: at, text });
-
-    return lines.length > 0;
-}
-
-const tell = telling(sendWritten);
-
 /** What this seat has marked in its notebook in this game. */
 function notes() {
     const { place, showing } = line.state;
@@ -800,8 +654,8 @@ function notes() {
     return kept?.of === of ? kept : { of, marks: {} };
 }
 
-/** Draws the page as it now is, and what is `news`: who has just `won`, what is `added` to dice and which are `rolled`, if any. */
-function show(news = { won: [] }) {
+/** Draws the page as it now is, and what is `news`: what is `added` to dice and which are `rolled`, if any. */
+function show(news = {}) {
     const { place } = line.state;
     const showing = seen();
     const now = offer();
@@ -811,22 +665,17 @@ function show(news = { won: [] }) {
     isLeaving &&= isAtTable();
     // One that was turned lies as it did if the host refuses it
     if (!showing?.unsure || picked?.turn === undefined) picked = now?.pick ?? null;
-    // What is held over a board is kept as it waits for its turn, and until the host says that it lies there
-    if (!showing?.isReplay) chosen = now?.score ?? now?.bid ?? now?.typed ?? (chosen?.type === 'lay' && (now?.held || showing?.unsure) ? chosen : null);
+    if (!showing?.isReplay) chosen = now?.score ?? now?.bid ?? now?.typed ?? null;
     Object.assign(document.documentElement.dataset, pageLooks(place?.look, showing?.view, place?.seat));
     const piles = showing?.view.piles ?? [];
-    const form = piles.find(({ kind }) => kind === 'FORM');
-    // Fetched before the first card of a deck is in play, or pig is thrown
+    // Fetched before the first card of a deck is in play
     const decks = piles.flatMap((pile) => [deckOf(pile), ...pile.pieces.map(deckOfPrint)]).filter((deck) => deck in PRINTS);
-    const towers = piles.some(({ pieces }) => pieces[0]?.type === 'tower') ? TOWERS : [];
-    const pigs = piles.some(({ kind }) => kind === 'PIG') ? ['PIGS'] : [];
-    const ahead = [...decks, ...towers, ...pigs].map((deck) => SHEETS[deck]?.[0] ?? `${deck.toLowerCase()}.webp`);
+    const ahead = decks.map((deck) => SHEETS[deck][0]);
     const title = showing?.toAct.includes(place.seat) ? 'Your turn · Game Night' : 'Game Night';
     // Safari takes milliseconds even over the same one
     if (document.title !== title) document.title = title;
-    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, isLeaving, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    draw(document.getElementById('page'), { ...line.state, showing, chat: chat(), example: () => line.example() }, now, { reading, isLeaving, chatting, order: order(), browsing, isAside, isSeenWhole, notes: noting && notes().marks, told, played, ...news }, act);
     swing(document.getElementById('page'));
-    keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
     // Faint once the host is slow to confirm them, from where the fade had got to before the page was drawn again
     for (const { pile, position } of showing?.unsure ?? []) {
@@ -837,7 +686,6 @@ function show(news = { won: [] }) {
     }
     bringPictures(ahead);
     hurry([...wanted(piles).map((cue) => HEARD[cue]), YOUR_TURN, OVER]);
-    tell();
     wantMusic(isAtTable());
     dispatchEvent(new Event('drawn'));
     liftPicked();
@@ -870,7 +718,6 @@ function closing() {
         chatting && (() => act.talk(null)),
         reading && (() => act.read()),
         noting && act.note,
-        opened && (() => act.open(opened)),
         onTable()?.isReplay && act.replay,
         isAside && (() => act.setAside(false)),
     ].find(Boolean);
@@ -900,7 +747,7 @@ addEventListener('keydown', (event) => {
     if (key === 'Escape' || reading || isLeaving || chatting || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
 
     const name = key.length === 1 ? key.toUpperCase() : key;
-    if (!isTyped() || !(offer()?.fill ? /^(.|Enter|Backspace|ArrowUp|ArrowDown)$/ : /^(.|Enter|Backspace)$/).test(name)) return;
+    if (!isTyped() || !/^(.|Enter|Backspace)$/.test(name)) return;
 
     event.preventDefault();
     act.key(name);
@@ -918,12 +765,6 @@ addEventListener('click', ({ target }) => {
     if (!line.state.showing.view.piles.some(({ id, secret }) => secret && keyOf(id) === pile)) SAID.KNOCK();
 });
 
-// A map moves with the hand by itself, and is drawn anew only for the way back to where play is
-addEventListener('looked', ({ detail: look }) => {
-    if (look) looked = look;
-    else show();
-});
-
 addEventListener('arrange', ({ detail: { order, raised } }) => {
     if (line.state.showing?.handled?.[line.state.place.seat]) {
         line.handle((now) => put(now, { order, up: [...now.up ?? [], ...raised] }));
@@ -935,7 +776,5 @@ addEventListener('arrange', ({ detail: { order, raised } }) => {
 
 document.addEventListener('visibilitychange', () => {
     if (document.hidden && peeking) act.peek();
-    // A window out of sight is kept waiting far longer than it asks to be
-    if (document.hidden) sendWritten();
     fade();
 });

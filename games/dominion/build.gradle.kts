@@ -1,1 +1,0 @@
-plugins { id("gamenight.game") }

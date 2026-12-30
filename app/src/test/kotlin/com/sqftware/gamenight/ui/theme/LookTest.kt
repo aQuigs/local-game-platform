@@ -17,8 +17,8 @@ class LookTest {
     @Test
     fun theLookChosenIsTheOneKept() {
         val store = TestStore()
-        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.CHERRY, BlockSet.MAPLE, DiscSet.NEON, MarbleMake.SWIRL, PoolMake.LAGOON)
-        assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK, DiceSet.IVORY, DominoSet.COLORS, BlockSet.WHITE), SavedLook(store).current)
+        val chosen = Look(Felt.PURPLE, CardBack.DOTS, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.CHERRY, DiscSet.NEON, MarbleMake.SWIRL, PoolMake.LAGOON)
+        assertEquals(Look(Felt.GREEN, CardBack.LATTICE, FaceStyle.STORYBOOK, DiceSet.IVORY, DominoSet.COLORS), SavedLook(store).current)
 
         SavedLook(store).current = chosen
 
@@ -33,7 +33,7 @@ class LookTest {
     @Test
     fun aGuestWearsTheHostsLookButForWhatItsOwnAppDoesNotOffer() {
         val own = Look(Felt.PURPLE, CardBack.DOTS)
-        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, DominoSet.BONE, BlockSet.GOLD, DiscSet.WOOD, MarbleMake.SOLID, PoolMake.GLASS, PocketMake.WALNUT)
+        val hosts = Look(Felt.BLUE, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.ONYX, DominoSet.BONE, DiscSet.WOOD, MarbleMake.SOLID, PoolMake.GLASS, PocketMake.WALNUT)
 
         assertEquals(hosts, own.with(hosts.written::get))
         assertEquals(hosts.copy(felt = Felt.PURPLE), own.with((hosts.written + ("felt" to "PLAID"))::get))
@@ -52,11 +52,10 @@ class LookTest {
         val dice = DiceSet.entries.map { "[data-dice=${it.name}] { --die-light: ${it.light.css()}; --die-dark: ${it.dark.css()}; --die-edge: ${it.edge.css()}; --die-spot: ${it.spot.css()}; }" }
         val dominoes = DominoSet.entries.map { "[data-dominoes=${it.name}] { --domino-light: ${it.light.css()}; --domino-dark: ${it.dark.css()}; --domino-edge: ${it.edge.css()}; --domino-spot: ${it.spot.css()}; }" }
 
-        val blocks = BlockSet.entries.map { "[data-blocks=${it.name}] { --blocks: ${it.ordinal}; }" }
         val discs = DiscSet.entries.map { "[data-discs=${it.name}] { --discs: ${it.ordinal}; }" }
-        val marbles = MarbleMake.entries.mapNotNull { make -> make.row?.let { "[data-marbles=$make] .card.orb:is(.MARBLE, .OPAQUE_MARBLE)::before { background-position-y: calc($it * 100% / 6); }" } }
+        val marbles = MarbleMake.entries.mapNotNull { make -> make.row?.let { "[data-marbles=$make] .card.orb.MARBLE::before { background-position-y: calc($it * 100% / 4); }" } }
 
-        for (rule in felts + backs + dice + dominoes + blocks + discs + marbles) {
+        for (rule in felts + backs + dice + dominoes + discs + marbles) {
             assertTrue("$rule is not in the browser's stylesheet", rule in style)
         }
     }

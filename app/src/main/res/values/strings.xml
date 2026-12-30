@@ -14,15 +14,11 @@
     <string name="dice">Dice</string>
     <string name="tiles">Tiles</string>
     <string name="words">Words</string>
-    <string name="shows">Shows</string>
-    <string name="gambling">Gambling</string>
     <string name="social">Social</string>
     <string name="favorites">Favorites</string>
     <string name="niche">Extra games for nerds</string>
     <string name="key_space">Space</string>
-    <string name="key_bat">Batman symbol</string>
     <string name="key_back">Delete</string>
-    <string name="key_next">Next line</string>
     <string name="pad_undo">Undo</string>
     <string name="pad_clear">New sheet</string>
     <string name="pad_peek">Peek at your word</string>
@@ -116,7 +112,6 @@
     <string name="look_back">Card back</string>
     <string name="look_dice">Dice</string>
     <string name="look_dominoes">Dominoes</string>
-    <string name="look_blocks">Blocks</string>
     <string name="look_discs">Shuffleboard</string>
     <string name="look_marbles">Marbles</string>
     <string name="look_pool">Pool table</string>
@@ -145,10 +140,6 @@
     <string name="dominoes_ebony">Ebony</string>
     <string name="dominoes_amber">Amber</string>
     <string name="dominoes_cherry">Cherry</string>
-    <string name="blocks_white">White and black</string>
-    <string name="blocks_maple">Maple and walnut</string>
-    <string name="blocks_ruby">Ruby and sapphire</string>
-    <string name="blocks_gold">Gold and jade</string>
     <string name="discs_classic">Classic</string>
     <string name="discs_wood">Cherry and walnut</string>
     <string name="discs_marble">Marble</string>
@@ -323,14 +314,10 @@
         <item quantity="other">%1$s is meant for up to %2$d players. Allow more to seat %3$s.</item>
     </plurals>
     <string name="setup_seat_more">Allow up to %1$d players</string>
-    <string name="lobby_top_up">Top up</string>
-    <string name="lobby_top_up_each">%1$s each</string>
-    <string name="lobby_broke">%1$s can\'t buy in. Top everyone up, or have them sit out.</string>
     <string name="lobby_tonight">Tonight</string>
     <string name="night">Game night</string>
     <string name="night_text">Play as many games as you like, and keep score from one to the next. Any you\'ve already played tonight count too.</string>
     <string name="night_prize">Play for</string>
-    <string name="night_buy_in">Buy-in</string>
     <string name="night_to_target">Play to a target</string>
     <string name="night_endless">Play for as long as you like.</string>
     <string name="night_start">Start the night</string>
@@ -345,9 +332,6 @@
     <string name="prize_wins">Wins</string>
     <string name="prize_wins_text">Winner takes all: only winning a game counts.</string>
     <string name="prize_wins_target">First to %1$s wins takes the night.</string>
-    <string name="prize_money">Money</string>
-    <string name="prize_money_text">Everyone starts with %1$s. A game costs %2$s to play, or all you have if that\'s less, and its winners split the pot. Gambling games have a buy-in of their own, and you keep what you cash out. Game shows are free, and you keep what you win.</string>
-    <string name="prize_money_target">First to %1$s wins the night.</string>
     <string name="lobby_clear">Clear</string>
     <string name="lobby_close_text">Closing it sends everyone home.</string>
 
@@ -399,6 +383,8 @@
     <string name="parted_under_way">A game is under way at %1$s.</string>
     <string name="parted_under_way_advice">You can join once %1$s is back in the lobby. If you were in this game, ask %1$s for your own link back to it.</string>
     <string name="parted_other_version">This phone and %1$s\'s have different versions of Game Night.</string>
+    <string name="parted_lacks">This version of Game Night can\'t show this game of %1$s.</string>
+    <string name="parted_lacks_advice">Ask %1$s for an invite, and open it in a browser.</string>
     <string name="parted_other_version_advice">Update Game Night on both phones. This one has version %1$s.</string>
     <string name="parted_ended">%1$s closed the table.</string>
     <string name="parted_lost">Lost the connection to %1$s.</string>
@@ -456,10 +442,6 @@
         <item quantity="one">%1$s</item>
         <item quantity="other">%1$s, %2$d tiles</item>
     </plurals>
-    <plurals name="pigs_described">
-        <item quantity="one">%1$s, %2$d pig</item>
-        <item quantity="other">%1$s, %2$d pigs</item>
-    </plurals>
     <plurals name="pieces_described">
         <item quantity="one">%1$s, %2$d piece</item>
         <item quantity="other">%1$s, %2$d pieces</item>
@@ -467,22 +449,14 @@
     <plurals name="panels_described">
         <item quantity="other">%1$s</item>
     </plurals>
-    <plurals name="coins_described">
-        <item quantity="one">%1$s, %2$d coin</item>
-        <item quantity="other">%1$s, %2$d coins</item>
-    </plurals>
     <plurals name="spoons_described">
         <item quantity="one">%1$s, %2$d spoon</item>
         <item quantity="other">%1$s, %2$d spoons</item>
     </plurals>
-    <string name="bets_own">%1$d bet</string>
-    <string name="bets_of_others">%1$d bet by others</string>
     <string name="dice_count">%1$d ×</string>
     <string name="bid_fewer">Fewer</string>
     <string name="bid_more">More</string>
     <string name="bid_no_trump">No trump</string>
-    <string name="pile_read">Read the cards</string>
-    <string name="pile_shut">Put them back</string>
     <string name="pile_owned">%1$s: %2$s</string>
     <string name="table_aside">%1$s: %2$d</string>
     <string name="table_play">Play</string>
@@ -492,16 +466,6 @@
     <string name="table_lay">Lay %1$s</string>
     <string name="table_turn">Turn a card</string>
     <string name="table_turn_piece">Turn</string>
-    <string name="table_flip_piece">Flip</string>
-    <string name="table_place_piece">Place</string>
-    <string name="table_held_at">%1$s, row %2$d, column %3$d</string>
-    <string name="table_patch">%1$s, price %2$d, time %3$d</string>
-    <string name="table_put_back">Put back</string>
-    <string name="table_held">Tap its place to put it back</string>
-    <string name="table_to_left">Left</string>
-    <string name="table_to_right">Right</string>
-    <string name="table_up">Up</string>
-    <string name="table_down">Down</string>
     <string name="table_draw">Draw a card</string>
     <string name="table_roll">Roll</string>
     <string name="table_score">Score %1$d</string>
@@ -510,32 +474,20 @@
     <string name="table_score_hint">Tap a line to score on</string>
     <string name="table_point">Tap a player</string>
     <string name="table_your_turn">Your turn</string>
-    <string name="table_spin">%1$s\'s spin</string>
-    <string name="table_spin_for_all">Everyone\'s spin</string>
-    <string name="table_taken">%1$s has it!</string>
     <string name="table_pick">Pick cards</string>
     <string name="table_pick_die">Pick a die</string>
     <string name="table_pick_tile">Pick a tile</string>
     <string name="table_pick_checker">Tap a checker</string>
     <string name="table_turn_checker">Tap the ones to flip</string>
-    <string name="table_turn_ball">Tap the ones to roll</string>
     <string name="table_turn_flap">Tap tiles to flip them</string>
     <string name="table_pick_card">Pick a card</string>
-    <string name="table_pick_face">Tap a face</string>
     <string name="table_pick_piece">Tap a piece</string>
-    <string name="table_pick_block">Tap a block</string>
-    <string name="table_pick_chip">Pick a chip</string>
     <string name="table_pick_one">Tap one</string>
     <string name="table_pick_or_tap_pile">Pick cards or tap a pile</string>
     <string name="table_tap_pile">Tap a pile</string>
     <string name="table_tap_named">Tap %1$s</string>
     <string name="table_tap">Tap where it goes</string>
     <string name="table_turn_picked">Tap it again to turn it</string>
-    <string name="table_tilt_phone">Tilt your phone to roll the ball</string>
-    <string name="table_tilt_press">Press and hold to tilt the board</string>
-    <string name="table_swing_unpicked">Tap a block first</string>
-    <string name="table_swing_slow">Too slow: swipe faster</string>
-    <string name="table_swing_stopped">Don\'t stop before you lift</string>
     <string name="table_peek">Tap or hold to look</string>
     <string name="table_show">Show hand</string>
     <string name="table_hide">Hide hand</string>
@@ -546,8 +498,6 @@
     <string name="cue_stroke">Draw the cue back and push it through</string>
     <string name="table_look_closely">Look closely</string>
     <string name="table_see_whole">See all of the board</string>
-    <string name="table_back_to_play">Back to where play is</string>
-    <string name="table_shuffle">Shuffle</string>
     <string name="table_close_fan">Close your hand</string>
     <string name="table_open_fan">Fan out your hand</string>
     <string name="table_by_rank">Sort by rank</string>

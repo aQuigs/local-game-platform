@@ -5,9 +5,6 @@ import com.sqftware.gamenight.platform.Cue
 import com.sqftware.gamenight.platform.Example
 import com.sqftware.gamenight.platform.ExampleStep
 import com.sqftware.gamenight.platform.sounds
-import com.sqftware.gamenight.table.CardColor
-import com.sqftware.gamenight.table.CardSign
-import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.Illustration
@@ -68,15 +65,6 @@ class PageWordsTest {
         fun List<Enum<*>>.named() = joinToString { "${it.name}: '${capitalized(it.name)}'" }
 
         assertNamed("draw.js", listOf("difficulty: { ${Difficulty.entries.named()} }, length: { ${Length.entries.named()} }")) { "const TRAITS = { $it };" }
-    }
-
-    /** In order too, since a hand is sorted by it. */
-    @Test
-    fun everySignAndColorOfACard() {
-        val signs = textOf("pieces.js").substringAfter("const SIGNS = {").substringBefore("};")
-
-        assertEquals(CardSign.entries.map { it.name }, Regex("(?m)^ {4}(\\w+):").findAll(signs).map { it.groupValues[1] }.toList())
-        assertNamed("pieces.js", listOf(CardColor.entries.joinToString { "'$it'" })) { "const COLORS = [$it];" }
     }
 
     @Test

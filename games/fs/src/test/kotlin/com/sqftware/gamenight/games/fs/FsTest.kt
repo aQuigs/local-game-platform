@@ -3,15 +3,12 @@ package com.sqftware.gamenight.games.fs
 import com.sqftware.gamenight.cards.DeckGameContract
 import com.sqftware.gamenight.cards.cards
 import com.sqftware.gamenight.cards.positionsOf
-import com.sqftware.gamenight.table.Deed
-import com.sqftware.gamenight.table.DeedGroup
 import com.sqftware.gamenight.table.Fact
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.Property
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
@@ -457,47 +454,29 @@ class FsTest {
         assertEquals(emptyList<Move>(), seats(2).flatMap { Fs.legalMoves(won, it) })
     }
 
-    private val withProperties = Rules.DEFAULT.with(Fs.properties, true)
+    /** Where any card drawn may be hidden, or be peeked at. */
+    private fun slippery() = Fs.deal(listOf(cards("KC 3C"), cards("4D 5D"), cards("6H")), cards("7H 8H KS")).let { it.copy(slippery = it.table.cards.toSet()) }
 
-    private fun deeds(vararg properties: Property) = properties.map(::Deed)
-
-    private fun ofProperties() = Fs.deal(
-        listOf(deeds(Property.READING, Property.BALTIC), deeds(Property.VERMONT, Property.STATES), deeds(Property.INDIANA)),
-        deeds(Property.VENTNOR, Property.PACIFIC, Property.SHORT_LINE),
-        withProperties,
-    ).copy(slippery = Deed.all.toSet())
-
-    /** [a] has asked for railroads in vain and drawn one. */
-    private fun drewShortLine() = ofProperties().asking(b, "railroads").fishing()
+    /** [a] has asked for kings in vain and drawn one. */
+    private fun drewKing() = slippery().asking(b, "kings").fishing()
 
     private fun FsState.saw(seat: Seat) = Fs.facts(this, seat).filter { it.label == "You saw" }
 
     @Test
-    fun propertiesAreAskedForByTheirGroupsAndASetIsAllThereAreOfOne() {
-        val held = Fs.deal(listOf(deeds(Property.PARK_PLACE, Property.BOARDWALK, Property.READING, Property.SHORT_LINE), deeds(Property.BALTIC)), rules = withProperties)
-        assertEquals(DeedGroup.entries.map { it.plural }, held.words(a))
-
-        val laid = held.making(a, held.setsToLay(a).single())
-        assertEquals(deeds(Property.PARK_PLACE, Property.BOARDWALK), laid.table[Fs.sets(a)])
-        assertEquals(Notice("lays down a set of dark blues", a), Fs.notice(laid, b))
-        assertEquals(listOf("2", "0"), laid.points())
-    }
-
-    @Test
     fun onlyTheFirstToPeekAtADrawThatIsNotHiddenSeesIt() {
-        val peeked = drewShortLine().saying(c, "Peek at it")
+        val peeked = drewKing().saying(c, "Peek at it")
 
-        assertEquals(listOf(Fact("You saw", "Short Line", setOf(a))), peeked.saw(c))
+        assertEquals(listOf(Fact("You saw", "K♠", setOf(a))), peeked.saw(c))
         assertEquals(emptyList<Fact>(), peeked.saw(a) + peeked.saw(b))
         assertEquals(Notice("peeks at what was drawn", c), Fs.notice(peeked, b))
-        assertEquals(Notice("drew Short Line, and someone peeked", a), Fs.notice(peeked, a))
+        assertEquals(Notice("drew K♠, and someone peeked", a), Fs.notice(peeked, a))
         assertEquals(emptyList<Seat>(), peeked.maySay("Peek at it") + peeked.maySay("Hide it"))
-        assertEquals(1, peeked.saying(a, "I drew a railroad").asking(b, "browns").saw(c).size)
+        assertEquals(1, peeked.saying(a, "I drew a king").asking(b, "3s").saw(c).size)
     }
 
     @Test
     fun aDrawIsHiddenWithoutTheOthersKnowingAndOneWhoPeeksTooLatePaysForIt() {
-        val drew = drewShortLine()
+        val drew = drewKing()
         val hidden = drew.saying(a, "Hide it")
         for (other in listOf(b, c)) {
             assertEquals(Fs.view(drew, other), Fs.view(hidden, other))
@@ -507,16 +486,16 @@ class FsTest {
         val peeked = hidden.saying(b, "Peek at it")
         assertEquals(emptyList<Fact>(), peeked.saw(b))
         assertEquals(Notice("hid it in time and draws one", a), Fs.notice(peeked, b))
-        assertEquals(deeds(Property.READING, Property.BALTIC, Property.SHORT_LINE, Property.PACIFIC), peeked.table[Fs.hand(a)])
+        assertEquals(cards("KC 3C KS 8H"), peeked.table[Fs.hand(a)])
         assertEquals("what that drew is safe", emptyList<Seat>(), peeked.maySay("Peek at it"))
 
         val told = hidden.saying(a, "I didn't").saying(b, "Peek at it")
-        assertEquals(Notice("says they didn't draw a railroad, hid it in time and draws one", a), Fs.notice(told, c))
+        assertEquals(Notice("says they didn't draw a king, hid it in time and draws one", a), Fs.notice(told, c))
     }
 
     @Test
     fun aDrawHiddenOrPeekedAtJustBeforeItsSeatSawItCalledIsStill() {
-        val told = Fs.matchFrom(drewShortLine().saying(a, "I didn't"), players = 3)
+        val told = Fs.matchFrom(drewKing().saying(a, "I didn't"), players = 3)
         val called = checkNotNull(told.play(c, Fs.callDraw, told.version))
         fun Match<FsState>.saying(seat: Seat, word: String) = checkNotNull(play(seat, Move.Say(word), told.version)) { "$seat is too late to $word" }
 
@@ -525,7 +504,7 @@ class FsTest {
         for (match in listOf(called, hidden, peeked)) assertEquals(Notice("calls FS on the draw", c), match.snapshot(c).view.notice)
         for (match in listOf(hidden, peeked)) assertEquals(called.settled().snapshot(c).view.notice, match.settled().snapshot(c).view.notice)
 
-        assertEquals(listOf(Fact("You saw", "Short Line", setOf(a))), peeked.settled().state.saw(b))
+        assertEquals(listOf(Fact("You saw", "K♠", setOf(a))), peeked.settled().state.saw(b))
         val late = hidden.saying(b, "Peek at it")
         assertEquals(Notice("hid it in time and draws one", a), late.snapshot(c).view.notice)
         assertEquals(emptyList<Fact>(), late.settled().state.saw(b))
@@ -533,7 +512,7 @@ class FsTest {
 
     @Test
     fun whatWasSeenIsForgottenOnceItsSeatMayHaveGivenIt() {
-        val peeked = drewShortLine().saying(c, "Peek at it").saying(a, "I didn't").saying(b, "railroads").making(b, Move.Take(Fs.hand(a), Fs.hand(b)))
+        val peeked = drewKing().saying(c, "Peek at it").saying(a, "I didn't").saying(b, "kings").making(b, Move.Take(Fs.hand(a), Fs.hand(b)))
         assertEquals(1, peeked.saying(a, "Go fish").saw(c).size)
 
         val give = Fs.legalMoves(peeked, a).filterIsInstance<Move.Play>().single()
@@ -544,11 +523,11 @@ class FsTest {
 
     @Test
     fun aDrawCanBePeekedAtUntilTheNextAskOrAnswer() {
-        val told = drewShortLine().saying(a, "I drew a railroad")
+        val told = drewKing().saying(a, "I drew a king")
         assertEquals(listOf(b, c), told.maySay("Peek at it"))
-        assertEquals(emptyList<Seat>(), told.asking(b, "browns").maySay("Peek at it"))
+        assertEquals(emptyList<Seat>(), told.asking(b, "3s").maySay("Peek at it"))
 
-        val called = ofProperties().asking(b, "railroads").calling(b, "ask")
+        val called = slippery().asking(b, "kings").calling(b, "ask")
         assertEquals(listOf(b, c), called.maySay("Peek at them"))
         assertEquals(emptyList<Seat>(), called.saying(b, "Go fish").maySay("Peek at them"))
         assertEquals("the ask is still on show", Fs.notice(called, b), Fs.notice(called.saying(c, "Peek at them"), b))
@@ -566,11 +545,10 @@ class FsTest {
     }
 
     @Test
-    fun everyPropertyIsSlipperyAndFewCardsAreWhereDrawsAreHidden() {
+    fun aFewCardsAreSlipperyWhereDrawsAreHidden() {
         val hiding = Rules.DEFAULT.with(Fs.hiding, true)
 
-        assertEquals(listOf(0, 0), listOf(Rules.DEFAULT, withProperties).map { Fs.start(3, it, seed = 1).slippery.size })
-        assertEquals(listOf(5, 28), listOf(hiding, hiding.with(Fs.properties, true)).map { Fs.start(3, it, seed = 1).slippery.size })
+        assertEquals(listOf(0, 5), listOf(Rules.DEFAULT, hiding).map { Fs.start(3, it, seed = 1).slippery.size })
         assertEquals("the cards are dealt as ever", Fs.start(3, Rules.DEFAULT, seed = 1).table, Fs.start(3, hiding, seed = 1).table)
     }
 
@@ -586,8 +564,8 @@ class FsTest {
     fun withTwoPlayersEachIsDealtTwoMoreToBuryOrElseSomeOfTheDeckIsBuriedAtRandom() {
         fun sizes(rules: Rules) = Fs.settled(Fs.start(2, rules, seed = 1)).table.let { table -> (listOf(Fs.hand(a), Fs.deck, Fs.buried()) intersect table.ids).map { table[it].size } }
 
-        assertEquals(listOf(listOf(9, 34), listOf(7, 14)), listOf(playersChoose, playersChoose.with(Fs.properties, true)).map(::sizes))
-        assertEquals(listOf(listOf(7, 33, 5), listOf(5, 15, 3)), listOf(atRandom, atRandom.with(Fs.properties, true)).map(::sizes))
+        assertEquals(listOf(9, 34), sizes(playersChoose))
+        assertEquals(listOf(7, 33, 5), sizes(atRandom))
 
         for (rules in listOf(playersChoose, atRandom)) {
             assertEquals("only with two", Match.start(Fs, 3, Rules.DEFAULT, seed = 1).state, Match.start(Fs, 3, rules, seed = 1).state)

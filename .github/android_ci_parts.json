@@ -20,31 +20,6 @@
         "runner": "ubuntu-24.04-arm"
     },
     {
-        "name": "games 5",
-        "tasks": "testGames5",
-        "runner": "ubuntu-24.04-arm"
-    },
-    {
-        "name": "games 6",
-        "tasks": "testGames6",
-        "runner": "ubuntu-24.04-arm"
-    },
-    {
-        "name": "games 7",
-        "tasks": "testGames7",
-        "runner": "ubuntu-24.04-arm"
-    },
-    {
-        "name": "games 8",
-        "tasks": "testGames8",
-        "runner": "ubuntu-24.04-arm"
-    },
-    {
-        "name": "games 9",
-        "tasks": "testGames9",
-        "runner": "ubuntu-24.04-arm"
-    },
-    {
         "name": "catalog",
         "tasks": ":games:catalog:testDebugUnitTest :tools:host:testDebugUnitTest :tools:recorder:testDebugUnitTest :tools:saves:testDebugUnitTest",
         "runner": "ubuntu-24.04-arm"

@@ -14,11 +14,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.drag
-import com.sqftware.gamenight.games.peggame.PegGame
-import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
-import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
@@ -29,7 +26,6 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.PrintedBoard
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
@@ -60,8 +56,8 @@ class ModelTest {
     private val played = mutableListOf<Move>()
 
     private fun show() = compose.show {
-        val holes = squares.mapIndexed { column, id -> PileView(id, "", PileLayout.STACK, emptyList(), PilePlace.Cell(column, 0, Shade.GRID), kind = PieceKind.MODEL) }
-        val models = listOf(ship to 3, boat to 2).mapIndexed { at, (id, long) -> PileView(id, id.name, PileLayout.STACK, listOf(Token(TokenSheet.FLEET.picture(4 + 4 * at), id.name)), PilePlace.Cell(4 * at, 1, Shade.BARE, columns = long), kind = PieceKind.MODEL) }
+        val holes = squares.mapIndexed { column, id -> PileView(id, "", PileLayout.STACK, emptyList(), PilePlace.Cell(column, 0, Shade.PLAIN), kind = PieceKind.MODEL) }
+        val models = listOf(ship to 3, boat to 2).mapIndexed { at, (id, long) -> PileView(id, id.name, PileLayout.STACK, listOf(Token(TokenSheet.STAGEPROPS.picture(4 + 4 * at), id.name)), PilePlace.Cell(4 * at, 1, Shade.BARE, columns = long), kind = PieceKind.MODEL) }
 
         GameTable(TableUi(TableView(holes + models), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to plays + sailing + turn)), onMove = { _, move -> played += move })
     }
@@ -84,7 +80,7 @@ class ModelTest {
         val lake = PileId("lake")
         val flight = flightTag(PiecePlace(lake, 0))
         fun table(isPlayed: Boolean) = TableView(listOf(ship to !isPlayed, lake to isPlayed).mapIndexed { row, (id, isThere) ->
-            PileView(id, "", PileLayout.STACK, listOfNotNull(Token(TokenSheet.FLEET.picture(4), "ship").takeIf { isThere }), PilePlace.Cell(0, 5 * row, Shade.BARE, columns = 3), kind = PieceKind.MODEL)
+            PileView(id, "", PileLayout.STACK, listOfNotNull(Token(TokenSheet.STAGEPROPS.picture(4), "ship").takeIf { isThere }), PilePlace.Cell(0, 5 * row, Shade.BARE, columns = 3), kind = PieceKind.MODEL)
         })
         var isPlayed by mutableStateOf(false)
         compose.show { GameTable(TableUi(table(isPlayed), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to listOf(Move.Play(ship, listOf(0), lake)).filter { !isPlayed })), onMove = { _, _ -> isPlayed = true }) }
@@ -97,19 +93,6 @@ class ModelTest {
         assertTrue(isPlayed)
         assertFalse(ys.isEmpty())
         assertTrue("$ys of ${tray.center.y} to ${there.center.y}", ys.all { it > (tray.center.y + there.center.y) / 2 })
-    }
-
-    @Test
-    fun onABoardOfPrintedSpacesAPickedOneIsMarkedAlongItsOwnEdge() {
-        val set = Match.start(PegGame, players = 1, Rules.DEFAULT, seed = 1).run { checkNotNull(play(ann, snapshot(ann).moves.first(), version)) }.snapshot(ann)
-        val tee = PileId("31", ann)
-        compose.show { GameTable(TableUi(set.view, listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to set.moves)), onMove = { _, _ -> }) }
-        val (head, left, right) = bounds(tee).deflate(2f).run { listOf(topCenter, bottomLeft, bottomRight) }
-        fun seen() = compose.pixels().let { pixels -> listOf(head, left, right).map { (x, y) -> pixels[x.toInt(), y.toInt()] } }
-        val before = seen()
-
-        compose.onNodeWithTag(pileTag(tee)).performClick()
-        assertEquals("Only over its head, not at the corners of its cell", listOf(true, false, false), seen().zip(before) { now, then -> now != then })
     }
 
     private fun bounds(pile: PileId) = compose.onNodeWithTag(pileTag(pile)).fetchSemanticsNode().boundsInRoot

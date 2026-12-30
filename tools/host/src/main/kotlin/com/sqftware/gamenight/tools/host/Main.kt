@@ -72,7 +72,7 @@ private fun tables(asked: Set<String>): List<String> = Catalog.mapNotNull { game
     "$few ${game.name}".takeIf { game.isFor(few) && (asked.isEmpty() || module in asked || game.name.lowercase() in asked) }
 }
 
-/** The house rules [said] as `key=choice`, apart, as `catan.board=1 catan.friendly=true`, and the rest as the game has them. */
+/** The house rules [said] as `key=choice`, apart, as `pig.twoDice=true snap.jokers=true`, and the rest as the game has them. */
 private fun Game<*>.chosen(said: String): Rules {
     val choices = said.split(' ').filter { it.isNotBlank() }.associate { it.substringBefore('=') to it.substringAfter('=') }
     val rules = options.read(choices::get)

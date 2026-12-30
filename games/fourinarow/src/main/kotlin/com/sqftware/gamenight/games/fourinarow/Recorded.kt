@@ -6,7 +6,7 @@ import com.sqftware.gamenight.table.moved
 /** A short game of Four in a Row, won with two lines at once, for a newcomer to watch. */
 internal val recorded = Recording(seats = 2, seed = 1, still = 12, "Get four discs in a line: across, up and down, or diagonally.", listOf(
     moved(0, """{"type":"play","from":{"name":"discs","seat":0},"positions":[20],"to":{"name":"column4"}}""", "Ann drops a red disc down the middle, where the most lines cross."),
-    moved(1, """{"type":"play","from":{"name":"discs","seat":1},"positions":[20],"to":{"name":"column4"}}""", "Bea's yellow disc lands on top of it. A disc always falls as far as it can."),
+    moved(1, """{"type":"play","from":{"name":"discs","seat":1},"positions":[20],"to":{"name":"column4"}}""", "Bea's white disc lands on top of it. A disc always falls as far as it can."),
     moved(0, """{"type":"play","from":{"name":"discs","seat":0},"positions":[19],"to":{"name":"column5"}}""", "Two side by side. With three and both ends open, Ann couldn't be stopped."),
     moved(1, """{"type":"play","from":{"name":"discs","seat":1},"positions":[19],"to":{"name":"column3"}}""", "So Bea closes one end right away."),
     moved(0, """{"type":"play","from":{"name":"discs","seat":0},"positions":[18],"to":{"name":"column4"}}""", "Ann goes for the middle again."),

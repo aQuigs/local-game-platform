@@ -1,13 +1,10 @@
 package com.sqftware.gamenight.ui
 
-import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.core.graphics.createBitmap
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.sqftware.gamenight.table.TokenSheet
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import org.junit.Assert.assertEquals
@@ -63,17 +60,5 @@ class PictureTest {
         assertEquals(listOf(Color.Blue, Color.Red, Color.Red, Color.Blue, Color.Red, Color.Green), listOf(1, 2, 5, 6, 13, 14).map { pixels[it, 5] })
         assertEquals(listOf(Color.Blue, Color.Red, Color.Red, Color.Blue), listOf(2, 3, 6, 7).map { pixels[3, it] })
         assertEquals(listOf(Color.Transparent, Color(0, 255, 128)), listOf(21, 22).map { pixels[it, 5] })
-    }
-
-    @Test
-    fun everySheetOfTokensThatIsDrawnCanBeReadAndHoldsWholePictures() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-
-        for (sheet in TokenSheet.entries.filter { it.isDrawn }) {
-            val id = context.resources.getIdentifier(sheet.name.lowercase(), "raw", context.packageName)
-            val image = imageOf(context.resources.openRawResource(id).bufferedReader().readText())
-
-            assertEquals("$sheet", 0 to 0, image.width % sheet.columns to image.height % sheet.rows)
-        }
     }
 }

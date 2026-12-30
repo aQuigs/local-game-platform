@@ -33,11 +33,8 @@ class InRowTest {
 
     /** Why everyone is in view at once instead. A new game is only for here if what each player has is there to compare with the rest. */
     private val excused = mapOf(
-        "Indian Poker" to "everyone bets on the cards of all the others",
         "Kemps" to "everyone watches how the others handle their hands",
         "Old Maid" to "everyone watches how a hand is held out",
-        "Labyrinth" to "everyone tilts a maze of their own at once, with no hand free to scroll",
-        "Twister" to "everyone has their fingers on a mat of their own at once",
     )
 
     /** What the first seat sees of [game] in each of a few games played at random, with so many [players]. */
@@ -61,7 +58,7 @@ class InRowTest {
                     val asked = views.mapNotNull { view ->
                         val plan = TablePlan(view, List(players) { SeatUi(Seat(it), "", toAct = false, here = it == 0) })
 
-                        // Nobody is across the table where a score sheet, or a mat of each player's own, says who is at it
+                        // Nobody is across the table where a score sheet says who is at it
                         if (plan.farRows.all { it.groups.isEmpty() }) return@mapNotNull null
 
                         "${JsonArray(listOf(Json.encodeToJsonElement(TableView.serializer(), view), JsonPrimitive(players)))}" to

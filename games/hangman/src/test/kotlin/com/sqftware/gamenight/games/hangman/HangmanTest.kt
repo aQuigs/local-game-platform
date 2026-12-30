@@ -168,32 +168,32 @@ class HangmanTest : GameContract<HangmanState>(Hangman) {
         assertEquals("I ATE A PIE", dealt().set("I ATE A PIE").word)
     }
 
-    private val signed = Rules.DEFAULT.with(Hangman.numbersOption, true).with(Hangman.batOption, true)
+    private val signed = Rules.DEFAULT.with(Hangman.numbersOption, true)
 
     @Test
-    fun numbersAndTheBatmanSymbolAreInAWordOnlyByTheHouseRules() {
+    fun numbersAreInAWordOnlyByAHouseRule() {
         fun signs(rules: Rules) = Hangman.legalMoves(dealt(rules = rules), ann).filterIsInstance<Move.Write>().single().signs
 
-        assertEquals(listOf("", "1234567890", "^"), listOf(Rules.DEFAULT, Rules.DEFAULT.with(Hangman.numbersOption, true), Rules.DEFAULT.with(Hangman.batOption, true)).map(::signs))
+        assertEquals(listOf("", "1234567890"), listOf(Rules.DEFAULT, signed).map(::signs))
         assertFalse(Hangman.call('7') in Hangman.legalMoves(dealt().set("BANANA"), bea))
     }
 
     @Test
     fun signsAreCalledWrittenInAndGuessedAsLettersAre() {
-        val set = dealt(rules = signed).set("7 UP ^^")
+        val set = dealt(rules = signed).set("7 UP 99")
         assertEquals(listOf(Written("_ __ __")), set.lines)
 
-        val called = set.calling('^')
-        assertEquals("calls 🦇", called.said?.text)
-        assertEquals(listOf("_ __ __", "_ __ ^_", "_ __ ^^"), called.drawing.map { it.lines.single().text }.toList())
+        val called = set.calling('9')
+        assertEquals("calls 9", called.said?.text)
+        assertEquals(listOf("_ __ __", "_ __ 9_", "_ __ 99"), called.drawing.map { it.lines.single().text }.toList())
 
-        assertEquals(1, called.drawing.last().guess("7 UP ^^").points[cat])
+        assertEquals(1, called.drawing.last().guess("7 UP 99").points[cat])
         assertEquals(listOf(Written("_ __ __"), Written("8", isCrossed = true)), set.call("8").lines)
     }
 
     @Test
     fun onlyWordsOfLettersAloneAreLookedUp() {
-        assertEquals("BATMAN ^ 1989", dealt(rules = signed).set("BATMAN ^ 1989").word)
+        assertEquals("PARTY 1989", dealt(rules = signed).set("PARTY 1989").word)
         assertEquals("RECIEVE 2", dealt(rules = signed).set("RECIEVE 2").unlisted)
     }
 

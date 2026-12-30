@@ -21,16 +21,6 @@ internal val howToPlay = listOf(
         shows = turn,
     ),
     Lesson("A line can go in any direction, and you can catch several at once. It can't have a gap in it. If there is nowhere you can catch any, your turn is skipped.", title = "Catching a line", shows = lines),
-    Lesson(
-        "With three or four players, you play Rolit, with balls that have a side of each color. The most balls of your color win once the board is full. With three players, nobody has the fourth color.",
-        title = "Three or four players",
-        shows = rolit,
-    ),
-    Lesson(
-        "One line can hold balls of several colors. You have to catch some if you can. If you can't, place a ball beside any other, even diagonally, so nobody's turn is skipped.",
-        title = "Rolling balls",
-        shows = rolling,
-    ),
 )
 
 private val turn get() = turn(
@@ -49,18 +39,7 @@ private val lines get() = Illustration(
     "Black places a disc beside a white one. With two white discs in a row and then a black one, it catches both. With a gap between the white discs, or with no black one past them, it catches none.",
 )
 
-private val rolit get() = Illustration(
-    listOf(Scene(Rolit.start(black, players = 4).run { Reversi.view(this, black) })),
-    "The board starts with a square of four balls in the middle: green and blue, with yellow and red under them. Red, yellow, green and blue play in that order.",
-)
-
-private val rolling get() = turn(
-    ReversiState(black, discs(Seat(1), "d5") + discs(Seat(2), "e5") + discs(black, "f5"), players = 4),
-    from = "c5", to = "f5", says = listOf("Red's turn", "Place a ball", "Roll the line"),
-    "A yellow and a green ball lie in a row, with a red one past them. Red places a ball at the other end, and both roll over to red.",
-)
-
-/** What black, or red, catches with a piece placed at the corner that the part of the board goes [from], up [to] the other. */
+/** What black catches with a piece placed at the corner that the part of the board goes [from], up [to] the other. */
 private fun turn(before: ReversiState, from: String, to: String, says: List<String>, spoken: String): Illustration {
     val target = square(from).pile
     val placed = Reversi.choices(before, black).single { (it.move as Move.Play).to == target }.run { effect(move) }

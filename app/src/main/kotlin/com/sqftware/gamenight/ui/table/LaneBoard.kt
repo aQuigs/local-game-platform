@@ -308,6 +308,8 @@ internal fun DiscSwatch(bed: Lane.Bed, side: Int, modifier: Modifier) {
 private fun Lane.Bed.holding(point: Offset) = holding(Vector(point.x.toDouble(), point.y.toDouble())).let { (x, y) -> Offset(x.toFloat(), y.toFloat()) }
 
 /** How far across from its left, and how far short of the limit, a push starts there, as [Lane.Bed.letGo] has it. */
+private fun thousandths(part: Float, whole: Float) = (part / whole * (Move.Shoot.ALONG - 1)).roundToInt().coerceIn(0, Move.Shoot.ALONG - 1)
+
 private fun Lane.Bed.across(x: Float) = thousandths(x + (half - radius).toFloat(), 2 * (half - radius).toFloat())
 
 private fun Lane.Bed.behind(y: Float) = thousandths(limit.toFloat() - y, (limit - start).toFloat())

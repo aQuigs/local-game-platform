@@ -1,6 +1,3 @@
-import { holding } from './layingboards.js';
-import { fits } from './laid.js';
-
 // What a seat can do, worked out as the app's `Offer` does: a change to one is a change to both
 
 export const keyOf = ({ name, seat }) => (seat === undefined ? name : `${name}:${seat}`);
@@ -17,12 +14,6 @@ export const piecesOf = ({ type, from, positions, pile, position, with: beside, 
 
 /** Whether the table shows what a pile is called. */
 export const isNamed = ({ layout, label, place }) => ['STACK', 'HEAP', 'LOOSE'].includes(layout) && label !== '' && place?.type !== 'cell';
-
-/** Whether most of its cards, which have words on them, lie under others, so that a click lays them out to be read, as the app's `isToRead`. */
-export const isToRead = ({ layout, pieces }) => layout !== 'SPREAD' && pieces.filter((piece) => piece?.type === 'scan').length > 1;
-
-/** Only a place for chips, as a pot is. */
-export const isForChips = ({ layout, label, pieces }) => layout === 'STACK' && !label && !pieces.length;
 
 export const isHand = ({ layout, id, place }) => layout === 'SPREAD' && id.seat !== undefined && place?.type !== 'cell';
 
@@ -63,14 +54,14 @@ export const toward = (radians) => ((Math.round(radians * AROUND / 2 / Math.PI) 
 export const twist = (radians) => Math.min(Math.max(Math.round(radians * AROUND / 2 / Math.PI), -MOST_TWIST), MOST_TWIST);
 
 // As in Move.Tilt
-export const MOST = 1000;
+const MOST = 1000;
 
 // As in Move.Strike
 const FARTHEST = 100000;
 
 // As in Move.Pull
 const HALF_TURN = AROUND / 2;
-export const ALL = 1000;
+const ALL = 1000;
 
 export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
@@ -81,7 +72,7 @@ export const isWorded = ({ type, word }) => type === 'say' || (['pointat', 'play
 export const isResigning = ({ type, word }) => type === 'say' && word === 'Resign';
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, lay: coversLay, fill: coversFill, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
@@ -95,10 +86,6 @@ const coversStrike = (offered, { type, pile, position, x = 0, y = 0, fast = 0 })
     && isWithin(x, 0, FARTHEST) && isWithin(y, 0, FARTHEST) && isWithin(fast, SLOWEST, FASTEST);
 const coversHold = (offered, { type, pile }) => type === 'hold' && keyOf(offered.pile) === keyOf(pile);
 const coversPull = (offered, { type, pile, turn = 0, far = 0 }) => type === 'pull' && keyOf(offered.pile) === keyOf(pile) && isWithin(turn, -HALF_TURN, HALF_TURN) && isWithin(far, 1, ALL);
-const coversFill = ({ pile, lines, most }, { type, pile: on, lines: of, most: room, line = 0, text = '' }) => type === 'fill' && keyOf(pile) === keyOf(on) && lines === of && most === room
-    && isWithin(line, 0, lines - 1) && text.length <= most && /^[A-Z ]*$/.test(text);
-const coversLay = ({ pile, set, shapes = [], room = [] }, move) => move.type === 'lay' && keyOf(pile) === keyOf(move.pile) && set === move.set
-    && (move.laid ? move.laid.set === set && shapes.includes(move.laid.shape) && (!room.length || fits(move.laid, room)) : !room.length && move.room?.length > 0);
 const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most, word }) => type === 'play' && most === 1 && !word && positions.length === 1
     && keyOf(onto) !== keyOf(from) && to.some((pile) => keyOf(pile) === keyOf(onto)) && pieces.some(({ pile, position }) => pieceAt(pile, position) === pieceAt(from, positions[0]));
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
@@ -147,7 +134,7 @@ export function turnedBy(piece, by) {
  * thing is as it is, over again: a change to either is a change to both. A pick is cards at `positions` of the pile with
  * the key `from`, which then held all of `among`, or with no positions the whole of a pile that `lifts`,
  * and is for what was then `offered`. One that its player may lay as they like has its `turn` so far.
- * `chosen` is the bid or the score last chosen, what has been typed, or what is held over a board, if any.
+ * `chosen` is the bid or the score last chosen, or what has been typed, if any.
  */
 export class Offer {
     #cards;
@@ -163,7 +150,6 @@ export class Offer {
     #hidesMoves;
     #supplies;
     #atTouch;
-    #chosen;
     #preset;
 
     constructor(view, moves, picked, chosen, isWaitedOn = false) {
@@ -204,16 +190,7 @@ export class Offer {
         this.spots = kind('touch');
         [this.hold] = kind('hold');
         [this.pull] = kind('pull');
-        // What can be laid of each set, by its number
-        this.lay = new Map(kind('lay').map((lay) => [lay.set, lay]));
-        [this.fill] = kind('fill');
-        const laid = chosen?.type === 'lay' && holding(view.piles.find(({ id }) => keyOf(id) === keyOf(chosen.pile))?.pieces[0], chosen.laid);
-        this.#chosen = chosen;
-        this.held = laid ? { ...chosen, laid } : undefined;
-        const buttons = words.filter((say) => ![...this.inPlace.values()].includes(say));
-        this.says = this.held ? [] : buttons;
-        this.withheld = this.held ? buttons : [];
-        this.canLay = Boolean(this.held && this.lay.has(this.held.set) && covers(this.lay.get(this.held.set), this.held));
+        this.says = words.filter((say) => ![...this.inPlace.values()].includes(say));
         const typed = this.write && isOf(this.write, chosen) ? chosen : this.write;
         this.typed = typed && { ...typed, text: typed.text ?? '' };
         const written = typed && { ...this.typed, text: this.typed.text.trimEnd() };
@@ -296,11 +273,6 @@ export class Offer {
         const off = ({ bid }) => higher ? bid.count - from.count : from.count - bid.count;
 
         return this.bids.filter((say) => bidOn(say.bid) === bidOn(from) && off(say) > 0).sort((a, b) => off(a) - off(b))[0];
-    }
-
-    /** What is held over a board once it has `changed`. One that was turned past an edge goes on from there, and not from where it shows on its board. */
-    holding(changed) {
-        return this.held && { ...this.held, laid: changed(this.#chosen.laid) };
     }
 
     /** Whether the pile clicked for this move shows that it can be. */
@@ -411,7 +383,7 @@ export class Offer {
 
         const cells = new Set(view.piles.filter(({ place }) => place?.type === 'cell').map(({ id }) => keyOf(id)));
         const turned = new Set(flips.map((flip) => keyOf(flip.from)));
-        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)) && !turned.has(keyOf(to)) && !this.#pointed.some(({ pile }) => keyOf(pile) === keyOf(to)) && !view.piles.some((pile) => keyOf(pile.id) === keyOf(to) && isToRead(pile)));
+        const isOnBoard = first.positions.length === 1 && !this.#swaps.length && plays.every(({ to }) => cells.has(keyOf(to)) && !turned.has(keyOf(to)) && !this.#pointed.some(({ pile }) => keyOf(pile) === keyOf(to)));
         const isForegone = !view.piles.some((pile) => isHand(pile) && keyOf(pile.id) === keyOf(first.from)) && plays.length > 1 && plays.length === playing.length && plays.every(({ most }) => !most);
 
         return isOnBoard || isForegone ? { from: keyOf(first.from), positions: first.positions, among: this.#cards.get(keyOf(first.from)) } : null;

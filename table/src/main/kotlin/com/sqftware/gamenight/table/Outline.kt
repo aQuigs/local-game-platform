@@ -41,19 +41,9 @@ data class Outline(val corners: List<Point>) {
     }
 }
 
-/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py`, `tools/peggame.html`, `tools/threechess.html` and `tools/strategofields.html` make their files. */
-private val darktower by lazy { outlinesIn("board/darktower.txt") }
 private val shelves by lazy { outlinesIn("board/shelves.txt") }
 private val shelfSets by lazy { outlinesIn("board/shelf_sets.txt") }
-private val parcheesi by lazy { outlinesIn("board/parcheesi.txt") }
-private val peggame by lazy { outlinesIn("board/peggame.txt") }
 private val chessForThree by lazy { outlinesIn("board/chess_for_three.txt") }
-private val strategoForThree by lazy { outlinesIn("board/stratego_for_three.txt") }
-private val strategoForFour by lazy { outlinesIn("board/stratego_for_four.txt") }
-
-/** Without the wall and the tower of the castle. */
-private val strategoLakeForThree by lazy { strategoForThree - setOf("h8", "h9") }
-private val strategoLakeForFour by lazy { strategoForFour - setOf("h8", "h9") }
 
 /** Fourteen squares each way without three by three at each corner, as `tools/fourchess.html` draws them. */
 private val chessForFour by lazy {
@@ -75,17 +65,10 @@ private fun outlinesIn(path: String): Map<String, Outline> = stock(path).associa
 
 /** Those of its spaces that are [Shade.OUTLINED], by the name of their pile. */
 val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
-    PrintedBoard.DARKTOWER -> darktower
     PrintedBoard.SHELVES -> shelves
     PrintedBoard.SHELF_SETS -> shelfSets
-    PrintedBoard.PARCHEESI -> parcheesi
-    PrintedBoard.PEGGAME -> peggame
     PrintedBoard.CHESS_FOR_THREE -> chessForThree
     PrintedBoard.CHESS_FOR_FOUR -> chessForFour
-    PrintedBoard.STRATEGO_FOR_THREE -> strategoForThree
-    PrintedBoard.STRATEGO_FOR_FOUR -> strategoForFour
-    PrintedBoard.STRATEGO_LAKE_FOR_THREE -> strategoLakeForThree
-    PrintedBoard.STRATEGO_LAKE_FOR_FOUR -> strategoLakeForFour
     else -> emptyMap()
 }
 

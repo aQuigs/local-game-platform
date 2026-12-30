@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
-import { SHADER } from './contraptionplan.js';
 
 const read = (name) => String(fs.readFileSync(name));
 
@@ -32,12 +31,7 @@ const newest = /\.(union|intersection|difference|isSubsetOf|isSupersetOf|isDisjo
 for (const [name, source] of Object.entries(sources)) {
     assert.deepEqual([...source.matchAll(newer)].map((found) => found.slice(1).find(Boolean)).filter((each) => !lent.includes(each)), [], `${name} has what Safari 15 lacks, and old.js does not lend it`);
     assert.doesNotMatch(source, newest, `${name} has what came after Safari 16.5, where old.js is not asked for`);
-    if (name !== 'contraption.js') assert.doesNotMatch(source, /'webgl2'/, `${name} draws with WebGL 2, of which old.js lends only what solid.js uses`);
-}
-
-for (const half of ['#define CORNERS\n', '']) {
-    const shader = page.older.shader(`#version 300 es\n${half}${SHADER}`).replace(/\/\/.*/g, '');
-    assert.doesNotMatch(shader, /#version|\blayout\b|\bflat\b|^(in|out) |sampler2DShadow| % |\bmat3\(\w+\)|\bu?int\[|\buvec|texelFetch|gl_VertexID|\bswitch\b/m, 'a shader that needs WebGL 2');
+    assert.doesNotMatch(source, /'webgl2'/, `${name} draws with WebGL 2, which old.js does not lend`);
 }
 
 // Each module finds all it imports, though a browser knows an address only once what is there is written

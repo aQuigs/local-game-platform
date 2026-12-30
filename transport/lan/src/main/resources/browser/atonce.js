@@ -1,29 +1,12 @@
 // What a guest's own move shows at once, worked out as the app's `TableView.atOnce` and `Snapshot.ahead` do: a change to one is a change to both
 
-import { WORTHS, fewest, isToBetOn, sum } from './chips.js';
 import { after, handledBy } from './handling.js';
-import { covers, isSame, keyOf, piecesOf, turnedBy } from './offer.js';
-import { laying } from './layingboards.js';
-import { isRunning, stopped } from './slides.js';
+import { covers, keyOf, piecesOf, turnedBy } from './offer.js';
 
 const pileOf = (view, id) => view.piles.find((pile) => keyOf(pile.id) === keyOf(id) && !pile.secret?.length);
 
-/** Whether two pieces are the same, though only one is told as a piece of whatever kind, which says its kind. */
-const alike = (one, other) => isSame({ ...one, type: undefined }, { ...other, type: undefined });
-
-/** The places along a row of the pieces of `pile`, as the app's `PileView.places`: of one with spaces, the first of those free that is printed as it looks from behind, or else past them all. */
-export function placesOf({ pieces, gaps = [], spaces = [] }) {
-    if (!spaces.length) return [...Array(pieces.length + gaps.length).keys()].filter((place) => !gaps.includes(place));
-
-    const free = [...spaces.keys()];
-    let past = spaces.length;
-
-    return pieces.map((piece) => {
-        const at = free.findIndex((space) => alike(spaces[space], piece?.back ?? piece));
-
-        return at < 0 ? past++ : free.splice(at, 1)[0];
-    });
-}
+/** The places along a row of the pieces of `pile`, as the app's `PileView.places`. */
+export const placesOf = ({ pieces, gaps = [] }) => [...Array(pieces.length + gaps.length).keys()].filter((place) => !gaps.includes(place));
 
 /** How many places are left empty at the end of `pile`, as on a rack that keeps its width. */
 function paddingOf({ pieces, gaps = [] }) {
@@ -73,8 +56,7 @@ function moved(view, from, named, to, turn) {
 
     const left = source.layout === 'SUPPLY' ? { ...source, counts: source.counts?.map((count, at) => (positions.includes(at) ? count - 1 : count)) } : without(source, positions);
     const start = target.pieces.length + (target.gaps?.length ?? 0) - paddingOf(target);
-    const isBet = isToBetOn(target) && moving.every(({ type }) => type === 'casinoChip');
-    const landed = isBet ? { ...target, chips: fewest(sum(target.chips) + sum(moving.map(({ worth }) => worth)), WORTHS) } : {
+    const landed = {
         ...target,
         pieces: [...target.pieces, ...moving],
         // Into a rack's empty places first
@@ -99,41 +81,13 @@ function swapped(view, { from, position, with: beside, other }) {
     return { view: { ...view, piles }, unsure: [{ pile: from, position }, { pile: beside, position: other }] };
 }
 
-/** Only what runs stops at once: any other button does what its rules say. */
-function halted(view, { pile: id, after = 0 }) {
-    const pile = pileOf(view, id);
-    const [board] = pile?.pieces ?? [];
-
-    return board?.type === 'slideBoard' && isRunning(board) ? { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...pile, pieces: [stopped(board, after)] } : each)) }, unsure: [] } : undefined;
-}
-
-function laid(view, { pile: id, laid: piece }) {
-    const pile = pileOf(view, id);
-    const [board] = pile?.pieces ?? [];
-    const once = piece && laying(board, piece);
-
-    return once && { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...pile, pieces: [once] } : each)) }, unsure: [] };
-}
-
 /** The table as `move` leaves it at once, with the places of the pieces it moved, or undefined where only the rules can tell what it does. */
 export function atOnce(view, move) {
     if (move.type === 'play') return moved(view, move.from, move.positions, move.to, move.turn);
     if (move.type === 'take') return moved(view, move.from, [...(pileOf(view, move.from)?.pieces.keys() ?? [])], move.to);
     if (move.type === 'swap') return swapped(view, move);
-    if (move.type === 'press') return halted(view, move);
-    if (move.type === 'lay') return laid(view, move);
-    if (move.type === 'point') return handed(view, move.seat);
 
     return undefined;
-}
-
-/** Tweezers go to whoever they are passed to, as the app's `handed`. */
-function handed(view, seat) {
-    const pile = view.piles.find(({ pieces }) => pieces[0]?.type === 'tweezers');
-    if (!pile) return undefined;
-    const { grips } = pile.pieces[0];
-
-    return { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...each, pieces: [{ type: 'tweezers', seat, ...(grips && { grips }) }, ...each.pieces.slice(1)] } : each)) }, unsure: [] };
 }
 
 /** What `showing` shows on making `move` against the version numbered `seen`, until the host answers, or undefined where that is not shown at once, or the host would not take it against `seen`. */

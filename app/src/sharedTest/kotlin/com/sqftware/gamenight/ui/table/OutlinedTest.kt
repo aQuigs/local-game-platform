@@ -17,7 +17,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.change
 import com.sqftware.gamenight.drag
-import com.sqftware.gamenight.games.stratego.Stratego
 import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
@@ -52,13 +51,12 @@ class OutlinedTest {
     val compose = createComposeRule()
 
     private val ann = Seat(0)
-    private val board = PrintedBoard.DARKTOWER
-    private val pawn = PileId("a12")
-    private val goals = listOf("a11", "a13", "a14").map { PileId(it) }
+    private val board = PrintedBoard.CHESS_FOR_THREE
+    private val pawn = PileId("d4")
+    private val goals = listOf("c4", "d3", "e4").map { PileId(it) }
     private val plays = goals.map { Move.Play(pawn, listOf(0), it) }
 
     private var turned by mutableStateOf(0)
-    private var pawns by mutableStateOf(1)
     private var closely by mutableStateOf<PilePlace.Cell?>(null)
     private var moves by mutableStateOf<List<Move>>(plays)
     private val played = mutableListOf<Move>()
@@ -68,18 +66,17 @@ class OutlinedTest {
     /** Somewhere in the middle of it, in thousandths. */
     private fun middle(space: PileId) = outline(space).corners.run { Offset(map { it.x }.average().toFloat(), map { it.y }.average().toFloat()) }
 
-    private fun cell(space: PileId, size: Int, up: Int, wide: Int = size): PilePlace.Cell {
+    private fun cell(space: PileId, size: Int, up: Int): PilePlace.Cell {
         val (x, y) = middle(space) / 5f
 
-        return PilePlace.Cell(x.toInt() - wide / 2, board.rows - board.columns + y.toInt() - up, Shade.OUTLINED, wide, size)
+        return PilePlace.Cell(x.toInt() - size / 2, board.rows - board.columns + y.toInt() - up, Shade.OUTLINED, size, size)
     }
 
     private val part get() = board.closeTo(goals.map { cell(it, size = 26, up = 22) })
 
     private fun show() = compose.show {
-        val token = Token(TokenSheet.DARKTOWERPAWNS.picture(0), "Pawn")
-        val wide = (26 * TokenSheet.DARKTOWERPAWNS.wide(pawns)).toInt()
-        val piles = listOf(PileView(pawn, "", PileLayout.SPREAD, List(pawns) { token }, cell(pawn, size = 26, up = 22, wide = wide), kind = PieceKind.TOKEN)) + goals.map { PileView(it, "", PileLayout.SPREAD, emptyList(), cell(it, size = 10, up = 5), kind = PieceKind.TOKEN) }
+        val token = Token(TokenSheet.FIRSTCHIP.picture(0), "Pawn")
+        val piles = listOf(PileView(pawn, "", PileLayout.SPREAD, listOf(token), cell(pawn, size = 26, up = 22), kind = PieceKind.TOKEN)) + goals.map { PileView(it, "", PileLayout.SPREAD, emptyList(), cell(it, size = 10, up = 5), kind = PieceKind.TOKEN) }
 
         GameTable(TableUi(TableView(piles, board = board, turned = turned, closely = closely), listOf(SeatUi(ann, "Ann", toAct = true, here = true)), mapOf(ann to moves)), { _, move -> played += move })
     }
@@ -233,21 +230,6 @@ class OutlinedTest {
     }
 
     @Test
-    fun aPieceIsDraggedToASpaceNearerThanASlipGoes() {
-        var match = Match.start(Stratego, players = 3, Rules.DEFAULT, seed = 1)
-        while (match.toAct.size > 1) match = checkNotNull(match.play(match.toAct.first(), Move.Say("Ready"), match.version))
-        match = checkNotNull(match.play(match.toAct.single(), Move.Say("Ready"), match.version))
-        val seat = match.toAct.single()
-        val snapshot = match.snapshot(seat)
-        compose.show { GameTable(TableUi(snapshot.view, List(3) { SeatUi(Seat(it), "Ann", toAct = Seat(it) == seat, here = Seat(it) == seat) }, mapOf(seat to snapshot.moves)), { _, move -> played += move }) }
-        val near = snapshot.moves.filterIsInstance<Move.Play>().filter { (bounds(it.from).center - bounds(it.to).center).getDistance() < 24 * compose.density.density }
-
-        for (move in near) compose.drag(bounds(move.from).center, bounds(move.to).center)
-        assertTrue("${near.size} steps", near.isNotEmpty())
-        assertEquals(near, played)
-    }
-
-    @Test
     fun aTapThatSlidesInASpaceBehindThePawnGoesThere() {
         closely = part
         show()
@@ -288,18 +270,6 @@ class OutlinedTest {
         compose.onNodeWithContentDescription("See all of the board").performClick()
         compose.change { closely = part.copy(column = part.column + 1) }
         assertTrue("another", scale() > 2 * whole)
-    }
-
-    @Test
-    fun pawnsThatShareASpaceStandTogetherAsLargeAsOneAlone() {
-        show()
-        fun bounds(position: Int) = compose.onNodeWithTag(pieceTag(pawn, position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val alone = bounds(0).width
-
-        compose.change { pawns = 2 }
-        val (left, right) = bounds(0) to bounds(1)
-        assertEquals(alone, right.width, 1f)
-        assertTrue("${right.left - left.left} apart", right.left - left.left in alone * 0.6f..alone * 0.8f)
     }
 
     @Test

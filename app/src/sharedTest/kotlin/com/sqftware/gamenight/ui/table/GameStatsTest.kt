@@ -42,7 +42,7 @@ class GameStatsTest {
     private fun results(players: Int) = Results(
         listOf(Count(2, "hand", "hands"), Count(1, "moon", "moons")),
         seconds = 4_000,
-        listOf(ResultLine("Tricks taken", List(players) { it + 3 }), ResultLine("Worst hand", List(players) { 20.takeIf { _ -> it == 0 } }), ResultLine("Time taken", List(players) { 64 }, Measure.SECONDS), ResultLine("Money won", List(players) { it * -1_500 }, Measure.DOLLARS), ResultLine("Fastest slap", List(players) { 420 }, Measure.MILLIS)),
+        listOf(ResultLine("Tricks taken", List(players) { it + 3 }), ResultLine("Worst hand", List(players) { 20.takeIf { _ -> it == 0 } }), ResultLine("Time taken", List(players) { 64 }, Measure.SECONDS), ResultLine("Fastest slap", List(players) { 420 }, Measure.MILLIS)),
         Chart("Score after each hand", rounds = 2, List(players) { Course(setOf(Seat(it)), listOf(0, it, it * 2)) }),
     )
 
@@ -56,7 +56,6 @@ class GameStatsTest {
         compose.onNodeWithContentDescription("Tricks taken: Ann 3, Bea 4").assertExists()
         compose.onNodeWithContentDescription("Worst hand: Ann 20, Bea –").assertExists()
         compose.onNodeWithContentDescription("Time taken: Ann 1:04, Bea 1:04").assertExists()
-        compose.onNodeWithContentDescription("Money won: Ann $0, Bea -$1,500").assertExists()
         compose.onNodeWithContentDescription("Fastest slap: Ann 0.42 s, Bea 0.42 s").assertExists()
 
         compose.closeOverAll()

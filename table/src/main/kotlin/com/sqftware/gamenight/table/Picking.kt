@@ -7,9 +7,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PiecePlace(val pile: PileId, val position: Int)
 
-/** Whether most of its cards, which have words on them, lie under others, so that a touch lays them out to be read. A hand has all the room there is already. */
-val PileView.isToRead: Boolean get() = pieces.count { it is ScannedCard } > 1 && layout != PileLayout.SPREAD
-
 val PileView.isHand: Boolean get() = layout == PileLayout.SPREAD && id.seat != null && place !is PilePlace.Cell
 
 /** Whether a table shows what it is called. */
@@ -73,8 +70,6 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     private val tilts = mutableListOf<Move.Tilt>()
     private val holds = mutableListOf<Move.Hold>()
     private val pulls = mutableListOf<Move.Pull>()
-    private val lays = mutableListOf<Move.Lay>()
-    private val fills = mutableListOf<Move.Fill>()
 
     /** The spots of a pile that a finger is put down on, or lifted from. */
     val spots = mutableListOf<Move.Touch>()
@@ -117,8 +112,6 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Touch -> spots += move
                 is Move.Hold -> holds += move
                 is Move.Pull -> pulls += move
-                is Move.Lay -> lays += move
-                is Move.Fill -> fills += move
             }
         }
     }
@@ -157,30 +150,8 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     val hold: Move.Hold? = holds.firstOrNull()
     val pull: Move.Pull? = pulls.firstOrNull()
 
-    /** What can be laid of each set. */
-    val lay: Map<Int, Move.Lay> = lays.associateBy { it.set }
-    val fill: Move.Fill? = fills.firstOrNull()
-
-    /**
-     * What is held over a [LayingBoard] to be laid, for as long as it is still there to be, even while its seat waits: where to lay it may be thought out before its
-     * turn. One turned past an edge shows on the board, but is back where it was as it is turned on.
-     */
-    val held: Move.Lay? = (chosen as? Move.Lay)?.let { lay ->
-        val board = piles[lay.pile]?.singleOrNull() as? LayingBoard
-
-        lay.laid?.let { board?.holding(it) }?.let(lay::with)
-    }
-
-    /** That, once it has [changed]. */
-    fun holding(changed: Laid.() -> Laid): Move.Lay? = held?.let { (chosen as Move.Lay).run { laid?.let { with(it.changed()) } } }
-
-    private val buttons = said.filter { it.bid == null && it !in keys.values && it !in inPlace.values }
-
-    /** What there are buttons to say. While something is [held] there are none, as what turns it is tapped again and again, and a slip would lose a turn. */
-    val says: List<Move.Say> = if (held == null) buttons else emptyList()
-
-    /** What there would be if nothing were held. */
-    val withheld: List<Move.Say> = buttons - says.toSet()
+    /** What there are buttons to say. */
+    val says: List<Move.Say> = said.filter { it.bid == null && it !in keys.values && it !in inPlace.values }
 
     /** That to resign, which has a button ahead of all others. */
     val resign: Move.Say? = EarlyEnd.RESIGNING.ask.takeIf { it in moves }
@@ -235,7 +206,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     /** The pieces that every play is of are picked already, on a board where a touch means nothing else, or where they lie in no hand and all there is to do is to say where they go. Not what a supply would sell for a word, which would then be bought by a slip. */
     private val inHand: Pick? = playsFrom.values.singleOrNull()?.run { first().takeIf { first -> all { it.positions == first.positions } } }?.takeIf { it.from !in supplies && (it.word == null || view.pile(it.from)?.layout != PileLayout.SUPPLY) }?.let { Pick(it.from, it.positions, piles[it.from].orEmpty()) }?.takeIf { pick ->
-        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { play -> play.to in cells && play.to !in turned && pointed.none { it.pile == play.to } && view.pile(play.to)?.isToRead != true }
+        val isOnBoard = pick.positions.size == 1 && swaps.isEmpty() && plays.all { play -> play.to in cells && play.to !in turned && pointed.none { it.pile == play.to } }
         val isForegone = view.piles.none { it.id == pick.from && it.isHand } && plays.size > 1 && plays.size == playing.size && plays.all { it.most == null }
 
         isOnBoard || isForegone

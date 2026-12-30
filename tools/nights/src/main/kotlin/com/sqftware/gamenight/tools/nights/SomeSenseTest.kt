@@ -14,26 +14,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Those that take more sense than players run from a computer have: in Whosit, they would have to work out who everybody is, in Monopoly, what to trade and
- * build on, in Munchkin, when to leave off trading, in Risk, where to mass their armies, in Canasta, which cards to hold until they make one, in Catan, what to
- * build and trade for, in Dark Tower, which way to go, in Abalone, which marbles to push, in Quest for Makuta, which keys to keep and which Rahi to leave alone,
- * and in Mao, what rules nobody tells them.
- */
-private val DEMANDING = setOf("Abalone", "Bionicle: Quest for Makuta", "Canasta", "Catan", "Dark Tower", "Mao", "Monopoly", "Munchkin", "Risk", "Whosit?")
+/** Those that take more sense than players run from a computer have: in Canasta, they would have to know which cards to hold until they make one, and in Mao, what rules nobody tells them. */
+private val DEMANDING = setOf("Canasta", "Mao")
 
 /** Those that take such players too many moves in a crowd: each has a board of their own, or a wrong snap or a kick gives others cards. */
-private val LONG_IN_A_CROWD = setOf("Bananagrams", "Kickback", "Scoundrel", "Snap", "Solitaire")
+private val LONG_IN_A_CROWD = setOf("Kickback", "Snap", "Solitaire")
 
-private val RACES = setOf(
-    "52 Card Pickup", "BS", "CharDee MacDennis", "Coup", "Egyptian Rat Screw", "Exploding Kittens", "FS", "Family Feud", "Isaac: Four Souls", "Jeopardy!", "Kemps", "Mahjong", "Munchkin", "Perfection", "Pictionary",
-    "Press Your Luck", "Puppy Racers", "Shithead", "Slapjack", "Snap", "Speed", "Spoons", "The Mole", "Uno", "Uno No Mercy", "We're Doomed!", "Who Wants to Be a Millionaire",
-)
+private val RACES = setOf("52 Card Pickup", "BS", "Egyptian Rat Screw", "FS", "Kemps", "Mahjong", "Shithead", "Slapjack", "Snap", "Speed", "Spoons")
 
 private val PREMOVED = setOf(
-    "Backgammon", "Battleship", "Bionicle: Quest for Makuta", "Blackjack", "Bridge", "Bunco", "Candy Land", "Catan", "Chutes and Ladders", "Classic Whist", "Clue", "Cribbage", "Dice Jiu-Jitsu", "Don't Wake Daddy", "Euchre", "Farkle",
-    "Flip 7", "German Whist", "Hearts", "Knockout Whist", "Life", "Magical Athlete", "Mexican Train", "Monopoly", "Mouse Trap", "Oh Hell", "Parcheesi", "Pass the Pigs", "Pig", "Pinochle", "Press Your Luck", "Sequence", "Shithead",
-    "Shut the Box", "Sorry!", "Spades", "Spanish 21", "The Price Is Right", "Trouble", "Wheel of Fortune", "Yahtzee",
+    "Backgammon", "Bridge", "Bunco", "Classic Whist", "Cribbage", "Dice Jiu-Jitsu", "Euchre", "German Whist", "Hearts", "Knockout Whist", "Mexican Train", "Oh Hell", "Pig",
+    "Pinochle", "Shithead", "Shut the Box", "Spades",
 )
 
 /** What a game comes to when it is played with some sense, as players run from a computer do ([next]). */

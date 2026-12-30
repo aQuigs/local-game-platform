@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.table.Block
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Domino
@@ -38,7 +37,6 @@ import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Orb
-import com.sqftware.gamenight.table.PieceColor
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PocketMake
 import com.sqftware.gamenight.table.PoolMake
@@ -48,7 +46,6 @@ import com.sqftware.gamenight.ui.Caption
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.SwitchRow
 import com.sqftware.gamenight.ui.Wording
-import com.sqftware.gamenight.ui.pieces.BlockFace
 import com.sqftware.gamenight.ui.pieces.DieFace
 import com.sqftware.gamenight.ui.pieces.DominoFace
 import com.sqftware.gamenight.ui.pieces.PlayingCard
@@ -56,7 +53,6 @@ import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.table.DiscSwatch
 import com.sqftware.gamenight.ui.table.PocketSwatch
 import com.sqftware.gamenight.ui.table.PoolSwatch
-import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.DiscSet
@@ -108,16 +104,6 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
             }
         }
 
-        Choices(R.string.look_blocks, BlockSet.entries, look.blocks, BlockSet::title, onChoose = { onChange(look.copy(blocks = it)) }) { blocks ->
-            CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(blocks = blocks)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (color in listOf(PieceColor.WHITE, PieceColor.BLACK)) {
-                        BlockFace(Block(color), width = 36.dp)
-                    }
-                }
-            }
-        }
-
         Choices(R.string.look_discs, DiscSet.entries, look.discs, DiscSet::title, onChoose = { onChange(look.copy(discs = it)) }) { discs ->
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(discs = discs)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -128,12 +114,7 @@ fun LookScreen(look: Look, wording: Wording, onChange: (Look) -> Unit, onReword:
 
         Choices(R.string.look_marbles, MarbleMake.entries, look.marbles, MarbleMake::title, onChoose = { onChange(look.copy(marbles = it)) }) { marbles ->
             CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(marbles = marbles)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Which differ only where each game has its own
-                    for ((kind, color) in listOf(PieceKind.MARBLE to Dye.BLUE, PieceKind.OPAQUE_MARBLE to Dye.WHITE)) {
-                        kind.look.Face(Orb(color), width = 36.dp, Modifier, speaks = false, dimmed = false, step = 0)
-                    }
-                }
+                PieceKind.MARBLE.look.Face(Orb(Dye.BLUE), width = 36.dp, Modifier, speaks = false, dimmed = false, step = 0)
             }
         }
 

@@ -10,8 +10,6 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Token
-import com.sqftware.gamenight.table.TokenSheet
 import com.sqftware.gamenight.table.held
 import java.util.Base64
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -147,20 +145,15 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         id.getValue("name").jsonPrimitive.content == "role" && id["seat"]?.jsonPrimitive?.intOrNull == seat.index && pile.jsonObject.getValue("pieces").jsonArray.none { it is JsonNull }
     }
 
-    /** Whether [seat] gives the clues, and so may know whose every word is, or is out of Golden Balls, and may look on as the rest bluff. */
-    private fun seesAll(view: JsonElement, seat: Seat, name: String) = view.jsonObject["facts"]?.jsonArray.orEmpty().map { it.jsonObject }.any { fact ->
-        fact.getValue("label").jsonPrimitive.content.let { it.startsWith("🕵") || it == "Out" && name == "ball" } && fact["seats"]?.jsonArray.orEmpty().any { it.jsonPrimitive.intOrNull == seat.index }
-    }
-
     /** A card in a pile [seat] may not see, by what the games' players would say and not by what their rules do. */
     private fun hidden(view: JsonElement, seat: Seat, isOpen: Boolean): String? = view.jsonObject.getValue("piles").jsonArray.firstNotNullOfOrNull { pile ->
         val id = pile.jsonObject.getValue("id").jsonObject
         val name = id.getValue("name").jsonPrimitive.content.trimEnd(Char::isDigit)
         val turnedUp = pile.jsonObject.getValue("layout").jsonPrimitive.content == "ROW"
-        val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content in setOf("cell", "looming")
+        val isOnBoard = (pile.jsonObject["place"] as? JsonObject)?.get("type")?.jsonPrimitive?.content == "cell"
         val isOwn = id["seat"]?.jsonPrimitive?.intOrNull == seat.index
         val open = isOnBoard && !name.endsWith("deck") || name in OPEN || (name in OWN && (isOpen || turnedUp || isOwn)) || name in PRIVATE && isOwn
-        val seen = pile.jsonObject.getValue("pieces").jsonArray.dropLast(if (name in TOPPED) 1 else 0).filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) || seesAll(view, seat, name) }
+        val seen = pile.jsonObject.getValue("pieces").jsonArray.filterNot { open } + pile.jsonObject["secret"]?.jsonArray.orEmpty().filterNot { isOwn || isKnown(view, seat) }
 
         seen.firstOrNull { it !is JsonNull && it !in BACKS }?.let { "$it in $id" }
     }
@@ -169,20 +162,16 @@ internal class HostEnd(private val line: Connection, private val world: World) :
 
     private companion object {
         /** What the games call the piles only their owners see, if anyone, or everyone in a game with no hands, once they are laid out in a row or once it is over. */
-        val OWN = setOf("hand", "passed", "character", "crib", "role", "tiles", "title", "buried", "held", "sheet", "word")
+        val OWN = setOf("hand", "passed", "crib", "role", "title", "buried", "held", "word")
 
         /** What the games call the piles only their owners ever see, however they are laid out. */
         val PRIVATE = setOf("offer")
 
-        /** The cards and tiles that show no more than their kind, as from behind, and Tsuro's dragon, which its holder has in sight of everyone. */
-        val BACKS = (Print.entries.mapNotNull { it.back }.map(::PrintedCard) + Token(TokenSheet.TSUROTILES.picture(35), "Tile") + Token(TokenSheet.TSUROTILES.picture(36), "Dragon tile"))
-            .map { Json.encodeToJsonElement(Piece.serializer(), it) }.toSet()
-
-        /** What the games call the piles whose top card everyone sees, and no other. */
-        val TOPPED = setOf("stockpile")
+        /** The cards and tiles that show no more than their kind, as from behind. */
+        val BACKS = Print.entries.mapNotNull { it.back }.map { Json.encodeToJsonElement(Piece.serializer(), PrintedCard(it)) }.toSet()
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("bowl", "target", "fingers", "faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "up", "down", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "goals", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "table", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "answers", "pen", "owned", "treasure deck", "improvements", "heldOut", "boot", "gains", "gold out", "trades", "tower", "cheese", "trap", "chip", "sign", "civilization") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("faceUp", "paper", "pile", "winnings", "books", "pairs", "discard", "drawn", "start", "train", "engine", "left", "right", "up", "down", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "goals", "taken", "discs", "marks", "die", "board", "lost", "stones", "marbles", "captured", "set", "pad", "desk", "ring", "pool", "table", "spoons", "spoon", "shown", "kept", "titles", "pen", "owned", "chip", "sign") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

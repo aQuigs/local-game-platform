@@ -23,7 +23,7 @@ class Change<S>(val before: S, val after: S, val seat: Seat?, val move: Move?, i
 }
 
 /** What a number is of, which is how a screen writes it. */
-enum class Measure { COUNT, SECONDS, MILLIS, DOLLARS }
+enum class Measure { COUNT, SECONDS, MILLIS }
 
 /** All that a game was: its [changes], and what was [drawn] on each of its sketches, by its number. */
 internal data class Past<S>(val changes: List<Change<S>>, val drawn: Map<Int, Drawing>)
@@ -46,11 +46,6 @@ fun <S> sum(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat
 fun <S> most(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.mapNotNull { it.of(seat) }.maxOrNull() }
 
 fun <S> fewest(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.mapNotNull { it.of(seat) }.minOrNull() }
-
-/** As [fewest], where what a change comes to may turn on those [earlier], as how long a seat had passed something on before it went. */
-fun <S> fewestRemembering(label: String, measure: Measure = Measure.COUNT, of: Change<S>.(seat: Seat, earlier: List<Change<S>>) -> Int?): Stat<S> =
-    Stat(label, measure) { changes, seat -> changes.indices.mapNotNull { changes[it].of(seat, changes.subList(0, it)) }.minOrNull() }
-
 /** The most changes in a row that [are] one for a seat, until one that is not, where null is neither. */
 fun <S> mostInARow(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = Stat(label, Measure.COUNT) { changes, seat ->
     changes.mapNotNull { it.are(seat) }.longestRun()
@@ -58,11 +53,6 @@ fun <S> mostInARow(label: String, are: Change<S>.(Seat) -> Boolean?): Stat<S> = 
 
 /** What a seat has of it as the game ends, if anything. */
 fun <S> atTheEnd(label: String, measure: Measure = Measure.COUNT, of: S.(Seat) -> Int?): Stat<S> = Stat(label, measure) { changes, seat -> changes.last().after.of(seat) }
-
-/** What each seat did [of] all that was drawn, on each sketch by its number, in a game that was over at the [last] state. */
-fun <S> ofDrawings(label: String, of: (last: S, drawn: Map<Int, Drawing>) -> (Seat) -> Int?): Stat<S> =
-    Stat(label, Measure.COUNT, readsDrawings = true) { (changes, drawn) -> of(changes.last().after, drawn) }
-
 /** How often a seat chose the top card of [pile], in a game where that is a move of its own. A new deal takes cards from there too, which nobody drew. */
 fun <S> drawsFrom(pile: PileId, label: String): Stat<S> = count(label) { seat -> (moveOf(seat) as? Move.Flip)?.from == pile }
 

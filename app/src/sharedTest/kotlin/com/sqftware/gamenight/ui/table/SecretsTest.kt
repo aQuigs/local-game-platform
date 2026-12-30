@@ -18,7 +18,6 @@ import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
-import com.sqftware.gamenight.table.PiecePlace
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
@@ -29,7 +28,6 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.named
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -50,11 +48,11 @@ class SecretsTest {
     private val view = TableView(
         listOf(
             PileView(middle, "Middle", PileLayout.ROW, emptyList()),
-            PileView(hand, "", PileLayout.SPREAD, listOf(null, null), secret = listOf(PrintedCard(Print.DUKE), PrintedCard(Print.CONTESSA))),
+            PileView(hand, "", PileLayout.SPREAD, listOf(null, null), secret = listOf(PrintedCard(Print.SEER), PrintedCard(Print.WITCH))),
             PileView(PileId("hand", bea), "", PileLayout.SPREAD, listOf(null, null)),
         ),
         Notice("steals from ${bea.named}", ann),
-        deck = Deck.COURT,
+        deck = Deck.VILLAGE,
     )
 
     private fun show(vararg moves: Move): WrittenLink {
@@ -65,7 +63,7 @@ class SecretsTest {
         return link
     }
 
-    private val isSeen get() = compose.onAllNodes(hasContentDescription("Duke"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    private val isSeen get() = compose.onAllNodes(hasContentDescription("Seer"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun secretsAreSeenAndPlayedOnlyInAPeekWhichEndsWithTheMove() {
@@ -172,12 +170,6 @@ class SecretsTest {
 
         compose.onNode(hasText("Ann") and hasClickAction()).performClick()
         assertEquals(listOf<Move>(point), link.played)
-    }
-
-    @Test
-    fun whatIsPlayedFromSecretsIsNotSeenOnItsWay() {
-        assertNull(view.peeked.inSight(PiecePlace(hand, 1)))
-        assertEquals(PrintedCard(Print.CONTESSA), view.peeked[PiecePlace(hand, 1)])
     }
 
     @Test

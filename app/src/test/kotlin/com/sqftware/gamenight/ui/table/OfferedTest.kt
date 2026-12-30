@@ -62,21 +62,21 @@ class OfferedTest {
 
     @Test
     fun theWordsBesideOneThatHasGoneAreHeld() {
-        val (uno, draw) = listOf("Uno!", "Draw").map { Move.Say(it) }
-        val all = Offered().then(0, listOf(uno, draw, flip), raced = mapOf(uno to 0))
+        val (call, draw) = listOf("Last card!", "Draw").map { Move.Say(it) }
+        val all = Offered().then(0, listOf(call, draw, flip), raced = mapOf(call to 0))
 
         assertEquals(listOf(flip), all.then(1, listOf(draw, flip)).live(seen = 0))
         assertEquals(listOf(draw, flip), all.then(1, listOf(draw, flip)).live(seen = 1))
-        assertEquals("not those beside one that came", listOf(draw), Offered().then(0, listOf(draw)).then(1, listOf(uno, draw)).live(seen = 0))
+        assertEquals("not those beside one that came", listOf(draw), Offered().then(0, listOf(draw)).then(1, listOf(call, draw)).live(seen = 0))
     }
 
     @Test
     fun theWordsBesideAPlaysOwnButtonAreHeldButForARace() {
-        val (done, uno) = listOf("Done", "Uno!").map { Move.Say(it) }
+        val (done, call) = listOf("Done", "Last card!").map { Move.Say(it) }
         val play = Move.Play(PileId("hand", Seat(0)), listOf(0), PileId("middle"))
-        val played = Offered().then(0, listOf(play, done, uno)).making(play).then(1, listOf(done, uno), raced = mapOf(uno to 0))
+        val played = Offered().then(0, listOf(play, done, call)).making(play).then(1, listOf(done, call), raced = mapOf(call to 0))
 
-        assertEquals(listOf(uno), played.live(seen = 0))
+        assertEquals(listOf(call), played.live(seen = 0))
     }
 
     @Test
@@ -128,11 +128,11 @@ class OfferedTest {
     @Test
     fun whatThereIsToArrangeIsHeldOnlyWhereThereWasNothingBefore() {
         val (rack, spots) = PileId("rack") to listOf(PileId("red"), PileId("black"))
-        fun bets(vararg chips: Int) = Move.Arrange(chips.map { PiecePlace(rack, it) }, spots)
-        val first = Offered().then(0, listOf(bets(0, 1)))
+        fun spread(vararg pieces: Int) = Move.Arrange(pieces.map { PiecePlace(rack, it) }, spots)
+        val first = Offered().then(0, listOf(spread(0, 1)))
 
-        assertEquals(listOf(bets(0)), first.making(Move.Play(rack, listOf(0), spots[0], most = 1)).then(1, listOf(bets(0))).live(seen = 0))
-        assertEquals(emptyList<Move>(), first.then(1, emptyList()).then(2, listOf(bets(0, 1))).live(seen = 1))
+        assertEquals(listOf(spread(0)), first.making(Move.Play(rack, listOf(0), spots[0], most = 1)).then(1, listOf(spread(0))).live(seen = 0))
+        assertEquals(emptyList<Move>(), first.then(1, emptyList()).then(2, listOf(spread(0, 1))).live(seen = 1))
     }
 
     @Test
@@ -145,7 +145,7 @@ class OfferedTest {
     fun aMoveIsHeldForHavingBeenMadeOnlyTheFirstTimeItIsOfferedAgain() =
         assertEquals(listOf(flip, slap), both.making(flip).then(1, listOf(flip, slap)).then(2, listOf(flip, slap)).live(seen = 1))
 
-    /** As a guess in Codenames, offered again as the color of another's is seen. */
+    /** As a card that is offered again as another of its seat's is seen. */
     @Test
     fun aPlayIsHeldAfterAMomentOfItsSeatsTurnWithNothingToDo() {
         val guess = Move.Play(PileId("word"), listOf(0), PileId("guess"))

@@ -50,7 +50,7 @@ jobs:
           if [[ $GITHUB_EVENT_NAME != pull_request ]]; then risk app; risk tests; exit; fi
 
           # What the app opens: one for each way that an iPhone draws a board, and some of those that the PR changes. Otherwise, every game there is
-          echo "games=war chess dominoes pool jenga mousetrap monopoly wheeloffortune explodingkittens slots woolywilly dontbreaktheice shuffleboard kerplunk couronne thinice" \
+          echo "games=war chess dominoes pool shuffleboard couronne ringer paperfootball mahjong tictactoe3d shadowtheater doodlebluff liarsdice go" \
             $(sed -nE 's#^games/([a-z0-9]+)/.*#\1#p' <<< "$changed" | sort -u | head -12) >> "$GITHUB_OUTPUT"
 
           if touches '^(app/src/main|table|platform|transport)/'; then risk linux; fi

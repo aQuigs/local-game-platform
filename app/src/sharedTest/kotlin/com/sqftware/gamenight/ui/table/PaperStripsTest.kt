@@ -25,8 +25,6 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Written
-import com.sqftware.gamenight.table.letterDice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -96,17 +94,6 @@ class PaperStripsTest {
     }
 
     private fun word(name: String) = PileView(PileId(name), name, PileLayout.ROW, listOf(Phrase("STONE", "Ann")), kind = PieceKind.STRIP)
-
-    @Test
-    fun oneIsUnderThePaperOnAPhoneOnItsSide() {
-        val tray = PileView(PileId("tray"), "Tray", PileLayout.ROW, letterDice("STAR EINE QTSG XZVU"), kind = PieceKind.LETTER_DIE)
-        val paper = PileView(PileId("paper"), "Words", PileLayout.ROW, listOf(Written("STONE")), kind = PieceKind.PAPER)
-        showOnItsSide(tray, paper, word("shown"))
-
-        val (beside, above, under) = listOf(pileTag(tray.id), pileTag(paper.id), pieceTag(PileId("shown"), 0)).map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot() }
-        assertTrue("$beside $above", beside.right <= above.left)
-        assertTrue("$above $under", above.bottom <= under.top && above.left <= under.left && under.right <= above.right)
-    }
 
     @Test
     fun thoseWithNothingElseLieSideBySideOnAPhoneOnItsSide() {

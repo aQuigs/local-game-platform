@@ -1,11 +1,8 @@
 package com.sqftware.gamenight.ui.pieces
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,12 +16,9 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -34,7 +28,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -44,14 +37,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.platform.shown
-import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.Panel
 import com.sqftware.gamenight.table.PanelMake
 import com.sqftware.gamenight.table.Piece
-import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
 import com.sqftware.gamenight.ui.LocalWording
@@ -85,83 +75,17 @@ internal enum class Lead { OVER, BESIDE, MIDDLE, APART }
 
 internal val PanelMake.look get() = when (this) {
     PanelMake.PLAIN -> Plain
-    PanelMake.CASE -> Case
-    PanelMake.OPEN_CASE -> OpenCase
-    PanelMake.SUM -> Sum
     PanelMake.CLOCK -> Clock
-    PanelMake.SPARE_TILE -> SpareTile
-    PanelMake.LETTER_TILE -> LetterTile
-    PanelMake.LIT_TILE -> LitTile
-    PanelMake.CAPTION -> Caption
-    PanelMake.SCREEN -> Screen
-    PanelMake.PRICE -> Price
-    PanelMake.LIGHT -> Light
-    PanelMake.QUESTION -> AskedPanel
-    PanelMake.ANSWER -> AnswerPanel
-    PanelMake.FINAL_ANSWER -> FinalPanel
-    PanelMake.RIGHT_ANSWER -> RightPanel
-    PanelMake.WINNINGS -> Winnings
-    PanelMake.RUNG -> Rung
-    PanelMake.SAFE_RUNG -> SafeRung
-    PanelMake.LIT_RUNG -> LitRung
-    PanelMake.BAR -> ChartBar
-    PanelMake.HELP -> HelpOval
-    PanelMake.AUDIENCE -> Audience
-    PanelMake.PHONE -> Telephone
-    PanelMake.CROSS -> Cross
-    PanelMake.SLOT -> Slot
-    PanelMake.OPEN_SLOT -> OpenSlot
-    PanelMake.COUNT -> Count
-    PanelMake.FRAME -> BulbFrame
-    PanelMake.STRIKE -> StrikeSign
-    PanelMake.BALL -> Ball
-    PanelMake.YELLOW_BALL -> YellowBall
-    PanelMake.RED_BALL -> RedBall
-    PanelMake.PLATE -> NamePlate
-    PanelMake.DISH -> Dish
-    PanelMake.STAGE -> Stage
-    PanelMake.DOORS -> Doors
-    PanelMake.RED_LECTERN -> RedLectern
-    PanelMake.GREEN_LECTERN -> GreenLectern
-    PanelMake.GOLD_LECTERN -> GoldLectern
-    PanelMake.BLUE_LECTERN -> BlueLectern
-    PanelMake.TAG -> Tag
-    PanelMake.SHELF -> Shelf
-    PanelMake.CHIP -> Chip
-    PanelMake.DARK_SCREEN -> DarkScreen
-    PanelMake.GREEN_SCREEN -> GreenScreen
-    PanelMake.RED_SCREEN -> RedScreen
-    PanelMake.YELLOW_SCREEN -> YellowScreen
-    PanelMake.PRINT -> GreenPrint
-    PanelMake.DARK_PRINT -> DarkPrint
-    PanelMake.TRAPDOOR -> Trapdoor
-    PanelMake.JOURNAL -> Journal
-    PanelMake.PAGE -> Page
-    PanelMake.WINDOW -> DiscWindow
-    PanelMake.TIMER -> TickingTimer
-    PanelMake.DIAL -> Dial
-    PanelMake.ENTRY -> Entry
-    PanelMake.ODDS -> Odds
     PanelMake.GOLD_TAPE -> GoldTape
     PanelMake.BLUE_TAPE -> BlueTape
-    PanelMake.STOPWATCH -> Stopwatch
     PanelMake.TORN_PAPER -> TornPaper
     PanelMake.PICKED_PAPER -> PickedPaper
     PanelMake.LIT_PAPER -> LitPaper
 }
 
-private val Silver = listOf(Color(0xFFF4F6F8), Color(0xFFB4BAC2), Color(0xFFDDE1E5), Color(0xFF8A9099))
-private val Plate = listOf(Color.White, Color(0xFFE4E7EA))
-private val Foam = Color(0xFF15171B)
-private val Gold = listOf(Color(0xFFF0C800), Color(0xFFFFF9CF), Color(0xFFF7D820))
-private val GoldEdge = Color(0xFF6B4E00)
-
 private val ClockFace = listOf(Color(0xFF3A4C9C), Color(0xFF0B1030))
 
 private val Plain = PanelLook(Color.White, across = 0.96f, high = 0.96f)
-private val Entry = PanelLook(Color.White, across = 0.92f, high = 0.96f, lead = Lead.BESIDE)
-// No higher, or those with fewer letters would be larger than the rest
-private val Odds = PanelLook(Color(0xFFFFC93C), across = 0.94f, high = 0.86f)
 
 // A marker's letters are wider than the ones that words are fitted by
 private val GoldTape = tape(Color(0xFFE9BE3F), Ink)
@@ -199,40 +123,6 @@ private val TornEdge = listOf(
     99 to 50, 100 to 94, 92 to 100, 80 to 95, 66 to 100, 52 to 96, 38 to 100, 24 to 95, 12 to 100, 4 to 95, 0 to 97,
 )
 
-private val Stopwatch = PanelLook(Color(0xFFFFC04A), across = 0.86f, high = 0.86f, leadInk = Color(0xFFD8D8DE)) {
-    drawRoundRect(Color(0xFF15161B), cornerRadius = CornerRadius(size.minDimension * 0.14f))
-    drawRoundRect(Color(0xFF5A5D68), cornerRadius = CornerRadius(size.minDimension * 0.14f), style = Stroke(1.dp.toPx()))
-}
-
-private val Case = PanelLook(Ink, across = 0.7f, high = 0.6f, above = 0.26f) {
-    val thick = size.height * 0.05f
-
-    drawRoundRect(Silver.last(), Offset(size.width * 0.36f, thick), Size(size.width * 0.28f, size.height * 0.2f), CornerRadius(thick * 1.5f), Stroke(thick))
-    silver(left = 0f, top = 0.13f, right = 1f, bottom = 1f)
-    plate(left = 0.09f, top = 0.23f, right = 0.91f, bottom = 0.9f)
-}
-
-/** Its lid stands up behind what was in it. */
-private val OpenCase = PanelLook(Ink, across = 0.84f, high = 0.46f, above = 0.12f) {
-    val inside = Path().apply {
-        moveTo(size.width * 0.04f, size.height * 0.7f)
-        lineTo(size.width * 0.96f, size.height * 0.7f)
-        lineTo(size.width, size.height * 0.9f)
-        lineTo(0f, size.height * 0.9f)
-        close()
-    }
-
-    silver(left = 0.04f, top = 0f, right = 0.96f, bottom = 0.7f)
-    plate(left = 0.07f, top = 0.1f, right = 0.93f, bottom = 0.6f)
-    drawPath(inside, Foam)
-    silver(left = 0f, top = 0.88f, right = 1f, bottom = 1f)
-}
-
-private val Sum = PanelLook(Color.Black, across = 0.94f, high = 0.9f, lead = Lead.APART) {
-    drawRect(Brush.linearGradient(Gold))
-    drawRect(GoldEdge, style = Stroke(1.dp.toPx()))
-}
-
 private val Clock = PanelLook(Color.White, across = 0.7f, high = 0.5f) { left ->
     val thick = size.minDimension * 0.09f
     val ring = Rect(center, size.minDimension / 2 - thick)
@@ -243,33 +133,11 @@ private val Clock = PanelLook(Color.White, across = 0.7f, high = 0.5f) { left ->
 
 internal fun DrawScope.part(left: Float, top: Float, right: Float, bottom: Float) = Rect(size.width * left, size.height * top, size.width * right, size.height * bottom)
 
-private fun DrawScope.silver(left: Float, top: Float, right: Float, bottom: Float) {
-    val box = part(left, top, right, bottom)
-    val corner = CornerRadius(size.minDimension * 0.06f)
-
-    drawRoundRect(Brush.verticalGradient(Silver, box.top, box.bottom), box.topLeft, box.size, corner)
-    drawRoundRect(Color.Black, box.topLeft, box.size, corner, Stroke(Dp.Hairline.toPx()), alpha = 0.5f)
-}
-
-private fun DrawScope.plate(left: Float, top: Float, right: Float, bottom: Float) {
-    val box = part(left, top, right, bottom)
-
-    drawRect(Brush.verticalGradient(Plate, box.top, box.bottom), box.topLeft, box.size)
-}
-
-/** Springs up out of where its halves meet. */
-private val OpeningBall = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), 0.6f, TransformOrigin(0.5f, 0.7f))
-
 /** What takes up all of its place on a board. One that has been rolled has so much of its way to rest [left], from 1 to 0 */
 @Composable
 internal fun FillingFace(piece: Piece?, timer: Timer?, left: () -> Float, modifier: Modifier) = when (piece) {
-    is Prop -> PropFace(piece, left, modifier)
     is Token -> TokenFace(piece, if (piece.sheet?.hangs == true) modifier.hanging(piece.picture) else modifier)
-    is Contraption -> ContraptionFace(piece, modifier)
-    else -> if ((piece as? Panel)?.make == PanelMake.DIAL) DialFace(piece.words, timer, modifier)
-    // It counts too often to fade
-    else if ((piece as? Panel)?.make == PanelMake.STOPWATCH) PanelFace(piece, timer, modifier)
-    else AnimatedContent(piece as? Panel, modifier, { (if (initialState?.make == PanelMake.BALL) OpeningBall else fadeIn()) togetherWith fadeOut() using null }) {
+    else -> AnimatedContent(piece as? Panel, modifier, { fadeIn() togetherWith fadeOut() using null }) {
         if (it != null) PanelFace(it, timer, Modifier.fillMaxSize())
     }
 }
@@ -282,14 +150,9 @@ private const val LEAD = 0.3f
 internal fun PanelFace(panel: Panel, timer: Timer?, modifier: Modifier) {
     val look = panel.make.look
     // Nothing else is drawn again as it runs
-    val running = timer.takeIf { panel.make == PanelMake.CLOCK || panel.make == PanelMake.LIGHT }
-    val left by when {
-        panel.make == PanelMake.TIMER -> atTick(LocalTicks.current)
-        // In a picture of a table, where no time runs
-        panel.make == PanelMake.LIGHT && timer == null -> remember { mutableFloatStateOf(1f) }
-        else -> running.left()
-    }
-    val read = running?.takeIf { panel.make == PanelMake.CLOCK }?.seconds(left)?.toString() ?: panel.words
+    val running = timer.takeIf { panel.make == PanelMake.CLOCK }
+    val left by running.left()
+    val read = running?.seconds(left)?.toString() ?: panel.words
     val (lead, words) = listOf(panel.lead, read).map { text -> LocalWording.current.of(text).ifEmpty { null }?.shown(LONGEST).orEmpty() }
 
     val drawn = look.sheet?.let { modifier.pictured(it, look.picture, look.dye) } ?: modifier.drawBehind { look.draw(this, left) }
@@ -371,8 +234,3 @@ private fun linesOf(words: String, wide: Float): Float {
 
     return lines
 }
-
-private val Wall = listOf(Color(0xFF2B3F86), Color(0xFF111A40), Color(0xFF05070F))
-
-/** The set that panels are on, lit from above. */
-internal fun Modifier.studio() = drawBehind { drawRect(Brush.radialGradient(Wall, Offset(size.width / 2, size.height * 0.2f), size.maxDimension * 0.8f)) }

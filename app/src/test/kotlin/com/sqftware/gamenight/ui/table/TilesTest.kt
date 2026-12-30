@@ -2,19 +2,22 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.sqftware.gamenight.table.NumberTile
+import com.sqftware.gamenight.table.Card
+import com.sqftware.gamenight.table.MahjongSuit
+import com.sqftware.gamenight.table.MahjongTile
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.TileColor
+import com.sqftware.gamenight.table.Suit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TilesTest {
-    private fun tiles(vararg numbers: Int) = numbers.map { NumberTile(TileColor.RED, it) }
+    private fun tiles(vararg numbers: Int) = numbers.map { Card(Rank.entries[it - 1], Suit.HEARTS) }
 
     /** A rack that these were dealt to. */
     private fun rack(vararg numbers: Int) = emptyList<RackPlace>().holding(tiles(*numbers))
@@ -29,14 +32,6 @@ class TilesTest {
 
     @Test
     fun aTileThatIsDrawnComesLast() = assertEquals(tiles(9, 2, 5, 1), rack(9, 2, 5).holding(tiles(2, 5, 9, 1)).shown)
-
-    @Test
-    fun aHandThatIsDealtAnewIsAsItCameThoughSomeOfItWasInTheLast() {
-        val dealt = tiles(1, 2, 3, 4, 9, 11, 13)
-
-        assertEquals(dealt, rack(9, 2, 5).holding(dealt).shown)
-        assertEquals("but not one that is filled up", tiles(9, 2, 1, 3, 4, 11, 13), rack(9, 2, 5).holding(dealt, refills = true).shown)
-    }
 
     @Test
     fun aTileThatIsLaidAndTakenBackHasItsPlace() {
@@ -70,7 +65,7 @@ class TilesTest {
         assertEquals(rack(9, 2, 5), racks[Seat(0)])
     }
 
-    private fun sets(count: Int, length: Int) = List(count) { PileView(PileId("set$it"), "Set", PileLayout.JOINED, List(length) { NumberTile(TileColor.RED, it + 1) }, kind = PieceKind.NUMBER_TILE) }
+    private fun sets(count: Int, length: Int) = List(count) { PileView(PileId("set$it"), "Set", PileLayout.JOINED, List(length) { MahjongTile(MahjongSuit.CIRCLES, it % 9 + 1) }, kind = PieceKind.MAHJONG_TILE) }
 
     private val room = DpSize(336.dp, 240.dp)
 

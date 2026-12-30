@@ -97,7 +97,7 @@ private class Calls(private val rules: Rules) {
     private val pack = rules.pack
     private val groups = pack.cards.groupBy { it.group }.values.toList()
 
-    /** What is asked for: 5s or orange properties. */
+    /** What is asked for, as 5s. */
     private val wanted = groups[3]
     private val group = wanted.first().group
     val asked = group.plural

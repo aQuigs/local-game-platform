@@ -73,7 +73,6 @@ import com.sqftware.gamenight.games.catalog.GamePictures
 import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.canSeatMore
 import com.sqftware.gamenight.table.seated
 import kotlin.math.absoluteValue
 import kotlin.math.sign
@@ -144,8 +143,6 @@ private val GameCategory.title get() = when (this) {
     GameCategory.COORDINATION -> R.string.coordination
     GameCategory.WORDS -> R.string.words
     GameCategory.SOCIAL -> R.string.social
-    GameCategory.SHOWS -> R.string.shows
-    GameCategory.GAMBLING -> R.string.gambling
 }
 
 /** A tab [called] so, of a [category] unless it has games of any, with each of its [games] on a [tile], and its [niche] ones after them. With neither, it says [none]. */

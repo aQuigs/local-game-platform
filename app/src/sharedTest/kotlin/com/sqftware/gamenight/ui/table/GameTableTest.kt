@@ -160,9 +160,9 @@ class GameTableTest {
     }
 
     @Test
-    fun whatIsBetLiesOnItsPileInChipsThatAreNotInTheWayOfATouch() {
-        val bet = view().run { copy(piles = piles.map { if (it.id == deck(ann)) it.copy(chips = listOf(25, 5)) else it }) }
-        show(bet, moves = mapOf(ann to listOf(turn(ann))))
+    fun whatMarksAPileLiesOnItAndIsNotInTheWayOfATouch() {
+        val marked = view().run { copy(piles = piles.map { if (it.id == deck(ann)) it.copy(chips = listOf(1, 5)) else it }) }
+        show(marked, moves = mapOf(ann to listOf(turn(ann))))
 
         fun chips(id: PileId) = compose.onNodeWithTag(chipsTag(id), useUnmergedTree = true)
         chips(deck(bea)).assertDoesNotExist()
@@ -374,7 +374,7 @@ class GameTableTest {
     fun whatIsSaidOfEachSeatIsLargeAndBrokenOnlyBetweenFactsAtAFullTableOnASmallPhone() {
         val five = HandTable(5)
         val seats = five.players.map { SeatUi(it.seat, it.name, toAct = false, here = it.seat == ann) }
-        var said by mutableStateOf(listOf("Chips" to "1000"))
+        var said by mutableStateOf(listOf("Score" to "1000"))
         compose.show {
             DeviceConfigurationOverride(smallPhone) {
                 val facts = five.seats.flatMap { seat -> said.map { (label, value) -> Fact(label, value, setOf(seat)) } }
@@ -384,7 +384,7 @@ class GameTableTest {
         }
 
         fun assertSaid(lines: Int) {
-            val far = compose.onAllNodes(hasText("Chips", substring = true)).fetchSemanticsNodes().map { it.layout }.filter { it.layoutInput.style.textAlign == TextAlign.Center }
+            val far = compose.onAllNodes(hasText("Score", substring = true)).fetchSemanticsNodes().map { it.layout }.filter { it.layoutInput.style.textAlign == TextAlign.Center }
             val wide = with(compose.density) { far.map { (it.getLineRight(0) - it.getLineLeft(0)).toDp() } }
 
             assertEquals(seats.drop(1).map { lines }, far.map { it.lineCount })
@@ -392,7 +392,7 @@ class GameTableTest {
         }
 
         assertSaid(lines = 1)
-        said += listOf("Bet" to "25", "Total" to "20")
+        said += listOf("Bid" to "25", "Won" to "20")
         assertSaid(lines = 2)
     }
 
@@ -496,7 +496,7 @@ class GameTableTest {
     }
 
     @Test
-    fun nothingMovesAsWordsToSayComeAndGoOnASmallPhone() = assertNothingMovesAsWordsComeAndGo(fontScale = 1f, bets + listOf(listOf("Surrender") + choices))
+    fun nothingMovesAsWordsToSayComeAndGoOnASmallPhone() = assertNothingMovesAsWordsComeAndGo(fontScale = 1f, bids + listOf(listOf("Pass") + choices))
 
     @Test
     fun nothingMovesAsWordsToSayComeAndGoOnASmallPhoneInLargeText() = assertNothingMovesAsWordsComeAndGo(fontScale = 2f)
@@ -504,13 +504,13 @@ class GameTableTest {
     @Test
     fun nothingMovesAsWordsToSayComeAndGoOnAPhoneEveryonePlaysAround() = assertNothingMovesAsWordsComeAndGo(fontScale = 1f, shared = true)
 
-    private val choices = listOf("Split", "Double", "Stand", "Hit")
-    private val bets = listOf(listOf("Bet 5", "Bet 10", "Bet 25", "Bet 50", "Bet 100"))
+    private val choices = listOf("Clubs", "Double", "Spades", "Hearts")
+    private val bids = listOf(listOf("Bid 5", "Bid 10", "Bid 25", "Bid 50", "Bid 100"))
 
     private fun assertNothingMovesAsWordsComeAndGo(fontScale: Float, more: List<List<String>> = emptyList(), shared: Boolean = false) {
         val four = HandTable(4)
         val seats = four.players.map { SeatUi(it.seat, it.name, toAct = true, here = shared || it.seat == ann) }
-        val first = listOf("Bet 5", "Bet 10", "Bet 25")
+        val first = listOf("Bid 5", "Bid 10", "Bid 25")
         var words by mutableStateOf(first)
         compose.show {
             DeviceConfigurationOverride(smallPhone then DeviceConfigurationOverride.FontScale(fontScale)) {
@@ -535,10 +535,10 @@ class GameTableTest {
         var words by mutableStateOf(choices)
         val seats = listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(bea, "Bea", toAct = false, here = false))
         compose.show { GameTable(TableUi(view(), seats, mapOf(ann to words.map(Move::Say))), onMove = { _, _ -> }) }
-        fun places() = listOf("Stand", "Hit").map { compose.onNodeWithTag(buttonTag(Move.Say(it))).fetchSemanticsNode().boundsInRoot }
+        fun places() = listOf("Spades", "Hearts").map { compose.onNodeWithTag(buttonTag(Move.Say(it))).fetchSemanticsNode().boundsInRoot }
         val before = places()
 
-        words = listOf("Stand", "Hit")
+        words = listOf("Spades", "Hearts")
         assertEquals(before, places())
     }
 

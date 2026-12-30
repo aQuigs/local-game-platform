@@ -24,9 +24,8 @@ internal object PhoneNight {
     private val speaker = Speaker()
 
     val cues = PhoneCues(speaker, yourTurn = Resources.getString(R.string.table_your_turn))
-    val music = phoneMusic(speaker, own = cues.playsMusic)
+    val music = phoneMusic(speaker)
     val scanner = CameraScanner
-    val gravity = PhoneGravity()
 
     private val browsers = Browsers(GamePictures.withPieces, AppMedia, "com.sqftware.gamenight", LINK_SCHEME)
 

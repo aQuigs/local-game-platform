@@ -47,17 +47,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.Screen
 import com.sqftware.gamenight.back
 import com.sqftware.gamenight.breaksBetweenWords
-import com.sqftware.gamenight.choose
 import com.sqftware.gamenight.closeOverAll
 import com.sqftware.gamenight.filterBy
-import com.sqftware.gamenight.games.avalon.Avalon
 import com.sqftware.gamenight.games.bridge.Bridge
-import com.sqftware.gamenight.games.clue.Clue
+import com.sqftware.gamenight.games.dominoes.Dominoes
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.hearts.Hearts
-import com.sqftware.gamenight.games.kings.Kings
+import com.sqftware.gamenight.games.shutthebox.ShutTheBox
 import com.sqftware.gamenight.games.war.War
-import com.sqftware.gamenight.games.yahtzee.Yahtzee
 import com.sqftware.gamenight.inDialog
 import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.lobby
@@ -68,7 +65,6 @@ import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Pick
 import com.sqftware.gamenight.platform.Place
-import com.sqftware.gamenight.platform.Prize
 import com.sqftware.gamenight.platform.Standing
 import com.sqftware.gamenight.platform.Tally
 import com.sqftware.gamenight.platform.guide
@@ -137,7 +133,6 @@ class LobbyScreenTest {
         game: Game<*>? = War,
         guide: Guide = this.guide,
         goal: Goal? = null,
-        broke: List<String> = emptyList(),
         seatsMore: Boolean = false,
         phone: DeviceConfigurationOverride = DeviceConfigurationOverride { it() },
     ) {
@@ -146,7 +141,7 @@ class LobbyScreenTest {
             DeviceConfigurationOverride(phone) {
                 CompositionLocalProvider(LocalContext provides opening(LocalContext.current)) {
                     HostLobby(
-                        lobby(*players, guide = guide, standings = standings).copy(game = setup?.game?.name, watchers = watchers, free = ((game?.seated(seatsMore)?.last ?: MOST_SEATED) - players.size).coerceAtLeast(0), out = out, teams = game?.let { it.teams(players.size.coerceIn(it.players), Rules.DEFAULT) }, picks = picks, goal = goal, broke = broke),
+                        lobby(*players, guide = guide, standings = standings).copy(game = setup?.game?.name, watchers = watchers, free = ((game?.seated(seatsMore)?.last ?: MOST_SEATED) - players.size).coerceAtLeast(0), out = out, teams = game?.let { it.teams(players.size.coerceIn(it.players), Rules.DEFAULT) }, picks = picks, goal = goal),
                         setup?.game,
                         setup?.rules ?: Rules.DEFAULT,
                         WaysIn(reachable, addresses, code, invitation, onInvite = { invited += it?.text }),
@@ -164,7 +159,6 @@ class LobbyScreenTest {
                         onNight = {},
                         onDeal = { dealt++ },
                         onPick = { name, pick -> picked += name to pick },
-                        onTopUp = { toppedUp += it },
                         onClear = { cleared++ },
                         onClose = { left++ },
                         onTell = {},
@@ -239,12 +233,12 @@ class LobbyScreenTest {
 
     @Test
     fun aHostDealsAGameThatDealsHandsAndStartsAnyOther() {
-        host("Ann", "Bea", "Cy", game = Yahtzee)
+        host("Ann", "Bea", "Cy", game = ShutTheBox)
 
         compose.onNodeWithText("Start").assertIsEnabled()
         compose.onNodeWithText("Deal").assertDoesNotExist()
 
-        for (game in listOf(War, Clue)) {
+        for (game in listOf(War, Dominoes)) {
             setup = setup?.copy(game = game)
             compose.onNodeWithText("Deal").assertIsEnabled()
         }
@@ -340,12 +334,12 @@ class LobbyScreenTest {
 
     @Test
     fun aHostWhoseTableIsFullIsToldSoInsteadOfHowOthersJoin() {
-        host("Ann", "Bea", "Cy", "Dee", addresses = listOf("192.168.1.23"), game = Kings)
+        host("Ann", "Bea", "Cy", "Dee", addresses = listOf("192.168.1.23"), game = Dominoes)
 
         compose.onNodeWithText("The table is full.").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Not found", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("${Kings.name} is for", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("${Dominoes.name} is for", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsEnabled()
     }
 
@@ -464,10 +458,10 @@ class LobbyScreenTest {
 
     @Test
     fun aHostIsToldHowToSeatThoseWaitingAndUnchecksAGuestToSeatThem() {
-        host("Ann", "Bea", "Cy", "Dan", watchers = listOf("Eve", "Fay"), game = Kings)
+        host("Ann", "Bea", "Cy", "Dan", watchers = listOf("Eve", "Fay"), game = Dominoes)
 
         compose.onNodeWithText("Sitting out").assertExists()
-        compose.onNodeWithText("${Kings.name} takes 4 players. Uncheck someone to seat Eve and Fay, or change game.").assertExists()
+        compose.onNodeWithText("${Dominoes.name} takes 4 players. Uncheck someone to seat Eve and Fay, or change game.").assertExists()
         compose.onNodeWithText("The table is full.").assertDoesNotExist()
         compose.onNodeWithText("Fay").performScrollTo().assertIsOff().assertIsNotEnabled()
 
@@ -496,9 +490,9 @@ class LobbyScreenTest {
 
     @Test
     fun aGameWhosePiecesAreForSoManyOffersNoMore() {
-        host("Ann", "Bea", game = Kings)
+        host("Ann", "Bea", game = Dominoes)
 
-        compose.onNodeWithText("${Kings.name} is for 2 to 4 players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithText("${Dominoes.name} is for 2 to 4 players. Friends join on their own phones.").assertExists()
         compose.onNodeWithTag(SEAT_MORE_TAG).assertDoesNotExist()
     }
 
@@ -622,16 +616,6 @@ class LobbyScreenTest {
     }
 
     @Test
-    fun aHostChoosesWhatIsForMorePlayersBeforeTheyCome() {
-        val choice = Avalon.evilOption.choices.first { Avalon.evilOption.limit(it, players = 5) != null }
-        host("Ann", game = Avalon)
-
-        compose.choose(Avalon.evilOption.key, choice)
-
-        compose.onNodeWithTag(Avalon.evilOption.key).assertTextEquals(Avalon.evilOption.said(choice))
-    }
-
-    @Test
     fun aGuestReadsWhatTheGameIsForAndEveryHouseRuleWithNothingToChange() {
         guest("Ann", "Bea")
 
@@ -695,7 +679,7 @@ class LobbyScreenTest {
         Candidate("Chess", fewest = 2, most = 2),
         Candidate("Hearts", setOf(Seat(0)), fewest = 3, most = 6),
         Candidate("Golf", fewest = 2, most = 8),
-        Candidate("Yahtzee", medium = PieceKind.DIE),
+        Candidate("Bunco", medium = PieceKind.DIE),
     )
 
     private fun shownOfTheBallot() = ballot.map { it.game }.filter { compose.shows(it) }
@@ -749,7 +733,7 @@ class LobbyScreenTest {
 
     @Test
     fun aVoteWhoseFilterLeavesNothingSaysSoAndNotThatNobodyVoted() {
-        guest("Ann", "Bea", ballot = listOf(Candidate("Hearts", length = Length.LONG, difficulty = Difficulty.EASY), Candidate("Yahtzee", medium = PieceKind.DIE, length = Length.LONG, difficulty = Difficulty.EASY)))
+        guest("Ann", "Bea", ballot = listOf(Candidate("Hearts", length = Length.LONG, difficulty = Difficulty.EASY), Candidate("Bunco", medium = PieceKind.DIE, length = Length.LONG, difficulty = Difficulty.EASY)))
         compose.onNodeWithText("Dice").performClick()
 
         compose.filterBy("Short")
@@ -757,16 +741,16 @@ class LobbyScreenTest {
         compose.onNodeWithText("No votes yet.").assertDoesNotExist()
 
         compose.takeOff("Short")
-        compose.onNodeWithText("Yahtzee").assertIsDisplayed()
+        compose.onNodeWithText("Bunco").assertIsDisplayed()
     }
 
     @Test
     fun aVoteListsTheGamesFewKnowApartUntilTheyHaveVotes() {
-        guest("Ann", "Bea", ballot = listOf(Candidate("Hanabi", setOf(Seat(0)), isNiche = true), Candidate("Hearts"), Candidate("Yahtzee", medium = PieceKind.DIE)))
+        guest("Ann", "Bea", ballot = listOf(Candidate("Tens", setOf(Seat(0)), isNiche = true), Candidate("Hearts"), Candidate("Bunco", medium = PieceKind.DIE)))
         compose.onNodeWithText("Extra games for nerds").assertExists()
 
         compose.onNodeWithText("Voted").performClick()
-        compose.onNodeWithText("Hanabi").assertExists()
+        compose.onNodeWithText("Tens").assertExists()
         compose.onNodeWithText("Extra games for nerds").assertIsNotDisplayed()
     }
 
@@ -809,43 +793,11 @@ class LobbyScreenTest {
     }
 
     @Test
-    fun aHostGivesEveryoneMoreToPlayWithOnANightForMoney() {
-        host("Ann", "Bea", standings = tonight, goal = Goal(Prize.MONEY, target = 220_000, buyIn = 5_000, start = 120_000))
-
-        compose.onNodeWithText("Everyone starts with $120,000. A game costs $5,000", substring = true).assertExists()
-        compose.onNodeWithText("First to $220,000 wins the night.", substring = true).assertExists()
-        compose.onNodeWithText("Top up").performScrollTo().performClick()
-        compose.onNodeWithText("$50,000 each").performClick()
-        assertEquals(listOf(50_000), toppedUp)
-    }
-
-    @Test
-    fun theTargetsOfANightGoUpWithEveryTopUp() {
-        var picked: Goal? = null
-        compose.show { GoalScreen(Goal(Prize.MONEY, target = 220_000, start = 120_000), onPlay = { picked = it }, onBack = {}) }
-
-        compose.onNodeWithText("First to $220,000 wins the night.").assertExists()
-        compose.onNodeWithText("$320k").performClick()
-        compose.onNodeWithText("$5k").performClick()
-        compose.onNodeWithText("Save").performClick()
-
-        assertEquals(Goal(Prize.MONEY, target = 320_000, buyIn = 5_000, start = 120_000), picked)
-    }
-
-    @Test
     fun aNightForPlacesHasNothingToTopUp() {
         host("Ann", "Bea", standings = tonight, goal = Goal())
 
         compose.onNodeWithText("Change").assertExists()
         compose.onNodeWithText("Top up").assertDoesNotExist()
-    }
-
-    @Test
-    fun aGameIsNotDealtToWhoeverCannotBuyIn() {
-        host("Ann", "Bea", goal = Goal(Prize.MONEY), broke = listOf("Bea"))
-
-        compose.onNodeWithText("Bea can't buy in. Top everyone up, or have them sit out.").assertExists()
-        compose.onNodeWithText("Deal").assertIsNotEnabled()
     }
 
     @Test

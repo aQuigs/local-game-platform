@@ -28,6 +28,7 @@ class PartedScreenTest {
     private var rejoined = 0
     private var left = 0
     private var updated = 0
+    private var lacks by mutableStateOf<String?>(null)
     private var isLive by mutableStateOf(true)
     private val told = mutableListOf<String>()
 
@@ -37,7 +38,7 @@ class PartedScreenTest {
 
     private fun show(why: Parting) {
         parted = anns to why
-        compose.show { PartedScreen(parted.first, parted.second, isLive, onRejoin = { rejoined++ }, onTell = { told += it }, onUpdate = { updated++ }, onLeave = { left++ }) }
+        compose.show { PartedScreen(parted.first, parted.second, lacks, isLive, onRejoin = { rejoined++ }, onTell = { told += it }, onUpdate = { updated++ }, onLeave = { left++ }) }
     }
 
     @Test
@@ -110,6 +111,19 @@ class PartedScreenTest {
 
         compose.onNodeWithText("Update").performClick()
         assertEquals(1, updated)
+
+        compose.onNodeWithText("OK").performClick()
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun anAppWithoutTheGameThereIsSentToTheBrowserAndNotToAnUpdate() {
+        lacks = "Shithead"
+        show(Parting.OTHER_VERSION)
+
+        compose.onNodeWithText("This version of Game Night can't show this game of Shithead.").assertExists()
+        compose.onNodeWithText("Ask Ann for an invite, and open it in a browser.").assertExists()
+        compose.onNodeWithText("Update").assertDoesNotExist()
 
         compose.onNodeWithText("OK").performClick()
         assertEquals(1, left)

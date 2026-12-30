@@ -1,5 +1,5 @@
 // A glass marble as it is seen however it is turned, lit from the upper left. The app and the page both draw it with this, each with a main of its own around
-// marble(), in what GLSL and Android's AGSL have in common, as icetray.glsl does. All is measured in its radii from its middle: to the right, up, and toward the eye.
+// marble(), in what GLSL and Android's AGSL have in common. All is measured in its radii from its middle: to the right, up, and toward the eye.
 
 // Where its axes point, as it is seen
 uniform vec3 axes[3];

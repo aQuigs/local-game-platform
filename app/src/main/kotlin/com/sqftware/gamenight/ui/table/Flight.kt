@@ -22,7 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -31,11 +30,7 @@ import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -46,7 +41,6 @@ import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.util.lerp
-import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Piece
@@ -55,15 +49,10 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Prop
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.glide
 import com.sqftware.gamenight.table.inHand
-import com.sqftware.gamenight.ui.pieces.Bill
-import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
-import com.sqftware.gamenight.ui.pieces.ChipStack
-import com.sqftware.gamenight.ui.pieces.Penny
 import com.sqftware.gamenight.ui.pieces.look
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -74,15 +63,6 @@ import kotlin.math.sin
 
 /** Short, since it is heard from its start: a piece that was dragged is already there. */
 private const val FLIGHT_MILLIS = 200
-
-/** Chips are thrown farther than most cards go. */
-private const val CHIPS_MILLIS = 400
-
-/** Bills and pennies take longer, to be told apart on their way, and each leaves so much of that after the one before. */
-private const val CASH_MILLIS = 800
-private const val NEXT_ONE = 0.08f
-private val BillWidth = 60.dp
-private val PennyWidth = 28.dp
 
 /** How much later each in a line is turned over than the one before. */
 private const val NEXT_MILLIS = 90
@@ -109,8 +89,6 @@ private const val SPIN = 900f
 
 /** How much larger a piece looks in the hand that moves it over a board. */
 private const val RAISED = 0.3f
-
-fun paymentTag(to: PileId) = "payment:$to"
 
 fun flightTag(to: PiecePlace) = "flight:${pieceTag(to.pile, to.position)}"
 
@@ -190,9 +168,6 @@ class Drawn(var view: TableView? = null) {
     /** How its board is seen. */
     internal var look = Look.Whole
 
-    /** What of its board stands over the pieces there, and where on screen, for those on their way to go under it too. */
-    internal var overhead: Pair<GraphicsLayer, Offset>? = null
-
     /** What was last on its way, with the way to rest of all that was rolled. */
     var flight: Flight? = null
 
@@ -208,10 +183,6 @@ class Drawn(var view: TableView? = null) {
 
     /** What is on its way to be paid, whatever else has changed since it left. */
     val thrown = mutableStateListOf<Passing>()
-
-    /** Each prop that is still going, but for those just [rolled] again. The rest may change by then, as when a tower's player calls a retreat or somebody else spins a machine of their own. */
-    fun going(now: TableView, rolled: Set<PiecePlace>): Map<Pair<PiecePlace, Piece>, Tumble> =
-        flight?.tumbles.orEmpty().filter { (going, tumble) -> going.second is Prop && going.first !in rolled && now[going.first] == going.second && tumble.left.value > 0 }
 
     /** A card that is not drawn one by one is in the middle of its pile. One with no room left for it is nowhere, and one that was dropped is there. */
     operator fun get(place: PiecePlace): Lie? = (cards[place] ?: piles[place.pile])?.takeIf { it.high > 0 }?.let { if (drag.isDropped) dragged(place) ?: it else it }
@@ -253,35 +224,20 @@ interface Passing {
     fun Draw(drawn: Drawn)
 }
 
-/** A [payment] on its way [from] where it was on screen. */
-class Throw(val payment: Payment, val from: Lie) : Passing {
-    private val progress = Animatable(0f)
-
-    override suspend fun run() {
-        progress.animateTo(1f, tween(if (payment.money == Money.CHIPS) CHIPS_MILLIS else CASH_MILLIS, easing = LinearEasing))
-    }
-
-    @Composable
-    override fun Draw(drawn: Drawn) = Thrown(this, drawn)
-
-    /** Where what goes in this [span] of it is, on its way [to] a place that may itself have moved. */
-    fun at(to: Lie?, span: ClosedFloatingPointRange<Float> = 0f..1f): Offset = from.toward(to ?: from, FastOutSlowInEasing.transform(span.part(progress.value))).middle
-}
-
 /**
  * The cards on their way since the piles last changed, the dice [rolled], the pieces [dropped] into an upright board, and those turned over. What is said is news if it is not what was [told] as they set off. It is only a drawing: each card
  * lies already where it is going, and can be touched there, but is not seen there until it lands. What is [inked] is drawn where it lies meanwhile.
  */
-class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, private val told: Notice? = null, val inked: Set<PiecePlace> = emptySet(), val isAnimated: Boolean = true) {
+class Flight(val drawn: Drawn, val legs: List<Leg>, val rolled: Set<PiecePlace> = emptySet(), val dropped: Set<PiecePlace> = emptySet(), val turnings: Map<PiecePlace, Turning> = emptyMap(), val millis: Int = FLIGHT_MILLIS, private val told: Notice? = null, val inked: Set<PiecePlace> = emptySet()) {
     private val arriving = legs.associateBy { it.to }
     val tumbles = mutableMapOf<Pair<PiecePlace, Piece>, Tumble>()
     val progress = Animatable(0f)
     val isUnderWay: Boolean by derivedStateOf { legs.isNotEmpty() && progress.value < 1f }
 
-    /** Whether what a move has come to can be told, since all of it has been seen. */
     /** How much of what is at [place] is yet to be drawn. */
     fun unInked(place: PiecePlace): Float = if (place in inked) 1 - progress.value else 0f
 
+    /** Whether what a move has come to can be told, since all of it has been seen. */
     val isSeen: Boolean by derivedStateOf { (legs.isEmpty() && dropped.isEmpty() && inked.isEmpty() || progress.value >= 1f) && turnings.values.all { it.isDone } }
 
     /** How much of the way that [place] is dropped from is still ahead of it. */
@@ -311,14 +267,14 @@ val LocalFlight = compositionLocalOf { Pictured }
 internal val isPictured: Boolean @Composable get() = LocalFlight.current === Pictured
 
 @Composable
-fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null, handled: Map<Seat, Handling> = emptyMap()): Flight {
+fun rememberFlight(view: TableView, animated: Boolean, handled: Map<Seat, Handling> = emptyMap()): Flight {
     val drawn = remember { Drawn() }
     val throwing = rememberCoroutineScope()
     val latest = remember(view) { drawn.view?.let { comparable(it, view) } }
     val since = latest?.takeIf { animated }
     // Of the piles alone: what is said or marked meanwhile does not cut it short
-    val flight = remember(view.piles.map { it.unmarked }) { since?.let { (was, now) -> flight(drawn, was, now, drawn.played + drawn.gone(handled)) } ?: still(drawn, latest) }
-    val thrown = remember(since) { since?.let { (was, now) -> thrown(drawn, was, now, own) }.orEmpty() }
+    val flight = remember(view.piles.map { it.unmarked }) { since?.let { (was, now) -> flight(drawn, was, now, drawn.played + drawn.gone(handled)) } ?: Flight(drawn, emptyList()) }
+    val thrown = remember(since) { since?.let { (was, now) -> addings(was, now).map(::Added) }.orEmpty() }
 
     SideEffect {
         if (drawn.flight !== flight) {
@@ -345,18 +301,6 @@ fun rememberFlight(view: TableView, animated: Boolean, own: Seat? = null, handle
     return flight
 }
 
-/** What has been paid since [before], from where it was on screen. */
-private fun thrown(drawn: Drawn, before: TableView, now: TableView, own: Seat?): List<Passing> =
-    payments(before, now).mapNotNull { payment -> drawn.piles[payment.from]?.let { Throw(payment, it) } } + payouts(before, now, own) + addings(before, now).map(::Added)
-
-/** That without animations, where all has come to rest but for props: where one comes to is not to be seen sooner than it would be. */
-private fun still(drawn: Drawn, latest: Pair<TableView, TableView>?): Flight {
-    val props = latest?.let { (was, now) -> rolled(was, now).filterTo(mutableSetOf()) { now[it] is Prop } }.orEmpty()
-    val going = latest?.let { (_, now) -> drawn.going(now, props) }.orEmpty()
-
-    return Flight(drawn, emptyList(), props + going.keys.map { (place, _) -> place }, isAnimated = false).apply { tumbles += going }
-}
-
 private fun flight(drawn: Drawn, before: TableView, now: TableView, left: Set<PiecePlace>): Flight {
     val inked = newInk(before, now)
     val travels = relaid(before, now).associateWith { it } + travels(before, now, left) - inked
@@ -370,7 +314,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, left: Set<Pi
     val glides = travels.mapNotNull { (to, from) -> gliding(before.pile(from.pile), now.pile(to.pile))?.let { to to it } }.toMap()
     val longest = glides.values.maxOfOrNull { it.millis }
 
-    // One that glides, as down a chute, goes along the board, and any other as quickly as ever meanwhile
+    // One that glides, as a marble that hops, goes along the board, and any other as quickly as ever meanwhile
     fun legs(some: List<Map.Entry<PiecePlace, PiecePlace>>, span: ClosedFloatingPointRange<Float>) = some.map { (to, from) ->
         val quickly = if (longest == null || to in glides) span else 0f..(FLIGHT_MILLIS.toFloat() / longest).coerceAtMost(1f)
 
@@ -408,10 +352,7 @@ private fun flight(drawn: Drawn, before: TableView, now: TableView, left: Set<Pi
         else -> FLIGHT_MILLIS
     }
 
-    val rolled = rolled(before, now)
-    val going = drawn.going(now, rolled)
-
-    return Flight(drawn, legs, rolled + going.keys.map { (place, _) -> place }, dropped, turnings, millis, before.notice, inked).apply { tumbles += going }
+    return Flight(drawn, legs, rolled(before, now), dropped, turnings, millis, before.notice, inked)
 }
 
 /** How a piece glides to a cell of a board: [via] others, each as so many of that one's widths and heights from it, for so many [millis]. */
@@ -469,7 +410,6 @@ fun Flying(flight: Flight, view: TableView) {
                     with(LocalDensity.current) { (from.high / look.aspect).toDp() },
                     Modifier
                         // Those on a board go under what stands over it, and else over whatever they take
-                        .zIndex(if (pile.place is PilePlace.Cell && drawn.overhead != null) -1f else 0f)
                         // One that fills its place is as wide for its height as that is
                         .then(if (look.isFilling) with(LocalDensity.current) { Modifier.size(from.wide.toDp(), from.high.toDp()) } else Modifier)
                         .graphicsLayer {
@@ -496,42 +436,11 @@ fun Flying(flight: Flight, view: TableView) {
                     step = 0,
                 )
             }
-            Box(Modifier.zIndex(-1f).fillMaxSize().drawBehind { drawn.overhead?.let { (layer, at) -> (at - drawn.corner).run { translate(x, y) { drawLayer(layer) } } } })
         }
         for (thrown in drawn.thrown) {
             key(thrown) { thrown.Draw(drawn) }
         }
         Dragged(drawn, view)
-    }
-}
-
-/** Has what it holds drawn over the pieces of a board, those on their way among them. */
-@Composable
-internal fun Modifier.overhead(): Modifier {
-    val flight = LocalFlight.current
-    val layer = rememberGraphicsLayer()
-
-    DisposableEffect(layer, flight.drawn) { onDispose { flight.drawn.run { overhead = overhead?.takeIf { (held) -> held != layer } } } }
-
-    return onGloballyPositioned { flight.drawn.overhead = layer to it.lie().box.topLeft }.drawWithContent {
-        layer.record { this@drawWithContent.drawContent() }
-        if (!flight.isUnderWay) drawLayer(layer)
-    }
-}
-
-@Composable
-private fun Thrown(thrown: Throw, drawn: Drawn) {
-    val (_, to, worths, money) = thrown.payment
-
-    fun Modifier.onItsWay(span: ClosedFloatingPointRange<Float> = 0f..1f) = graphicsLayer { centerOn(thrown.at(drawn.piles[to], span) - drawn.corner) }.testTag(paymentTag(to))
-
-    if (money == Money.CHIPS) return ChipStack(worths, with(LocalDensity.current) { (thrown.from.high / CARD_ASPECT * CHIP).toDp() }, Modifier.onItsWay())
-
-    worths.forEachIndexed { index, worth ->
-        val start = NEXT_ONE * index
-        val onItsWay = Modifier.onItsWay(start..start + 1 - NEXT_ONE * worths.lastIndex)
-
-        if (money == Money.BILLS) Bill(worth, BillWidth, onItsWay) else Penny(PennyWidth, onItsWay)
     }
 }
 

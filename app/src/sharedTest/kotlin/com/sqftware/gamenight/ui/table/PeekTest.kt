@@ -21,7 +21,6 @@ import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Fact
-import com.sqftware.gamenight.table.Frame as Stand
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
@@ -29,7 +28,6 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
-import com.sqftware.gamenight.table.Portrait
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
@@ -334,15 +332,5 @@ class PeekTest {
         play()
         assertFalse(compose.shows(hasContentDescription("Show hand")))
         assertTrue(compose.shows(hasTestTag(buttonTag(table.take))))
-    }
-
-    /** It is in no view of its own player's, who sees the same tray from the front. */
-    @Test
-    fun whatIsSeenFromBehindIsNeverHidden() {
-        val behind = TableView(listOf(PileView(PileId("tray", Seat(1)), "", PileLayout.ROW, listOf(Portrait(person = null, Stand.BLUE), Portrait(person = null, Stand.BLUE, isUp = false)), kind = PieceKind.TRAY)))
-        val front = TableView(emptyList())
-
-        assertEquals(behind, behind.seenAlsoBy(listOf(front)))
-        assertEquals(behind, behind.keptFrom(mapOf(Seat(1) to front)))
     }
 }

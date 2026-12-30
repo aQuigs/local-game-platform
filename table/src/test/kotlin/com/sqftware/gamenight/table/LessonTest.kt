@@ -29,8 +29,8 @@ class LessonTest {
     @Test
     fun aPartOfAPrintedBoardIsACloseLookThatStaysOnTheBoard() {
         val piles = listOf(pile("in", bare(110, 90, 8, 8)), pile("out", bare(20, 20, 8, 8)), pile("beside"))
-        val part = TableView(piles, board = PrintedBoard.ROAD).part(100..130, 85..110)
+        val part = TableView(piles, board = PrintedBoard.CHESS_FOR_THREE).part(100..130, 85..110)
 
-        assertEquals(TableView(piles.take(1), board = PrintedBoard.ROAD, closely = bare(100, 85, 20, 15)), part)
+        assertEquals(TableView(piles.take(1), board = PrintedBoard.CHESS_FOR_THREE, closely = bare(100, 85, 31, 26)), part)
     }
 }

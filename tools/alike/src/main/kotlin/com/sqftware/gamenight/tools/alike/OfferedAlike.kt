@@ -1,11 +1,9 @@
 package com.sqftware.gamenight.tools.alike
 
-import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 import com.sqftware.gamenight.table.Pick
 import com.sqftware.gamenight.table.PileId
-import com.sqftware.gamenight.table.Polyomino
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.transport.lan.answers
 import kotlin.random.Random
@@ -18,7 +16,7 @@ import org.junit.rules.TemporaryFolder
 private const val TOUCHES = 4
 
 /** By what the page calls them. */
-private val KEYS = mapOf("A" to 'A', "7" to '7', "^" to '^', " " to ' ', "Backspace" to Offer.BACK)
+private val KEYS = mapOf("A" to 'A', "7" to '7', "?" to '?', " " to ' ', "Backspace" to Offer.BACK)
 
 /** How a question starts that shows a seat the table anew. */
 private const val SHOWN = """{"told":"""
@@ -35,9 +33,6 @@ abstract class OfferedAlike {
     private val expecting by lazy { expected.bufferedWriter() }
 
     private var picked: Pick? = null
-
-    /** Any shape at all, or one that can be laid. */
-    private fun Random.laid(lay: Move.Lay) = Laid(lay.set, (if (nextBoolean()) lay.shapes else Polyomino.entries).ifEmpty { Polyomino.entries }.random(this), nextInt(Laid.LIES), nextInt(-2, 22), nextInt(-2, 22))
 
     /** What a seat is offered that is shown [view] and [moves], and again after each of a few touches. Unless it is [fresh], it may still have picked something. */
     protected fun ask(told: String, view: TableView, moves: List<Move>, fresh: Boolean, random: Random) {
@@ -60,7 +55,7 @@ abstract class OfferedAlike {
             val playable = now.picking.flatMap { pile -> pieces.getValue(pile).filter { now.canTouch(pile, it) && now.swap(pile, it) == null && now.playing(pile, it) == null }.map { pile to it } }
             val touches = playable.map { (pile, at) -> mapOf("touch" to listOf(pile, at)) to { picked = now.touch(pile, at) } } +
                 now.lifting.map { pile -> mapOf("lift" to pile) to { picked = now.lift(pile) } } +
-                (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values + now.lay.values.map { it.with(random.laid(it)) }).map { move -> mapOf("choose" to move) to { chosen = move } } +
+                (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values).map { move -> mapOf("choose" to move) to { chosen = move } } +
                 (if (now.typed == null) emptyMap() else KEYS).map { (named, key) -> mapOf("type" to named) to { chosen = now.type(key) } }
             val (question, touch) = touches.randomOrNull(random) ?: return
 
@@ -94,12 +89,6 @@ abstract class OfferedAlike {
             "spots" to spots,
             "hold" to hold,
             "pull" to pull,
-            "lay" to lay.values,
-            "withheld" to withheld,
-            "fill" to fill,
-            "held" to held,
-            "canLay" to (held?.let { it.set in lay && isLive(it) } == true),
-            "holding" to listOf(Laid::turned, Laid::flipped).map { holding(it) },
             "pressed" to pressed,
             "bid" to bids[bid],
             "nearest" to bid?.let { (count) -> bidKinds.map { kind -> bids[nearest(count, kind)] } },

@@ -1,32 +1,17 @@
-import { WORTHS, fewest, sum } from './chips.js';
 import { h } from './dom.js';
-import { ADDED, GOES_ON } from './heard.js';
+import { ADDED } from './heard.js';
 import { mod } from './live.js';
 import { keyOf } from './offer.js';
-import { drawBill, drawChips, drawPenny, short } from './pieces.js';
-import { COUNTS_WINS } from './props.js';
 import { shake } from './roll.js';
 
 // How long a move takes, as in the app's Flight.kt
 export const FLIGHT = 200;
 
-// Chips are thrown farther than most cards go
-const PAYMENT = 400;
-
-// Bills and pennies take longer, to be told apart on their way, and each leaves so much after the one before
-const CASH = 800;
-const NEXT_ONE = 64;
-
-// How long a win is seen, and how much of that later the chips of each bet come than those of the one before, but for any past so many, as in the app's Payout.kt
-const PAYOUT = 2200;
-const LATER = .04;
-const MOST_LATER = 6;
-
 // How long a piece takes to be turned over, and how much later each in a line is than the one before
 const TURN = 400;
 const NEXT = 90;
 
-// How long a ball takes to open
+// How long a panel takes to change
 const OPENING = 400;
 
 // How long a piece takes to drop into an upright board
@@ -44,6 +29,8 @@ const THROWN = 1100;
 const FIRST_LANDS = .6;
 const THROWN_UP = 1.8;
 const SPIN = 900;
+
+const sum = (all) => all.reduce((total, each) => total + each, 0);
 
 /** The cards drawn of each pile, as they lie in it, or by number in a hand that is handled, and how many it holds, by its key. */
 function look(page, played = []) {
@@ -203,20 +190,10 @@ function turnOver({ node }, html, later) {
     node.animate([{ transform: 'rotateY(-90deg) scale(1.25)' }, { transform: 'none' }], { duration: TURN / 2, delay: later + TURN / 2, easing: 'ease-out', fill: 'backwards' });
 }
 
-/** Rolls a ball where it lies: what was up goes to one edge of it and out of sight, and what is up now comes after it from the other. */
-function rollOver({ node }, html, later) {
-    const was = lay(node, html);
-    const rolled = (from) => Array.from({ length: 9 }, (_, step) => (from + step / 8) * Math.PI / 2).map((angle) => ({ transform: `translateX(${Math.sin(angle) * 50}%) scaleX(${Math.cos(angle)})` }));
-    const timing = { duration: TURN, delay: later, easing: 'ease-in-out', fill: 'both' };
-
-    was.querySelector('i').animate(rolled(0), timing).finished.then(() => was.remove(), () => {});
-    node.querySelector('i').animate(rolled(-1), { ...timing, fill: 'backwards' });
-}
-
 /** Every panel there is, by the key of its pile, and how it looks now. */
-const panels = (page) => new Map([...page.querySelectorAll('[data-panel]')].map((node) => [node.dataset.panel, { node, says: node.dataset.says, isBall: node.matches('.BALL'), html: node.outerHTML }]));
+const panels = (page) => new Map([...page.querySelectorAll('[data-panel]')].map((node) => [node.dataset.panel, { node, says: node.dataset.says, html: node.outerHTML }]));
 
-/** Fades what each panel was into what it is, which springs up out of it if that was a ball, as the app's `FillingFace` has it. */
+/** Fades what each panel was into what it is, as the app's `FillingFace` has it. */
 function openPanels(before, page) {
     for (const [key, { node, says }] of panels(page)) {
         const old = before.get(key);
@@ -224,7 +201,6 @@ function openPanels(before, page) {
 
         const was = lay(node, old.html);
         was.animate({ opacity: [1, 0] }, { duration: OPENING / 2, fill: 'forwards' }).finished.then(() => was.remove(), () => {});
-        if (old.isBall) node.animate({ scale: [.6, 1.12, 1], transformOrigin: Array(3).fill('50% 70%') }, { duration: OPENING, easing: 'ease-out' });
     }
 }
 
@@ -270,7 +246,7 @@ function turnDice(before, page, added, rolled) {
 
     for (const { words, from, to } of added) {
         const said = cellOf(from).querySelector('.tally');
-        const flying = h('b', { class: 'payout tally', style: `font-size: ${getComputedStyle(said).fontSize}` }, words);
+        const flying = h('b', { class: 'gain tally', style: `font-size: ${getComputedStyle(said).fontSize}` }, words);
         const [start, end] = [said, cellOf(to)].map((node) => at(node.getBoundingClientRect()));
 
         document.body.append(flying);
@@ -290,100 +266,11 @@ function turnDice(before, page, added, rolled) {
     }
 }
 
-/** What lies in each place for chips, by its key. */
-const purses = (page) => new Map([...page.querySelectorAll('[data-purse]')].map((node) => {
-    const chips = node.dataset.chips.split(' ').map(Number);
-
-    return [node.dataset.purse, { node, worth: sum(chips), most: Math.max(...chips), box: node.getBoundingClientRect() }];
-}));
-
 /** Moves something thrown, which is gone once it is there. */
 const send = (thrown, way, timing) => thrown.animate(way, timing).finished.then(() => thrown.remove(), () => {});
 
-/** What cash each has, and where, by whose it is. */
-const cash = (page) => new Map([...page.querySelectorAll('[data-cash]')].map((node) => [node.dataset.purseOf, { worth: Number(node.dataset.cash), inPennies: 'pennies' in node.dataset, box: node.getBoundingClientRect() }]));
-
-/** What each that has less than before has paid to each that has more. */
-function payments(before, now) {
-    const both = [...now].filter(([key]) => before.has(key)).map(([key, purse]) => ({ ...purse, was: before.get(key) }));
-    const gained = both.filter(({ worth, was }) => worth > was.worth);
-
-    return both.filter(({ worth, was }) => worth < was.worth).flatMap(({ worth, was }) => gained.map((to) => ({ from: was, to, amount: Math.min(was.worth - worth, to.worth - to.was.worth) })));
-}
-
-function payChips(before, page) {
-    for (const { from, to: { node, box }, amount } of payments(before, purses(page))) {
-        // Over the page to a row that scrolls, as a card is, and as large as there
-        const isOver = node.closest('.seat-row');
-        const style = isOver && `position: fixed; inset: ${box.y}px auto auto ${box.x}px; width: ${box.width}px; height: ${box.height}px; --card: ${getComputedStyle(node).getPropertyValue('--card')}`;
-        const thrown = h('div', { class: 'thrown', ...(style && { style }) }, drawChips(fewest(amount, WORTHS.filter((worth) => worth <= from.most))));
-
-        (isOver ? document.getElementById('page') : node).append(thrown);
-        send(thrown, [{ translate: `${from.box.x - box.x}px ${from.box.y - box.y}px` }, { translate: '0 0' }], { duration: PAYMENT, easing: 'ease-out' });
-    }
-}
-
 /** With its middle in that of a box. */
-const at = ({ x, y, width, height }, up = 0) => ({ translate: `calc(${x + width / 2}px - 50%) calc(${y + height / 2 - up}px - 50%)` });
-
-/**
- * Throws chips to each bet that won, and on to whoever bet them, and says how much that is in all over what is said of their chips, or where it is this
- * seat, large in the middle of the table, as the app's `Payout` has it.
- */
-function payOut({ seat, bets, sum, words }, page) {
-    const name = page.querySelector(`[data-purse-of="${seat}"]`);
-    if (!name) return;
-
-    const timing = { duration: PAYOUT, fill: 'both' };
-    const boxOf = (of) => page.querySelector(of)?.getBoundingClientRect();
-    const purse = name.getBoundingClientRect();
-    // Not where a prop has just counted it up itself
-    const isLarge = !words && name.matches('.near *') && !COUNTS_WINS.some((type) => page.querySelector(`.${type}`));
-
-    bets.forEach(({ id, paid }, index) => {
-        const box = boxOf(`[data-won-at="${CSS.escape(keyOf(id))}"]`);
-        if (!box) return;
-
-        const chips = h('div', { class: 'payout' }, drawChips(fewest(paid, WORTHS, 10), paid));
-        const late = LATER * Math.min(index, MOST_LATER);
-        const above = at({ ...box.toJSON(), y: 0, height: 0 }, 40);
-        document.body.append(chips);
-        send(chips, [
-            above,
-            { ...above, offset: late, easing: 'ease-out' },
-            { ...at(box), offset: late + .2 },
-            { ...at(box), opacity: 1, offset: GOES_ON / PAYOUT, easing: 'ease-in-out' },
-            { ...at(purse), opacity: 1, offset: .85 },
-            { ...at(purse), opacity: 0, offset: .86 },
-            { ...at(purse), opacity: 0 },
-        ], timing);
-    });
-
-    if (words) document.querySelectorAll(`[data-sum-of="${seat}"]`).forEach((last) => last.remove());
-
-    const said = h('b', { class: `payout sum ${isLarge ? 'large' : ''}`, 'data-sum-of': seat }, words ?? `+${short(sum)}`);
-    const rise = isLarge ? 36 : 0;
-    const over = isLarge ? boxOf('[data-purse-of="bank"]') ?? boxOf('.table') : (name.querySelector('.facts') ?? name).getBoundingClientRect();
-    document.body.append(said);
-    send(said, [
-        { ...at(over), scale: 0 },
-        { ...at(over, rise * .12), scale: 0, offset: .12, easing: 'cubic-bezier(.34, 1.56, .64, 1)' },
-        { ...at(over, rise * .3), scale: 1, offset: .3 },
-        { ...at(over, rise * .85), scale: 1, opacity: 1, offset: .85 },
-        { ...at(over, rise), scale: 1, opacity: 0 },
-    ], timing);
-}
-
-/** Over the whole page, since what is at either end may be cut off. */
-function payCash(before, page) {
-    for (const { from, to, amount } of payments(before, cash(page))) {
-        // At most as many as the app draws
-        const paid = to.inPennies ? fewest(amount, [1], 6).map(drawPenny) : fewest(amount, [500, 100, 50, 20, 10, 5, 1], 6).map(drawBill);
-
-        page.append(...paid);
-        paid.forEach((one, index) => send(one, [at(from.box), at(to.box)], { duration: CASH - NEXT_ONE * (paid.length - 1), delay: NEXT_ONE * index, easing: 'ease-in-out', fill: 'both' }));
-    }
-}
+const at = ({ x, y, width, height }) => ({ translate: `calc(${x + width / 2}px - 50%) calc(${y + height / 2}px - 50%)` });
 
 /** Draws the page again by `change`, with nothing on its way to where it was or now is, by its own style either. */
 function cut(page, change) {
@@ -398,12 +285,12 @@ function cut(page, change) {
 }
 
 /**
- * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, who has `won`, and what is `added` to dice that are not `rolled`. On a table that `isCut` from one moment to another, nothing goes anywhere. One seen both
+ * Draws the page again by `change`, then shows each card that has come to another pile on its way there, by a move made with those `played`, and what is `added` to dice that are not `rolled`. On a table that `isCut` from one moment to another, nothing goes anywhere. One seen both
  * times is known by its face, and any other comes from a pile of the same deck that has lost some others, where one seen is now missing or a place is empty if it can.
  */
-export function flying(page, change, { played, won, added = [], rolled = [], isCut }) {
+export function flying(page, change, { played, added = [], rolled = [], isCut }) {
     const [shown, dice] = [panels(page), diceIn(page)];
-    const [before, held, had, told] = [look(page, played), purses(page), cash(page), page.querySelector('.notice')?.textContent];
+    const [before, told] = [look(page, played), page.querySelector('.notice')?.textContent];
     const cells = () => [...page.querySelectorAll('.cell[data-at]')].map(({ dataset }) => dataset.at);
     const left = cells();
     const isChoosing = () => Boolean(page.querySelector('.choices'));
@@ -412,10 +299,7 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
     change();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    payChips(held, page);
-    payCash(had, page);
     turnDice(dice, page, added, rolled);
-    for (const win of won) payOut(win, page);
     openPanels(shown, page);
     // Nothing has come from a board to the cards that take its place
     if (isChoosing() !== wasChoosing) return;
@@ -439,7 +323,7 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
     const isKnown = ({ node }) => known.has(node) || come.get(node);
     const others = (pile) => (pile ? pile.count - pile.cards.filter(isKnown).length : 0);
 
-    // Of the same kind and deck, as the app's `sortOf`, so that no board comes out of a token
+    // Of the same kind and deck, as the app's `sortOf`, so that a piece comes only out of others like it
     function sourceOf({ of, kind }) {
         const [loser, lost] = [...before].find(([key, pile]) => pile.of === of && pile.kind === kind && others(pile) > others(now.get(key))) ?? [];
         const left = lost?.cards.filter((card) => !isKnown(card)) ?? [];
@@ -478,7 +362,7 @@ export function flying(page, change, { played, won, added = [], rolled = [], isC
             // On a square, one that came from nowhere in place of another is that one, turned over, unless it is from a rack
             const [turned] = card.cell?.matches('.table:not(:has(.hand .racked)) .squares .cell') && !gained && !come.get(card.node) ? was.cards : [];
             if (turned) {
-                (pile.kind === 'BALL' ? rollOver : turnOver)(card, turned.html, ahead(page, card) * NEXT);
+                turnOver(card, turned.html, ahead(page, card) * NEXT);
                 continue;
             }
 

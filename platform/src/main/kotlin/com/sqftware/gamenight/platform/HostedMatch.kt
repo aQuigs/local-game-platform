@@ -10,7 +10,6 @@ import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Results
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
-import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.table.numbered
@@ -77,7 +76,7 @@ internal class HostedMatch(
     private val hearOut: suspend (upTo: Map<Seat, Moment>, atMost: Duration) -> Unit = { _, _ -> },
     private val pace: Pace = Pace.UNHURRIED,
     private val isPutAway: () -> Boolean = { false },
-    private val onOver: (Outcome, Takings?) -> Unit = { _, _ -> },
+    private val onOver: (Outcome) -> Unit = {},
     private val changes: GameLog = GameLog(match),
     private val away: () -> Set<Seat> = { emptySet() },
 ) {
@@ -145,7 +144,7 @@ internal class HostedMatch(
 
             override fun handle(change: (Handling) -> Handling) = synchronized(lock) { state.value.handled[seat]?.let { handle(seat, change(it)) } ?: Unit }
 
-            override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.sizeBy(seat.index) ?: 0, more)
+            override fun draw(sketch: Int, more: List<Int>) = draw(seat, sketch, drawn.value[sketch]?.size ?: 0, more)
 
             override fun confide(text: String, to: Set<Seat>) = confide(seat, text, to)
         }
@@ -318,7 +317,7 @@ internal class HostedMatch(
         val view = playing.snapshot(seat).view
         if (view.draws != sketch) return@synchronized
 
-        drawn.update { it + (sketch to (it[sketch] ?: Drawing()).with(from, more, hand = if (view.isByAll(sketch)) seat.index else Drawing.ALONE)) }
+        drawn.update { it + (sketch to (it[sketch] ?: Drawing()).with(from, more)) }
         changes.keep(drawn.value)
     }
 
@@ -398,7 +397,7 @@ internal class HostedMatch(
         // What has gone stale is not to keep its seat from moving
         held.removeAll { !next.accepts(it.seat, it.move, it.seen) }
         // Only the last move of all leads to an outcome, since nothing is legal after it
-        next.outcome?.let { onOver(it, next.takings) }
+        next.outcome?.let(onOver)
         if (next.timerSince == next.version) {
             starter = (step as? Step.Made)?.seat?.takeIf { !before.isRace && before.snapshot(it).moves == next.snapshot(it).moves }
             runTimer()

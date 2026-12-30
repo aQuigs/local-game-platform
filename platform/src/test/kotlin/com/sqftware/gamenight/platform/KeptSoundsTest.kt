@@ -21,7 +21,7 @@ class KeptSoundsTest {
 
     @Test
     fun aSoundIsStartedOnceThenChangedAndStopped() {
-        val roll = allHeard.first { it.isSoundOfPlay && !it.isMusic }
+        val roll = allHeard.first { it.isSoundOfPlay }
 
         assertEquals(listOf("start $roll at 0.5"), kept { sounds.keep(roll, 0.5f, 1f) })
         assertEquals(listOf("$roll at 0.7 and 2.0"), kept { sounds.keep(roll, 0.7f, 2f) })
@@ -37,15 +37,5 @@ class KeptSoundsTest {
         canStart = true
 
         assertEquals(listOf("start $roll at 1.0"), kept { sounds.keep(roll, 1f, 1f) })
-    }
-
-    @Test
-    fun aGamesOwnMusicIsToldOfUntilItIsOutOfSight() {
-        val music = allHeard.first { it.isMusic }
-
-        sounds.keep(music, 1f, 1f)
-        assertEquals(true, sounds.playsMusic.value)
-        assertEquals(listOf("stop $music"), kept(sounds::hide))
-        assertEquals(false, sounds.playsMusic.value)
     }
 }

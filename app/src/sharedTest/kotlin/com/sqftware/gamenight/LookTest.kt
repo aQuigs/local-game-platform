@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.games.hangman.Hangman
 import com.sqftware.gamenight.games.shithead.Shithead
 import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Notice
@@ -27,7 +28,6 @@ import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.table.Player
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
-import com.sqftware.gamenight.ui.theme.BlockSet
 import com.sqftware.gamenight.ui.theme.CardBack
 import com.sqftware.gamenight.ui.theme.DiceSet
 import com.sqftware.gamenight.ui.theme.DominoSet
@@ -75,7 +75,6 @@ class LookTest : PhonesNearby() {
         compose.onNodeWithText("Storybook").assertIsSelected()
         compose.onNodeWithText("Ivory").assertIsSelected()
         compose.onNodeWithText("Colors").assertIsSelected()
-        compose.onNodeWithText("White and black").assertIsSelected()
         shoot("look-green-lattice")
 
         choose("Burgundy")
@@ -83,7 +82,6 @@ class LookTest : PhonesNearby() {
         choose("Traditional")
         choose("Ruby")
         choose("Amber")
-        choose("Maple and walnut")
         choose("Cat's eye")
         choose("Lagoon")
         choose("Walnut and brass")
@@ -93,11 +91,10 @@ class LookTest : PhonesNearby() {
         compose.onNodeWithText("Traditional").assertIsSelected()
         compose.onNodeWithText("Ruby").assertIsSelected()
         compose.onNodeWithText("Amber").assertIsSelected()
-        compose.onNodeWithText("Maple and walnut").assertIsSelected()
         compose.onNodeWithText("Cat's eye").assertIsSelected()
         compose.onNodeWithText("Lagoon").assertIsSelected()
         compose.onNodeWithText("Walnut and brass").assertIsSelected()
-        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.AMBER, BlockSet.MAPLE, marbles = MarbleMake.CATS_EYE, pool = PoolMake.LAGOON, pockets = PocketMake.WALNUT), ann.look)
+        assertEquals(Look(Felt.BURGUNDY, CardBack.STRIPES, FaceStyle.TRADITIONAL, DiceSet.RUBY, DominoSet.AMBER, marbles = MarbleMake.CATS_EYE, pool = PoolMake.LAGOON, pockets = PocketMake.WALNUT), ann.look)
         assertOn(Felt.BURGUNDY)
         shoot("look-burgundy-stripes")
 
@@ -138,9 +135,9 @@ class LookTest : PhonesNearby() {
     fun aLookTheHostChoosesInTheMiddleOfAGameReachesItsGuests() {
         val ann = phone("Ann")
         val bea = phone("Bea")
+        // Which has no cards for there to be a look for
+        ann.hosts(Hangman)
         show(ann)
-        // Whose cards are not those there is a look for
-        hostByTouch("Uno")
         bea.joins()
         ann.deals()
         await("the table") { bea.link() != null && compose.shows(hasContentDescription("Menu")) }

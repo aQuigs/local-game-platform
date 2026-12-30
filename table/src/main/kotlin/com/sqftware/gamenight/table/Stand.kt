@@ -16,7 +16,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.modules.SerializersModule
 
 /**
- * A match as it stood: the [state] of its game, who had [resigned], and what each seat was [boughtIn] for. A later version of the app goes on from it by
+ * A match as it stood: the [state] of its game and who had [resigned]. A later version of the app goes on from it by
  * [Match.from], under rules of its own, so what is written of a state is read for as long as a game of it may lie paused:
  *
  * - What is added to a state has a default, which is what a game from before then has.
@@ -27,7 +27,7 @@ import kotlinx.serialization.modules.SerializersModule
  * go on without it unnoticed. The tests of `tools/saves` notice all of that, but not a number that comes to mean something else, as a place in a list that has changed.
  */
 @Serializable
-data class Stand(val state: JsonElement, val resigned: Set<Seat> = emptySet(), val boughtIn: List<Int> = emptyList())
+data class Stand(val state: JsonElement, val resigned: Set<Seat> = emptySet())
 
 /** Writes what is as usual too, since a later version may have something else as usual. */
 internal val Game<*>.stateFormat: Json get() = Json {

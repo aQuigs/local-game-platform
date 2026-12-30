@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sqftware.gamenight.R
-import com.sqftware.gamenight.table.Draft
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
 
@@ -58,34 +55,27 @@ fun keyTag(key: Char) = "key:$key"
 
 /**
  * Keys to call a letter or one of the [signs], or to type with. They are the table's own and not the device's, which would suggest words to whoever is to
- * find them, and learn those that are secret. What is typed on a form shows there, a line at a time. Where that [isOver] a board, they lie on it, for it to stay as large as it is, and only while there is a use for them.
+ * find them, and learn those that are secret. Where that [isOver] a board, they lie on it, for it to stay as large as it is, and only while there is a use for them.
  */
 @Composable
 fun Keyboard(offer: Offer, signs: String, onKey: (Char) -> Unit, isOver: Boolean) {
     val typed = offer.typed
-    val fill = offer.fill
     if (isOver && typed == null && offer.keys.isEmpty()) return
 
     val hasLetters = typed?.letters != false
-    val rows = rows(signs + if (fill == null) "" else "${Draft.NEXT}", hasLetters)
+    val rows = rows(signs, hasLetters)
     val over = if (isOver) Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).padding(KeyGap * 2) else Modifier
 
     Column(over.fillMaxWidth(), Arrangement.spacedBy(KeyGap), Alignment.CenterHorizontally) {
-        if (fill == null && (!isOver || typed != null)) TypedLine(typed)
+        if (!isOver || typed != null) TypedLine(typed)
         for (row in rows) {
             // For its keys to be as wide as those over them
-            val isEdited = row == rows.last() && (typed != null || fill != null)
+            val isEdited = row == rows.last() && typed != null
 
             Row(Modifier.fillMaxWidth(if (isEdited || !hasLetters) 1f else row.length / 10f), Arrangement.spacedBy(KeyGap)) {
-                if (isEdited && hasLetters) Key(' ', "␣", stringResource(R.string.key_space), fill != null || typed?.spaced == true, onKey, 1.5f)
+                if (isEdited && hasLetters) Key(' ', "␣", stringResource(R.string.key_space), typed?.spaced == true, onKey, 1.5f)
                 for (key in row) {
-                    val words = when (key) {
-                        Move.Write.BAT -> stringResource(R.string.key_bat)
-                        Draft.NEXT -> stringResource(R.string.key_next)
-                        else -> "$key"
-                    }
-
-                    Key(key, if (key == Draft.NEXT) "⏎" else "$key", words, typed != null || fill != null || offer.keys[key]?.let(offer::isLive) == true, onKey)
+                    Key(key, "$key", "$key", typed != null || offer.keys[key]?.let(offer::isLive) == true, onKey)
                 }
                 if (isEdited) Key(Offer.BACK, "⌫", stringResource(R.string.key_back), isLive = true, onKey, if (hasLetters) 1.5f else 2f)
             }
@@ -107,11 +97,7 @@ private fun RowScope.Key(key: Char, label: String, words: String, isLive: Boolea
             .semantics { contentDescription = words },
         Alignment.Center,
     ) {
-        if (key == Move.Write.BAT) {
-            Penned(key, LocalContentColor.current, Modifier.size(20.dp, 28.dp))
-        } else {
-            Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-        }
+        Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
     }
 }
 
@@ -121,7 +107,7 @@ fun TypedLine(typed: Move.Write?) = Box(Modifier.height(36.dp), Alignment.Center
     if (typed == null) return@Box
 
     Text(
-        Move.Write.readable(typed.line),
+        typed.line,
         Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag(TYPED_TAG).semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,

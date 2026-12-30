@@ -10,7 +10,6 @@ import com.sqftware.gamenight.ofEveryGame
 import com.sqftware.gamenight.pixels
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.Hoops
 import com.sqftware.gamenight.table.Lane
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Piece
@@ -22,7 +21,6 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Spun
 import com.sqftware.gamenight.table.TableView
-import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.next
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -46,16 +44,8 @@ class TurnsTest {
 
     /** Why what physics moves in a kind of piece need not be [Spun]. A new kind is only for here if nobody could see it turn, or if it says how it turns in a way of its own. */
     private val excused = mapOf(
-        PieceKind.POND to "a marble of one color looks the same however it is turned",
-        PieceKind.YARD to "so does a ball of one color",
-        PieceKind.MAZE to "so does a ball of polished steel",
-        PieceKind.ALLEY to "a puck lies flat and is alike all around",
         PieceKind.DESK to "its football says how it is turned, tipped and rolled",
-        PieceKind.ICE_TRAY to "its blocks say how they lean, tip and turn",
-        PieceKind.TISSUE_HOOP to "a marble of one color looks the same however it is turned, as in a pond",
-        PieceKind.MONKEYS to "a monkey says how it hangs",
         PieceKind.POCKET_BOARD to "a ring of one color looks the same however it is turned, and lies flat",
-        PieceKind.PROP to "the Dark Tower only lights up as often as that",
     )
 
     @Test
@@ -121,8 +111,6 @@ class TurnsTest {
         /** Each [Spun] in it, by what it is known by from one view to the next. */
         val Piece.spun: Map<Int, Spun> get() = when (this) {
             is Ring -> marbles.associateBy { it.number }
-            is Tube -> marbles.withIndex().associate { (place, it) -> place to it }
-            is Hoops -> balls.withIndex().associate { (place, it) -> place to it }
             is Lane -> disks.withIndex().associate { (place, it) -> place to it }
             is PoolTable -> balls.associateBy { it.number }
             else -> emptyMap()
@@ -130,8 +118,6 @@ class TurnsTest {
 
         fun Piece.turned(to: List<Int>): Piece = when (this) {
             is Ring -> copy(marbles = marbles.map { it.copy(turned = to) })
-            is Tube -> copy(marbles = marbles.map { it.copy(turned = to) })
-            is Hoops -> copy(balls = balls.map { it.copy(turned = to) })
             is Lane -> copy(disks = disks.map { it.copy(turned = to) })
             is PoolTable -> copy(balls = balls.map { it.copy(turned = to) })
             else -> this

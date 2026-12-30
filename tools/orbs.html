@@ -38,42 +38,6 @@ const step = (from, to, at) => {
 /** A window that what is glossy shines back, where it faces so. */
 const shine = ([x, y]) => step(.24, .12, Math.abs(x + .33 - (y + .42) * .15)) * step(.17, .07, Math.abs(y + .42 + x * .1));
 
-/** How high a chip is at each point: its rim, then its face, and in that four hollows with a suit standing in each. */
-const relief = (() => {
-    const ACROSS = 512;
-    const pen = Object.assign(document.createElement('canvas'), { width: ACROSS, height: ACROSS }).getContext('2d', { willReadFrequently: true });
-    const suits = [
-        'M0-17 12 0 0 17-12 0Z',
-        'M0-17C4-9 15-4 15 4 15 12 6 13 2 8L5 17H-5L-2 8C-6 13-15 12-15 4-15-4-4-9 0-17Z',
-        'M0 17C-4 9-16 3-16-6-16-16-4-17 0-8 4-17 16-16 16-6 16 3 4 9 0 17Z',
-        'M-3 4A8 8 0 1 1-7-7 8 8 0 1 1 7-7 8 8 0 1 1 3 4L6 17H-6Z',
-    ];
-    const at = (level) => { pen.fillStyle = `rgb(${level} ${level} ${level})`; };
-    const round = (x, y, wide, tall) => { pen.beginPath(); pen.ellipse(x, y, wide, tall, 0, 0, 7); pen.fill(); };
-
-    pen.filter = 'blur(3px)';
-    pen.translate(ACROSS / 2, ACROSS / 2);
-    pen.scale(ACROSS / 200, ACROSS / 200);
-    at(255);
-    round(0, 0, 98, 98);
-    at(150);
-    round(0, 0, 82, 82);
-    suits.forEach((suit, index) => {
-        const [x, y] = [[0, -50], [50, 0], [0, 50], [-50, 0]][index];
-        at(50);
-        round(x, y, x ? 24 : 35, x ? 35 : 24);
-        at(170);
-        pen.save();
-        pen.translate(x, y);
-        pen.fill(new Path2D(suit));
-        pen.restore();
-    });
-
-    const { data } = pen.getImageData(0, 0, ACROSS, ACROSS);
-
-    return (x, y) => data[4 * (Math.round((y + 1) / 2 * (ACROSS - 1)) * ACROSS + Math.round((x + 1) / 2 * (ACROSS - 1)))] / 255;
-})();
-
 /** Marbles of glass as the app's MarblePicture draws them, `look` having what MarbleLook.made gives for a color, and with their axes `turned` for what is in them to be seen from the side. */
 const glassy = await (async () => {
     const ACROSS = SIZE * FINE;
@@ -146,15 +110,6 @@ const MAKES = {
         // And through, onto what is under it
         glow: .5,
     },
-    PIN: {
-        seen(dye, n) {
-            const lit = Math.max(dot(n, LIGHT), 0);
-
-            return mix(dye.map((each) => each * (.3 + .85 * lit) + .012), [1, 1, 1], Math.max(dot(n, HALF), 0) ** 60 * .8 + shine(n) * .12);
-        },
-        shade: .75,
-        glow: 0,
-    },
     // Slate, which is dull, or shell, with the lines it grew by
     STONE: {
         seen(dye, n) {
@@ -166,19 +121,6 @@ const MAKES = {
             return mix(dye.map((each) => each * (.72 + .26 * lit) * (1 - .07 * lines)), [1, 1, 1], Math.max(dot(n, HALF), 0) ** 24 * .7);
         },
         shade: .6,
-        glow: 0,
-    },
-    // Molded, as those of 1982 are
-    CHIP: {
-        dyes: { 0: '#d62f45', 3: '#0a9a70', 4: '#1b4fc4' },
-        seen(dye, [x, y]) {
-            const near = .012;
-            const high = relief(x, y);
-            const n = unit([(relief(Math.max(x - near, -1), y) - relief(Math.min(x + near, 1), y)) * 3, (relief(x, Math.max(y - near, -1)) - relief(x, Math.min(y + near, 1))) * 3, 1]);
-
-            return mix(dye.map((each) => each * (.3 + .95 * Math.max(dot(n, LIGHT), 0)) * (.62 + .45 * high) + .006), [1, 1, 1], Math.max(dot(n, HALF), 0) ** 40 * .16);
-        },
-        shade: .7,
         glow: 0,
     },
     // Glass that light does not pass, as jet-black and milk-white marbles are, with one soft window that it shines back
@@ -231,8 +173,7 @@ const rows = Object.values(MAKES);
 const pen = canvas.getContext('2d');
 const image = pen.createImageData(canvas.width, canvas.height);
 
-rows.forEach((make, row) => DYES.forEach((each, column) => {
-    const dye = make.dyes?.[column] ? light(make.dyes[column]) : each;
+rows.forEach((make, row) => DYES.forEach((dye, column) => {
     for (let down = 0; down < SIZE; down += 1) {
         for (let across = 0; across < SIZE; across += 1) {
             const sum = [0, 0, 0, 0];

@@ -106,14 +106,14 @@ class KeyboardTest {
 
     @Test
     fun signsHaveKeysOfTheirOwnWhereThereAreAny() {
-        val signed = think.copy(signs = "1234567890^")
+        val signed = think.copy(signs = "1234567890?")
         show(signed, signs = signed.signs)
 
-        "^ 66".forEach { key(it).performClick() }
-        compose.onNodeWithTag(TYPED_TAG).assertTextEquals("🦇 66_")
+        "? 66".forEach { key(it).performClick() }
+        compose.onNodeWithTag(TYPED_TAG).assertTextEquals("? 66_")
 
         compose.onNodeWithText("Use this word").performClick()
-        assertEquals(listOf<Move>(signed.copy(text = "^ 66")), played)
+        assertEquals(listOf<Move>(signed.copy(text = "? 66")), played)
     }
 
     @Test

@@ -15,39 +15,14 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     // Made as one of its plays
     is Move.Arrange -> null
     is Move.Flip, is Move.Say, is Move.Roll, is Move.Flick, is Move.Shoot, is Move.Strike, is Move.Pull, is Move.Score, is Move.PointAt, is Move.Write, is Move.Use -> null
-    // Its seat's own screen has it already, as that typed it
-    is Move.Fill -> null
-    is Move.Point -> handed(move.seat)
-    is Move.Press -> stopped(move)
-    is Move.Lay -> laid(move)
+    is Move.Point -> null
+    is Move.Press -> null
     // Its board leans by its player's own hand alone, which would only lag the host's answer if it were shown ahead of that
     is Move.Tilt -> null
     // The finger on the glass is where it went already
     is Move.Touch -> null
     // Its holder's own screen moves what is held, and shows that by itself
     is Move.Hold -> null
-}
-
-/** Tweezers go to whoever they are passed to, as one hand gives them to another. Pointing at a seat does nothing else that a gesture shows. */
-private fun TableView.handed(seat: Seat): AtOnce? {
-    val pile = piles.firstOrNull { it.pieces.firstOrNull() is Tweezers } ?: return null
-    val held = pile.pieces.first() as Tweezers
-
-    return AtOnce(copy(piles = piles.map { if (it == pile) it.copy(pieces = listOf(held.laidDown(seat)) + it.pieces.drop(1)) else it }), emptySet())
-}
-
-/** Only what runs stops at once: any other button does what its rules say. */
-private fun TableView.stopped(press: Move.Press): AtOnce? {
-    val board = (pile(press.pile)?.pieces?.singleOrNull() as? SlideBoard)?.takeIf { it.isRunning } ?: return null
-
-    return AtOnce(copy(piles = piles.map { if (it.id == press.pile) it.copy(pieces = listOf(board.stopped(press.after))) else it }), emptySet())
-}
-
-private fun TableView.laid(lay: Move.Lay): AtOnce? {
-    val board = pile(lay.pile)?.pieces?.singleOrNull() as? LayingBoard ?: return null
-    val laid = lay.laid ?: return null
-
-    return AtOnce(copy(piles = piles.map { if (it.id == lay.pile) it.copy(pieces = listOf(board.laying(laid))) else it }), emptySet())
 }
 
 private fun TableView.unhidden(id: PileId): PileView? = pile(id)?.takeIf { it.secret.isEmpty() }
@@ -62,18 +37,13 @@ private fun TableView.moved(from: PileId, named: List<Int>, to: PileId, turn: In
     if (from == to || moving.isEmpty() || !source.playsAtTouch && source.layout != PileLayout.SUPPLY && positions.any { source.counts.getOrElse(it) { 1 } > 1 }) return null
 
     val left = if (source.layout == PileLayout.SUPPLY) source.copy(counts = source.counts.mapIndexed { at, count -> if (at in positions) count - 1 else count }) else source.without(positions)
-    val bets = moving.filterIsInstance<CasinoChip>()
-    val landed = if (target.isToBetOn && bets.size == moving.size) {
-        target.copy(chips = chips(target.chips.sum() + bets.sumOf { it.worth }))
-    } else {
-        target.copy(
-            pieces = target.pieces + moving,
-            // Into a rack's empty places first
-            gaps = target.gaps - (target.pieces.size + target.gaps.size - target.padding).let { it until it + moving.size },
-            rolls = if (target.rolls.isEmpty()) target.rolls else target.rolls + positions.map { source.rolls.getOrElse(it) { 0 } },
-            counts = if (target.counts.isEmpty()) target.counts else target.counts + moving.map { 1 },
-        )
-    }
+    val landed = target.copy(
+        pieces = target.pieces + moving,
+        // Into a rack's empty places first
+        gaps = target.gaps - (target.pieces.size + target.gaps.size - target.padding).let { it until it + moving.size },
+        rolls = if (target.rolls.isEmpty()) target.rolls else target.rolls + positions.map { source.rolls.getOrElse(it) { 0 } },
+        counts = if (target.counts.isEmpty()) target.counts else target.counts + moving.map { 1 },
+    )
     val unsure = (target.pieces.size until landed.pieces.size).mapTo(mutableSetOf()) { PiecePlace(to, it) }
 
     return AtOnce(copy(piles = piles.map { if (it.id == from) left else if (it.id == to) landed else it }), unsure)

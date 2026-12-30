@@ -17,12 +17,10 @@ import com.sqftware.gamenight.platform.Visit
 import com.sqftware.gamenight.platform.guide
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Move
-import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.anyRules
 import com.sqftware.gamenight.table.canSeatMore
-import com.sqftware.gamenight.table.hasGoneHome
 import com.sqftware.gamenight.table.held
 import com.sqftware.gamenight.table.isFor
 import com.sqftware.gamenight.table.isIdle
@@ -580,7 +578,7 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
     /** Everyone with a move to make makes one, or most do. Answers whether anyone had one. */
     private fun everyonePlays(): Boolean {
         someConfide()
-        val able = screens().filter { (_, screen) -> screen.now.moves.isNotEmpty() && !screen.now.hasGoneHome }.shuffled(random)
+        val able = screens().filter { (_, screen) -> screen.now.moves.isNotEmpty() }.shuffled(random)
 
         for ((seat, screen) in able) {
             if (random.nextInt(8) == 0 || screen.now.isIdle(seat) && random.nextInt(8) > 0) continue

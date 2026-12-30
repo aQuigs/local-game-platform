@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.seconds
 /** How long a glimpse goes on, though its last step may take longer. */
 private val LASTS = 7.seconds
 
-/** The longest wait that it shows to its end, as for a mouse trap that goes off, but not for a horse race. */
+/** The longest wait that it shows to its end, as for all that a shot sets off. */
 private val LONGEST = 12.seconds
 
 /** How many moves of a recording come before the one its picture is of. */
@@ -62,7 +62,7 @@ private fun <S> Game<S>.goesOn(shown: MidGame): Example {
             break
         }
 
-        // Time with nothing to see counts only as it ticks, as while reels spin on one view
+        // Time with nothing to see counts only as it ticks, as while an hourglass runs on one view
         if (isNew || last.isTicking) clock += came.wait
         if (isNew) tables += now to clock
         last = came.match

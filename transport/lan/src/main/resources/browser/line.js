@@ -1,5 +1,4 @@
 import { ahead } from './atonce.js';
-import { doneBy, handOf } from './drawing.js';
 import { tablesOf } from './example.js';
 import { over } from './handling.js';
 import { moveTo } from './move.js';
@@ -154,15 +153,14 @@ export class Line {
 
     /** What the host is known to have of what was drawn here. */
     #heardOf(sketch) {
-        return (this.#heard[sketch] ?? []).filter((entry) => handOf(entry) < 0 || handOf(entry) === this.state.place.seat).map(doneBy);
+        return this.#heard[sketch] ?? [];
     }
 
-    /** What is drawn on each sketch, as the app's Drawing has it: what is drawn here at once, but on one that everyone draws on at once only as the host has it. */
+    /** What is drawn on each sketch, as the app's Drawing has it: what is drawn here at once. */
     get drawings() {
         const { sketch, done = [] } = this.#own;
         const { view } = this.state.showing ?? {};
-        const isByAll = view?.piles.some(({ pieces }) => pieces.some((piece) => piece?.type === 'filings' && piece.number === sketch));
-        const isAhead = sketch === view?.draws && !isByAll && done.length > this.#heardOf(sketch).length;
+        const isAhead = sketch === view?.draws && done.length > this.#heardOf(sketch).length;
 
         return isAhead ? { ...this.#heard, [sketch]: done } : this.#heard;
     }

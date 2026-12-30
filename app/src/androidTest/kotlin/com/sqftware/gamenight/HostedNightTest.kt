@@ -14,11 +14,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.device.Preferences
 import com.sqftware.gamenight.games.dominoes.Dominoes
-import com.sqftware.gamenight.games.flip7.Flip7
 import com.sqftware.gamenight.games.hearts.Hearts
-import com.sqftware.gamenight.games.indianpoker.IndianPoker
 import com.sqftware.gamenight.games.mexicantrain.MexicanTrain
-import com.sqftware.gamenight.games.phase10.Phase10
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
@@ -147,11 +144,11 @@ class HostedNightTest {
         closesTheTable()
     }
 
-    /** One that is soon over, with few chips to lose. */
+    /** One that is soon over. */
     @Test
     fun aHostOpensATablePlaysTwoGamesWithItsGuestsAndClosesIt() {
-        tap("Gambling")
-        val players = opensATableOf("Indian Poker", IndianPoker.chipsOption to 10)
+        tap("Dice")
+        val players = opensATableOf("Pig")
 
         playsByTouch()
         assertTheResultNames(players)
@@ -195,17 +192,6 @@ class HostedNightTest {
     }
 
     /** Calls that race each other. */
-    @Test
-    fun aHostPlaysAGameOfUnoToItsEndWithItsGuests() = playsToItsEnd("Uno")
-
-    /** Rows of everyone's in the middle of the table, which any hand adds to. */
-    @Test
-    fun aHostPlaysAGameOfPhase10ToItsEndWithItsGuests() = playsToItsEnd("Phase 10", Phase10.phasesOption to 5, showMoves.label)
-
-    /** Cards given to others by touching theirs. */
-    @Test
-    fun aHostPlaysAGameOfFlip7ToItsEndWithItsGuests() = playsToItsEnd("Flip 7", Flip7.targetOption to 100, "With a Vengeance")
-
     private companion object {
         const val OPEN_MILLIS = 15_000L
         const val JOIN_MILLIS = 60_000L

@@ -37,7 +37,7 @@ class VisitedTableTest {
     private val ann = HostedTable(Countdown, "Ann", Rules.DEFAULT, seeds = { 0 })
     private val store = TestStore()
     private var now = Instant.fromEpochSeconds(0)
-    private var visits = Visits(store) { now }
+    private var visits = Visits(store, { now })
 
     private class Visiting(val table: VisitedTable, val job: Job) {
         val now get() = table.visit.value
@@ -114,6 +114,18 @@ class VisitedTableTest {
 
         assertEquals(Parting.UNDER_WAY, visit().now.parted)
         assertEquals(emptyList<Stay>(), kept.stays)
+    }
+
+    @Test
+    fun aGuestLeavesATableForAGameThatItsAppHasNot() = atAnnsTable {
+        visits = Visits(store, { now }, have = { game, _ -> game != Countdown.name })
+
+        val bea = visit()
+
+        assertEquals(Parting.OTHER_VERSION, bea.now.parted)
+        assertEquals("so that the app can say which it lacks", Countdown.name, bea.now.lacks)
+        assertEquals(emptyList<Stay>(), kept.stays)
+        assertEquals(listOf("Ann"), ann.place.first { it.players.size == 1 }.players)
     }
 
     @Test
@@ -488,7 +500,7 @@ class VisitedTableTest {
 
     /** The app starts again with only what it has stored, which is read before the visit that was killed can tidy up. */
     private suspend fun reopens(bea: Visiting) {
-        visits = Visits(store) { now }
+        visits = Visits(store, { now })
         bea.job.cancelAndJoin()
     }
 

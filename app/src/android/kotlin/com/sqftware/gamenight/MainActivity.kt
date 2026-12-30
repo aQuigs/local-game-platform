@@ -13,7 +13,6 @@ import androidx.activity.viewModels
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sqftware.gamenight.device.DeviceCues
-import com.sqftware.gamenight.device.DeviceGravity
 import com.sqftware.gamenight.device.DeviceMedia
 import com.sqftware.gamenight.device.DeviceMusic
 import com.sqftware.gamenight.device.DeviceNetwork
@@ -72,12 +71,11 @@ class MainActivity : ComponentActivity() {
 
         cues = DeviceCues(window.decorView, applicationContext::turnNotice)
 
-        val music = DeviceMusic(applicationContext, music = cues.playsMusic)
+        val music = DeviceMusic(applicationContext)
         val scanner = PlayCodeScanner(this)
-        val gravity = DeviceGravity(this)
 
         setContent {
-            GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues, music, scanner, gravity) }
+            GameNightTheme(model.look, model.wording) { GameNightApp(model, localNetworkAccess(), noticeAccess(), cues, music, scanner) }
         }
 
         // A link already followed is still the activity's when it is rebuilt, or opened again from the recent apps

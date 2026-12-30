@@ -47,15 +47,12 @@ interface DeckGame<S, C : Piece> : Game<S> {
     /** Whether most players would sort a hand by its suits or colors, rather than by how high its cards are. */
     val isSortedBySuit: Boolean get() = false
 
-    /** What each chip that lies on a pile is worth, from the bottom, for everyone to see. */
-    fun stakes(state: S): Map<PileId, List<Int>> = emptyMap()
-
     /** Scores that the table shows on cards, each as a [SideScore], beside the piles in the middle of it. */
     fun scoreCards(state: S): Scores = emptyMap()
 
     override fun view(state: S, seat: Seat): TableView {
         val partners = teams(state).firstOrNull { seat in it }.orEmpty() - seat
 
-        return TableView(table(state).viewFor(seat, stakes(state)), notice(state, seat), facts(state, seat).saidOnce(seat, partners), partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), bySuit = isSortedBySuit, deck = playedWith, highToLow = highToLow)
+        return TableView(table(state).viewFor(seat), notice(state, seat), facts(state, seat).saidOnce(seat, partners), partners, scoreCards(state).map { (side, points) -> SideScore(side, points) }, hasChoices, acesLow = hasLowAces(state), bySuit = isSortedBySuit, deck = playedWith, highToLow = highToLow)
     }
 }

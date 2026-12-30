@@ -175,7 +175,7 @@ class PremoveTest {
         compose.waitUntil("the move set aside to be made", 5_000) { link.played == listOf(hit) }
         chip().assertDoesNotExist()
 
-        // Offered again, as another card is to Blackjack's player once they hit
+        // Offered again, as another roll is to Pig's player once they roll
         compose.mainClock.autoAdvance = false
         link.snapshots.value = link.snapshots.value.copy(version = 2, offeredSince = 2)
         compose.mainClock.advanceTimeByFrame()

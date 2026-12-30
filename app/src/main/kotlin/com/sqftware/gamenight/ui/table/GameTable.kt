@@ -67,8 +67,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.TurnSign
-import com.sqftware.gamenight.table.CardColor
-import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Notice
@@ -92,21 +90,13 @@ import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.phone.screenHeight
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
-import com.sqftware.gamenight.ui.pieces.LocalTicks
-import com.sqftware.gamenight.ui.pieces.RisingTower
 import com.sqftware.gamenight.ui.pieces.SuitMark
-import com.sqftware.gamenight.ui.pieces.ink
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.theme.LocalTableColors
-import com.sqftware.gamenight.ui.theme.cutByRail
-import com.sqftware.gamenight.ui.theme.toRail
 import kotlin.math.min
 
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
 internal const val NEARER = 1.4f
-
-/** The width that the seats need beside a board with its trays, which has all the rest. */
-private val BesideTrays = 190.dp
 
 /** As much of a tablet as a table takes, in the middle of it: cards are no larger there, and would only lie farther apart. */
 private val Widest = 640.dp
@@ -148,7 +138,7 @@ private fun Modifier.lowered(least: Dp?, deepest: Dp): Modifier = if (least == n
 /** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading], and marks beside it to read [how to play][onGuide] and to see the last move [again]. */
 @Composable
 fun GameTable(
-    shown: TableUi,
+    ui: TableUi,
     onMove: (Seat, Move) -> Unit,
     modifier: Modifier = Modifier,
     menu: List<MenuItem> = emptyList(),
@@ -161,21 +151,14 @@ fun GameTable(
     again: Again? = null,
     animated: Boolean = phone().animates,
 ) {
-    val reading = rememberReading(shown)
-    val ui = shown.copy(view = shown.view.reading(reading.pile))
-
-    CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat, ui.handled), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves, LocalReading provides reading) {
-        val rising = rememberRising(ui, animated)
-        val past = toRail()
-        val tables = listOfNotNull(rising.before, ui)
-        val looms = tables.any { it.view.looming != null }
+    CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, ui.handled), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalPremoves provides ui.premoves) {
         val items by rememberUpdatedState(menu)
         val title by rememberUpdatedState(heading)
         val guide by rememberUpdatedState(onGuide)
         val replay by rememberUpdatedState(again)
         var turns by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val hasMarks = LocalChat.current != null || again != null || onGuide != null || menu.isNotEmpty()
-        // One for either table, or an open one would close as a tower gets up or lies down
+        // One for either table, or an open one would close as one takes the place of the other
         val menuMark = remember {
             movableContentOf { isUpright: Boolean ->
                 val marks = listOf<@Composable () -> Unit>(
@@ -190,27 +173,11 @@ fun GameTable(
             }
         }
 
-        Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
+        Box(modifier.fillMaxSize()) {
             TurnRim(isLit = ui.turn == TurnSign.RIM)
-            tables.firstOrNull { it.view.looming == null }?.let { table ->
-                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = looms) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null, turns, { turns += it }) }
-            }
-            if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
-            tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
-                Seen(table === ui) { LoomingTable(table, onMove, rising, it) }
-            }
-            if (looms) MarksOver { menuMark(false) }
+            OpenTable(ui, onMove, { isUpright -> if (hasMarks) MarkLine(isUpright) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, turns, { turns += it })
         }
     }
-}
-
-/** One of the tables that are drawn, which is read out and on which things move only if it [isNow], rather than how it was. */
-@Composable
-private fun Seen(isNow: Boolean, table: @Composable (Modifier) -> Unit) {
-    val flight = LocalFlight.current
-    val still = remember { Flight(Drawn(), emptyList()) }
-
-    CompositionLocalProvider(LocalFlight provides if (isNow) flight else still) { table(if (isNow) Modifier else Modifier.clearAndSetSemantics {}) }
 }
 
 /** What is [laid] on a table under a line of [marks], or on a phone on its side, which has no height to spare, [beside][isBeside] it. */
@@ -227,24 +194,20 @@ private fun Marked(marks: @Composable (isUpright: Boolean) -> Unit, isBeside: Bo
     }
 }
 
-/** The ways into the chat and the [menu] in one line, down the side of a table if it [isUpright]. It keeps its room while it [isEmpty]. */
+/** The ways into the chat and the [menu] in one line, down the side of a table if it [isUpright]. */
 @Composable
-private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () -> Unit) {
+private fun MarkLine(isUpright: Boolean, menu: @Composable () -> Unit) {
     val chat = LocalChat.current
     // Over a row that scrolls, which reaches as far up
     val line = Modifier.zIndex(1f).reaching(Out)
 
     if (isUpright) {
         Column(line.padding(start = Gap).width(MarkSize), Arrangement.spacedBy(Gap)) {
-            if (isEmpty) return@Column
-
             menu()
             chat?.let { ChatMark(it) }
         }
     } else {
         Row(line.fillMaxWidth().padding(bottom = Gap).height(MarkSize), Arrangement.spacedBy(Gap)) {
-            if (isEmpty) return@Row
-
             chat?.let { ChatMark(it) }
             Spacer(Modifier.weight(1f))
             menu()
@@ -257,18 +220,16 @@ private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () 
 private fun OpenTable(
     ui: TableUi,
     onMove: (Seat, Move) -> Unit,
-    modifier: Modifier,
     marks: @Composable (isUpright: Boolean) -> Unit,
     order: HandOrder,
     onOrder: ((HandOrder) -> Unit)?,
     racks: Racks,
     onNotebook: (() -> Unit)?,
-    seesWhole: Boolean,
     turns: List<String>,
     onTurn: (String) -> Unit,
 ) {
     val drawn = LocalFlight.current.drawn
-    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = screenHeight() >= TallPhone, turns)
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, ui.handled, ui.isAhead, isTall = screenHeight() >= TallPhone, turns)
     var tried by remember { mutableStateOf<Tried?>(null) }
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave
@@ -328,16 +289,11 @@ private fun OpenTable(
 
         Controls(plan.near, isBesideBoard = isBesideBoard, reserve = reserve, onSwing = onTurn) {
             onNotebook?.let { NotebookMark(it) }
-            if (rack?.isShuffled == true) {
-                Mark(stringResource(R.string.table_shuffle), R.drawable.shuffle, { racks[plan.near.seat] = racks[plan.near.seat].shuffled() })
-            }
             handling?.let { lies ->
                 Mark(stringResource(if (lies.isClosed) R.string.table_open_fan else R.string.table_close_fan), if (lies.isClosed) R.drawable.ic_fan_open else R.drawable.ic_fan_closed, { handle { it.copy(isClosed = !it.isClosed) } })
             }
-            if (plan.hand?.look?.isSorted == true && handling == null && !plan.hand.isShuffled && plan.hand.deck !in Print.sheets && onOrder != null) {
-                val colors = plan.hand.look.sortedBy ?: CardColor.entries.map { it.ink }.takeIf { plan.hand.pile.pieces.any { it is ColorCard } }
-
-                OrderMark(order.other, colors) { by ->
+            if (plan.hand?.look?.isSorted == true && handling == null && plan.hand.deck !in Print.sheets && onOrder != null) {
+                OrderMark(order.other, plan.hand.look.sortedBy) { by ->
                     rack?.run { arrange(pile.pieces.indices.sortedWith(compareBy(by.comparator(ui.view.acesLow, ui.view.highToLow)) { pile.pieces[it] })) }
                     onOrder(by)
                 }
@@ -396,13 +352,13 @@ private fun OpenTable(
         LiftPicked(pick?.positions.orEmpty().mapTo(mutableSetOf(), numbers::get), ::handle)
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, touches, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().lookingClosely(closeup, ui, plan, touches, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
         val beside = isBeside(maxWidth, maxHeight)
 
         Marked(marks, beside, Modifier.sizeIn(maxWidth = if (beside) Dp.Infinity else Widest, maxHeight = Tallest).fillMaxSize().padding(start = Margin, top = Margin, end = Margin, bottom = Gap)) {
             if (beside) {
                 // A hand needs all the width that a board leaves it
-                val side = max(if (plan.isLaidOn) BesideTrays else max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 2 - plan.board.width(maxHeight))
+                val side = max(max(maxWidth * 2 / 5, Narrow), if (plan.board == null || plan.hand == null) 0.dp else maxWidth - Gap * 2 - plan.board.width(maxHeight))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
                     if (!plan.isBoardBeside) {
@@ -413,7 +369,7 @@ private fun OpenTable(
                             }
                         }
                     } else if (plan.board == null) {
-                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { wholeBoards(Wholes(plan.wholes, maxWidth, maxHeight, ui.here), ui, touches, Modifier) }
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { wholeBoards(Wholes(plan.wholes, maxWidth, maxHeight), ui, touches, Modifier) }
                     } else {
                         BoardCells(plan.board.lengthwise(), ui.seats, touches, ui.timer, Modifier.weight(1f).fillMaxHeight())
                     }
@@ -441,7 +397,7 @@ private fun OpenTable(
                         Strips(plan, plan.strips, plan.board, ui, touches, wholeBoards, Modifier.weight(1f)) { FarSeats(it) }
                     }
                     val name = MaterialTheme.typography.pileName.height()
-                    NearSeat(this@Marked.maxWidth, tallest = this@Marked.run { if (!plan.isTight || plan.board?.isLaid == true && !plan.hasOwnCards) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard(maxWidth, name)) }, least = leastStrips(plan, ui, this@Marked.maxWidth))
+                    NearSeat(this@Marked.maxWidth, tallest = this@Marked.run { if (!plan.isTight || plan.board?.isLaid == true) maxHeight / 5 else if (plan.hand?.look?.isAllFace == true) maxHeight / 7 else min(maxHeight / 5, maxHeight - maxWidth - AroundBoard - plan.besideBoard()) }, least = leastStrips(plan, ui, this@Marked.maxWidth))
                 }
             }
         }
@@ -468,15 +424,12 @@ private val LeastWhole = 64.dp
 /** The width of a piece below which there is no telling what it is. */
 private val Smallest = 12.dp
 
-/** How much of the table's width a board does well with, where the seats beside it could use the height. */
-private const val AMPLE = 0.9f
-
 /**
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
  * cards that are all picture, or that pieces lie by, need all of it.
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
-    facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn || plan.hasOwnCards -> 1
+    facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn -> 1
     plan.scrolls -> 2
     board != null -> if (plan.farRows.size > 1) 1 else 2
     else -> strip.groups.size / 2 + 1
@@ -495,7 +448,7 @@ internal val Typography.hint get() = labelLarge.copy(lineHeight = 18.sp)
 internal fun TextStyle.height(): Dp = with(LocalDensity.current) { lineHeight.toDp() }
 
 // A board and a hand have no height to spare for a line that is never used
-private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmpty() || !plan.isTight && !plan.isFine }
+private fun TableView.hasFactsAmid(plan: TablePlan) = facts.any { it.seats.isEmpty() || !plan.isTight }
 
 /** The height of what is said among [strips], drawn at [density]: what is said in the middle, and of each row of seats across the table but the first, and the gaps between them. */
 @Composable
@@ -540,29 +493,24 @@ private fun leastStrips(plan: TablePlan, ui: TableUi, width: Dp): Dp? {
     return said(plan, plan.strips, ui, density) + plan.height(width, with(density) { MaterialTheme.typography.pileName.lineHeight.toDp() }, LeastMiddle)
 }
 
-/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. Over a map, the near seat's card stands beside what lies in the middle. */
+/** The cards in [strips], and any [board] or [whole] piles amid them, with what is said of them, and the [seats] of every row across the table but the first. Each strip has the height its cards need, and what is over is shared out. */
 @Composable
-private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi, touches: Touches, boards: @Composable (Wholes, TableUi, Touches, Modifier) -> Unit, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
+private fun Strips(plan: TablePlan, strips: List<Strip>, board: Board?, ui: TableUi, touches: Touches, boards: @Composable (Wholes, TableUi, Touches, Modifier) -> Unit, modifier: Modifier, whole: List<PileView> = plan.wholes, seats: @Composable (Strip) -> Unit) {
     val type = MaterialTheme.typography
     val name = type.pileName.height()
     val hasFacts = ui.view.hasFactsAmid(plan)
-    // Beside a map on a phone on its side, there is height enough for it to lie
-    val standing = plan.standing.takeIf { board != null }
-    val strips = if (standing == null) all else all - plan.nearTable
     val said = said(plan, strips, ui, LocalDensity.current)
 
     BoxWithConstraints(modifier) {
         val room = maxHeight - said - Gap - if (plan.shared !in strips) 0.dp else if (plan.isTight && !plan.shared.hasCards) DrawnRoom else MiddleRoom
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         // A board leaves what is drawn whole beside it enough to make out, and that takes no more than the board leaves
-        val beside = board?.let { plan.besideBoard(maxWidth, name, spare = room - it.height(maxWidth * AMPLE, Dp.Infinity), strips) } ?: 0.dp
+        val beside = if (board == null) 0.dp else plan.besideBoard(strips)
         val boarded = board?.let { it.height(maxWidth, room - beside - if (whole.isEmpty()) 0.dp else LeastWhole) + Gap } ?: 0.dp
-        val wholes = Wholes(whole, maxWidth, room - boarded - beside, ui.here)
+        val wholes = Wholes(whole, maxWidth, room - boarded - beside)
         val lanes = if (plan.lanes.isEmpty()) null else plan.lanes.fit(maxWidth, room)
         val sets = if (plan.sets.isEmpty()) 0.dp else room - BesideSets
         val middle = plan.middleCard(maxWidth, maxHeight - said - sheet - wholes.height - boarded - (lanes?.run { height + Gap } ?: 0.dp) - sets, name, strips)
-        // The height of the middle, which the standing card is beside
-        val amid = strips.filter { it == plan.shared || it == plan.nearMiddle }.let { plan.height(maxWidth, name, middle, it) + Gap * it.size } + saidInMiddle(plan, ui, LocalDensity.current)
         val (ours, theirs) = ui.view.scores.partition { plan.near.seat in it.side }
 
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) {
@@ -601,29 +549,17 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
             if (whole.isNotEmpty()) boards(wholes, ui, touches, Modifier.align(Alignment.CenterHorizontally))
             board?.let { BoardCells(it, ui.seats, touches, ui.timer, Modifier.fillMaxWidth().height(boarded - Gap)) }
 
-            @Composable
-            fun Middle() {
-                Across(plan.shared, Alignment.Center, ours, theirs)
-                if (ui.apart) {
-                    Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)
-                } else {
-                    Words(ui.view.notice, ui.seats, isShort = ui.view.board != null || standing != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews(ui.view.notice) }) 1f else 0f))
-                }
-                if (hasFacts) {
-                    SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
-                }
-                plan.aside.forEach { Aside(it) }
-                Across(plan.nearMiddle, Alignment.TopCenter)
-            }
-
-            if (standing == null) {
-                Middle()
+            Across(plan.shared, Alignment.Center, ours, theirs)
+            if (ui.apart) {
+                Text(stringResource(R.string.table_apart), Modifier.fillMaxWidth(), MaterialTheme.colorScheme.onSurfaceVariant, style = type.titleMedium, textAlign = TextAlign.Center)
             } else {
-                Row(Modifier.weight(amid.value), Arrangement.spacedBy(Gap)) {
-                    Band(standing, touches.piles, name, TableCard, Modifier.width(standing.width).fillMaxHeight(), Alignment.Center)
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(Gap, Alignment.CenterVertically)) { Middle() }
-                }
+                Words(ui.view.notice, ui.seats, isShort = ui.view.board != null, ui.onNotice, Modifier.alpha(if (plan.board == null || LocalFlight.current.run { isSeen || !isNews(ui.view.notice) }) 1f else 0f))
             }
+            if (hasFacts) {
+                SmallPrint(ui.view.factsOf(seat = null), Modifier.fillMaxWidth())
+            }
+            plan.aside.forEach { Aside(it) }
+            Across(plan.nearMiddle, Alignment.TopCenter)
             Across(plan.nearAbreast ?: plan.nearTable, Alignment.BottomCenter)
         }
     }

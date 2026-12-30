@@ -6,7 +6,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import com.sqftware.gamenight.platform.TurnSign
-import com.sqftware.gamenight.table.Draft
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
@@ -104,15 +103,13 @@ fun Touch?.mover(pile: PileView): Int? =
 /** Whether all on its board is playing cards dealt out each alone in a bare cell, too close for a ring around each, as a tray's portraits are. */
 private val TableView.isDealtOut get() = piles.any { it.place is PilePlace.Cell } && piles.all { pile -> (pile.place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 && pile.kind == PieceKind.CARD } ?: true }
 
-/** What each seat played on this device is offered, how that has the piles answer a touch, which keys it lights [inPlace] of them, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. A form shows its [drafts], and is written on where it is touched [onLine]. */
+/** What each seat played on this device is offered, how that has the piles answer a touch, which keys it lights [inPlace] of them, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. */
 class Touches(
     val offers: Map<Seat, Offer>,
     val piles: Map<PileId, Touch>,
     val onChoose: (Seat, Move?) -> Unit,
     val onKey: (Seat, Char) -> Unit,
     val onMove: (Seat, Move) -> Unit,
-    val drafts: Map<PileId, Draft> = emptyMap(),
-    val onLine: (PileId, Int) -> Unit = { _, _ -> },
 ) {
     val inPlace: Map<PileId, Move.Say> = offers.values.flatMap { it.inPlace.toList() }.toMap()
 
@@ -150,8 +147,7 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
             val kept = offer.pick.takeUnless { isGone(seat) }
             // One that was turned lies as it did if the host refuses it
             if (kept == null && ui.isAhead && picked[seat]?.turn != null) Unit else if (kept == null) picked.remove(seat) else if (seat in picked && picked[seat] != kept) picked[seat] = kept
-            // What is held to be laid is kept as it waits for its turn, and until the host says that it lies there
-            val isKept = if (chosen[seat] is Move.Lay) offer.held != null || ui.isAhead else chosen[seat] in ui.moves[seat].orEmpty() + offer.typed || ui.peek?.isOpen == false
+            val isKept = chosen[seat] in ui.moves[seat].orEmpty() + offer.typed || ui.peek?.isOpen == false
             if (!isKept) chosen.remove(seat)
         }
     }
@@ -214,17 +210,14 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
         if (move == null) chosen.remove(seat) else chosen[seat] = move
     }
 
-    val drafts = rememberDrafts(ui, offers, ::make)
-
     fun key(seat: Seat, key: Char) {
         val now = offer(seat)
 
-        if (now.fill != null) return drafts.type(seat, key)
         now.type(key)?.let { choose(seat, it) } ?: now.keys[key]?.takeIf(now::isLive)?.let { make(seat, it) }
     }
 
     if (ui.view.hasKeyboard || ui.peek != null) HideAmongRecentApps()
 
     // What is written goes ahead of a move that may end the writing
-    return Touches(offers, piles + looks, ::choose, ::key, onMove = { seat, move -> drafts.send(seat); make(seat, move) }, drafts.shown, drafts::moveTo)
+    return Touches(offers, piles + looks, ::choose, ::key, onMove = ::make)
 }

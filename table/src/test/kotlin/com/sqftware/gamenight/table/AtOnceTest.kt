@@ -2,9 +2,7 @@ package com.sqftware.gamenight.table
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
 /** A guest's own move shows at once as its gesture alone leaves the table, which only the pieces its seat sees can show. */
 class AtOnceTest {
@@ -13,7 +11,6 @@ class AtOnceTest {
     private val row = PileId("row", ann)
     private val heap = PileId("heap")
     private val supply = PileId("supply")
-    private val bet = PileId("bet")
     private val hidden = PileId("hidden")
     private val army = PileId("army")
     private val column = PileId("column")
@@ -30,8 +27,7 @@ class AtOnceTest {
             PileView(hand, "Hand", PileLayout.SPREAD, listOf(three, seven, null), faded = setOf(2)),
             PileView(row, "Row", PileLayout.ROW, listOf(three, seven, nine), gaps = setOf(1, 3)),
             PileView(heap, "Heap", PileLayout.STACK, listOf(six)),
-            PileView(supply, "Supply", PileLayout.SUPPLY, listOf(CasinoChip(500))),
-            PileView(bet, "", PileLayout.STACK, emptyList(), chips = listOf(100), kind = PieceKind.CASINO_CHIP),
+            PileView(supply, "Supply", PileLayout.SUPPLY, listOf(nine)),
             PileView(hidden, "Hidden", PileLayout.STACK, listOf(nine), secret = listOf(three)),
             PileView(army, "Army", PileLayout.SPREAD, listOf(six), counts = listOf(3)),
             PileView(column, "Column", PileLayout.FAN, listOf(null, nine, seven, three)),
@@ -49,35 +45,6 @@ class AtOnceTest {
         assertEquals(listOf(six, seven), made.view.pile(heap)?.pieces)
         assertEquals(setOf(PiecePlace(heap, 1)), made.unsure)
         assertEquals(view.piles.filter { it.id != hand && it.id != heap }, made.view.piles.filter { it.id != hand && it.id != heap })
-    }
-
-    @Test
-    fun aTokenLiesOnTheFirstFreeSpaceOfItsKindAndLeavesItWhenItGoes() {
-        val (mask, key) = listOf("Mask", "Key").mapIndexed { at, kind -> Token(TokenSheet.MAKUTATOKENS.picture(at), kind) }
-        val card = PileId("card", ann)
-        val faceUp = Token(TokenSheet.MAKUTATOKENS.picture(2), "Hau", back = mask)
-        val tokens = PileView(card, "Card", PileLayout.ROW, listOf(key, faceUp, mask, key, mask), kind = PieceKind.TOKEN, spaces = listOf(mask, mask, key, key))
-
-        assertEquals("past the spaces where its kind's are taken", listOf(2, 0, 1, 3, 4), tokens.places)
-        assertEquals(5, tokens.breadth)
-
-        val left = checkNotNull(TableView(listOf(tokens, PileView(heap, "Heap", PileLayout.STACK, emptyList(), kind = PieceKind.TOKEN))).atOnce(Move.Play(card, listOf(1), heap))).view.pile(card)
-
-        assertEquals(listOf(2, 0, 3, 1), left?.places)
-        assertEquals(4, left?.breadth)
-    }
-
-    @Test
-    fun aPiecePastTheSpacesOfACardLiesAsideFromThemHoweverTheCardIsTurned() {
-        val lying = checkNotNull(TokenSheet.MAKUTACARDS.spots)
-
-        for (spots in listOf(lying, lying.upright)) {
-            val (past, next) = listOf(spots.at(spots.spaces.size), spots.at(spots.spaces.size + 1))
-
-            assertEquals(spots.spaces[0], spots.at(0))
-            assertTrue("$past on no space", spots.spaces.all { (across, down) -> abs(across - past.first) >= spots.space || abs(down - past.second) >= spots.space / spots.tall })
-            assertTrue("$next below $past", next.second > past.second)
-        }
     }
 
     @Test
@@ -128,14 +95,13 @@ class AtOnceTest {
     }
 
     @Test
-    fun aSupplyNeverRunsOutAndABetAddsToTheChipsThere() {
-        val made = checkNotNull(view.atOnce(Move.Play(supply, listOf(0), bet)))
+    fun aSupplyNeverRunsOutButForOneThatIsCounted() {
+        val made = checkNotNull(view.atOnce(Move.Play(supply, listOf(0), heap)))
 
         assertEquals(view.pile(supply), made.view.pile(supply))
-        assertEquals(chips(600), made.view.pile(bet)?.chips)
-        assertEquals("the chips are a sum, not pieces", emptySet<PiecePlace>(), made.unsure)
+        assertEquals(listOf(six, nine), made.view.pile(heap)?.pieces)
         val counted = view.copy(piles = view.piles.map { if (it.id == supply) it.copy(counts = listOf(5)) else it }).atOnce(Move.Play(supply, listOf(0), heap))?.view
-        assertEquals("one of the five there", listOf(six, CasinoChip(500)), counted?.pile(heap)?.pieces)
+        assertEquals("one of the five there", listOf(six, nine), counted?.pile(heap)?.pieces)
         assertEquals(listOf(4), counted?.pile(supply)?.counts)
     }
 
@@ -181,15 +147,5 @@ class AtOnceTest {
         val waiting = Snapshot(version = 4, view, moves = listOf(play), offeredSince = 3, toAct = emptySet(), outcome = null, atOnce = listOf(0), premoves = listOf(Premove(Move.Play(hand, listOf(1), heap))))
 
         assertEquals("which names a card by where it was in the hand", emptyList<Premove>(), checkNotNull(waiting.ahead(play, seen = 4)).premoves)
-    }
-
-    @Test
-    fun aPressStopsALightWhereItWasSeenAndNothingElse() {
-        val id = PileId("board")
-        val running = SlideBoard(List(SlideBoard.SQUARES) { square -> List(3) { square * 3 + it } }, seed = 7, after = null)
-        fun table(board: SlideBoard) = TableView(listOf(PileView(id, "Board", PileLayout.STACK, listOf(board), kind = PieceKind.PROP)))
-
-        assertEquals(table(running.stopped(5_000)), table(running).atOnce(Move.Press(id, after = 5_000))?.view)
-        assertNull(table(running.stopped(5_000)).atOnce(Move.Press(id, button = 3)))
     }
 }

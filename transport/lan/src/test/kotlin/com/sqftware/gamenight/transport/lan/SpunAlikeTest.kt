@@ -1,8 +1,8 @@
 package com.sqftware.gamenight.transport.lan
 
 import com.sqftware.gamenight.table.Quaternion
+import com.sqftware.gamenight.table.Ring
 import com.sqftware.gamenight.table.Spun
-import com.sqftware.gamenight.table.Tube
 import com.sqftware.gamenight.table.Vector3
 import com.sqftware.gamenight.table.spins
 import com.sqftware.gamenight.table.spunBetween
@@ -20,7 +20,7 @@ class SpunAlikeTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun seen(turned: List<Int>, spin: List<Int>) = Tube.Ball(0, 0, 0, turned, spin)
+    private fun seen(turned: List<Int>, spin: List<Int>) = Ring.Marble(0, 0, turned = turned, spin = spin)
 
     private fun Random.way(most: Double) = List(3) { (nextDouble() * 2 - 1) * most }.let { (x, y, z) -> Vector3(x, y, z) }
 

@@ -36,9 +36,7 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.sqftware.gamenight.table.Card
-import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
-import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rank
 import com.sqftware.gamenight.table.Suit
 import com.sqftware.gamenight.ui.Picture
@@ -80,11 +78,6 @@ fun PlayingCard(card: Card?, width: Dp, modifier: Modifier = Modifier, said: Str
     }
 }
 
-/** As [PlayingCard]. */
-@Composable
-fun PlayingCard(card: ColorCard, width: Dp, modifier: Modifier = Modifier, said: String? = "$card", dimmed: Boolean = false) =
-    CardFrame(isBack = false, width, modifier, said, dimmed) { DeckCard(card) }
-
 @Composable
 internal fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: String?, dimmed: Boolean, aspect: Float = CARD_ASPECT, corner: Float = CARD_CORNER, face: @Composable BoxScope.() -> Unit) {
     val colors = LocalTableColors.current
@@ -102,9 +95,7 @@ internal fun CardFrame(isBack: Boolean, width: Dp, modifier: Modifier, said: Str
         when {
             !isBack -> face()
             LocalDeck.current == Deck.PLAYING -> BackPattern(colors.cardBack, width)
-            LocalDeck.current in Print.sheets -> PrintFace(LocalDeck.current, print = null)
-            LocalDeck.current.back != null -> LocalDeck.current.back?.let { ScannedFace(it, width, isTurned = aspect < 1 && !it.isWide) }
-            else -> DeckCard(card = null)
+            else -> PrintFace(LocalDeck.current, print = null)
         }
 
         // Not made see-through, which would show the card it lies over

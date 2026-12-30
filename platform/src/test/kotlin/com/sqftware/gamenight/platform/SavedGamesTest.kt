@@ -2,7 +2,6 @@ package com.sqftware.gamenight.platform
 
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Drawing
-import com.sqftware.gamenight.table.Filings
 import com.sqftware.gamenight.table.Dwindling
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.PieceKind
@@ -95,14 +94,11 @@ class SavedGamesTest {
 
     @Test
     fun whatIsDrawnForLongWithoutAMoveIsStillThere() = runBlocking {
-        val (first, second) = deal(combed)
-        repeat(25) { at ->
-            first.draw(1, listOf(at))
-            second.draw(1, listOf(at))
-        }
+        val (first) = deal(sketched)
+        repeat(50) { first.draw(0, listOf(it)) }
 
-        val kept = checkNotNull(resumed(saved(combed))).hosted().first().drawings.first().getValue(1)
-        assertEquals("all but what came in the last moment", first.drawings.first().getValue(1).done.take(kept.size), kept.done)
+        val kept = checkNotNull(resumed(saved(sketched))).hosted().first().drawings.first().getValue(0)
+        assertEquals("all but what came in the last moment", first.drawings.first().getValue(0).done.take(kept.size), kept.done)
         assertEquals(30, kept.size)
     }
 
@@ -302,11 +298,14 @@ class SavedGamesTest {
         val unreadable = object : Game<Countdown.State> by changed {
             override val serializer get() = error("Written another way")
         }
+        val forMore = object : Game<Countdown.State> by changed {
+            override val players = 3..4
+        }
         deal()[0].take(2, seen = 0)
         val kept = journals.lines.values.single().toList() to stands.lines.values.single().toList()
         assertEquals("while its game is missing", emptyList<KeptGame>(), SavedGames(journals).unfinished())
 
-        assertNull(resumed(saved(unreadable)))
+        for (other in listOf(unreadable, forMore)) assertNull(resumed(saved(other)))
         assertEquals(kept, journals.lines.values.single().toList() to stands.lines.values.single().toList())
         assertEquals("by a version that can", 8, resumed(saved(changed))?.hosted()?.left())
     }

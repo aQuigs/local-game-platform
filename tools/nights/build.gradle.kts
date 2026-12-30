@@ -9,7 +9,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(project(":games:pickup"))
-    testImplementation(project(":games:scattergories"))
     testImplementation(project(":games:shutthebox"))
 }
 
