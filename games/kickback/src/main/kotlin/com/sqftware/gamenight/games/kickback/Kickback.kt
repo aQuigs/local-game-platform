@@ -257,7 +257,7 @@ object Kickback : CardGame<KickbackState> {
         if (!isOrdering) return goals
         if (!isOwn) return goals.copy(pieces = List(rules.toFinish) { null }, faded = emptySet())
 
-        return goals.copy(faded = emptySet(), isNumbered = true, heading = if (seat in ready) "" else "Drag them into your order")
+        return goals.copy(faded = emptySet(), isNumbered = true, heading = if (seat in ready) "" else progress[seat.index].whyNotReady(rules.toFinish) ?: "Drag them into your order")
     }
 
     /** What [seat] picks from, under what it has to do anyway. All of it stays where it is, for the seat to see what it has picked, and to put that back. */
@@ -279,8 +279,8 @@ object Kickback : CardGame<KickbackState> {
     private fun KickbackState.isPicking(seat: Seat) = isOrdering && progress[seat.index].isPicking(rules.toFinish)
 
     private fun KickbackState.ask(seat: Seat): String = when {
-        seat in ready && isOrdering -> ""
-        isOrdering -> progress[seat.index].run { if (isRepicking) "Put one back to pick another" else whyNotReady(rules.toFinish) ?: "Set your order" }
+        isPicking(seat) -> if (progress[seat.index].isRepicking) "Put one back to pick another" else progress[seat.index].whyNotReady(rules.toFinish).orEmpty()
+        isOrdering -> ""
         seat != turn || effects?.next != null -> ""
         draws > 0 -> if (spare > 0) "Draw $draws more" else "Draw $draws cards"
         // Short, as a card that is lifted lies over a second line

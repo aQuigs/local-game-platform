@@ -75,7 +75,7 @@ private const val PLACE = 0.2f
 private const val SMALL_PLACE = 0.25f
 private const val HEADING = 0.24f
 private const val SMALL_HEADING = 0.3f
-private const val LONGEST_HEADING = 40
+private const val LONGEST_HEADING = 48
 
 private val SmallestPlace = 11.dp
 private val SmallestHeading = 14.dp

@@ -174,7 +174,7 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     fun whyNotReady(toFinish: Int): String? = when {
         order.size < toFinish -> "Pick ${Count(toFinish - order.size, "more goal", "more goals")}"
         order.first() == Goal.KICKER -> "Kicker can't be your first goal"
-        order.indexOf(Goal.JUMP_AHEAD) >= toFinish - 2 -> "Jump Ahead has to be ${earlyOf(toFinish)}"
+        order.indexOf(Goal.JUMP_AHEAD) >= toFinish - 2 -> "Jump Ahead can't be one of your last two"
         else -> null
     }
 

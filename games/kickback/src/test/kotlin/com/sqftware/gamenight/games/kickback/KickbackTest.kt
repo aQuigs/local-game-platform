@@ -236,7 +236,7 @@ class KickbackTest {
     private fun KickbackState.isPicked(seat: Seat, move: Move.PointAt) = move.position in Kickback.view(this, seat).piles.single { it.id == move.pile }.tags
 
     /** What [seat] is told, and whether it can say that it is ready. */
-    private fun KickbackState.toldToOrder(seat: Seat) = Kickback.view(this, seat).ask to (Kickback.ready in moves(seat))
+    private fun KickbackState.toldToOrder(seat: Seat) = Kickback.view(this, seat).run { ask.ifEmpty { pile(goals(seat))?.heading } } to (Kickback.ready in moves(seat))
 
     @Test
     fun sevenOfTheTwelveGoalsAreDealtAlikeForEveryoneOfWhichThreeAreShared() {
@@ -395,10 +395,10 @@ class KickbackTest {
 
         assertEquals("Kicker can't be your first goal" to false, start.toldToOrder(a))
         val second = start.making(a, swapping(0, 1))
-        val early = "Jump Ahead has to be one of your first three goals"
+        val early = "Jump Ahead can't be one of your last two"
         assertEquals(listOf(early to false, early to false), listOf(second, second.making(a, swapping(3, 4))).map { it.toldToOrder(a) })
-        assertEquals("Set your order" to true, second.making(a, swapping(2, 4)).toldToOrder(a))
-        assertEquals("either may be at the other end", "Set your order" to true, start.making(a, swapping(0, 4)).toldToOrder(a))
+        assertEquals("Drag them into your order" to true, second.making(a, swapping(2, 4)).toldToOrder(a))
+        assertEquals("either may be at the other end", "Drag them into your order" to true, start.making(a, swapping(0, 4)).toldToOrder(a))
     }
 
     @Test
