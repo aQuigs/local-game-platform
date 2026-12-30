@@ -112,6 +112,7 @@ object Kickback : CardGame<KickbackState> {
     val shortOption = RuleOption.Switch("kickback.short", "Straights and flushes of 4 cards", default = false)
     val lockOption = RuleOption.Switch("kickback.lockBefore", "You can't lose two goals in a row", default = false)
     val severalOption = RuleOption.Switch("kickback.double", "One set can count for several goals", default = false)
+    val toFinalOption = RuleOption.Switch("kickback.toFinal", "One set can finish Jump Ahead and your final goal", default = false, onlyWith = { it[severalOption] })
 
     override val name = "Kickback"
     override val overview = "Race to finish five goals, such as a flush or a full house, in an order you choose. The goals are different every game. Play a set that others are working on, and you knock them back a goal."
@@ -121,7 +122,7 @@ object Kickback : CardGame<KickbackState> {
     override val wire = 302
     override val players = 2..MOST_SEATED
     override val usualMost = 8
-    override val options = listOf(decksOption, finishOption, picksOption, shortOption, lockOption, severalOption, showMoves)
+    override val options = listOf(decksOption, finishOption, picksOption, shortOption, lockOption, severalOption, toFinalOption, showMoves)
     override val inPlay get() = recorded
     override val glimpse get() = glimpsed
     override val hasHands = true
@@ -149,7 +150,7 @@ object Kickback : CardGame<KickbackState> {
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
-    override fun notes(rules: Rules) = Goal.entries.associate { it.card(rules.long) to it.notes(rules.long) }
+    override fun notes(rules: Rules) = Goal.entries.associate { it.card(rules.long) to it.notes(rules) }
 
     val deck = PileId("deck")
     val discard = PileId("discard")
@@ -172,6 +173,12 @@ object Kickback : CardGame<KickbackState> {
     internal val Rules.toFinish get() = this[finishOption]
     internal val Rules.picks get() = this[picksOption]
 
+    /** How many goals of a player one set counts for. */
+    internal val Rules.mostGoals get() = if (this[severalOption]) toFinish else 1
+
+    /** Whether one set can count for both Jump Ahead and the final goal, with all that is between them. */
+    internal val Rules.goesToFinal get() = this[severalOption] && this[toFinalOption]
+
     /** How many goals are the same for everyone, and how many are on offer to pick from. */
     internal val Rules.shared get() = toFinish - picks
     internal val Rules.offered get() = picks * OFFERED_FOR_EACH
@@ -192,7 +199,7 @@ object Kickback : CardGame<KickbackState> {
 
         return bare.copy(
             table = everyone.fold(dealt) { table, seat -> table.inOrder(seat) },
-            progress = everyone.map { Progress(shared, left = offered).allowed(rules.toFinish) },
+            progress = everyone.map { Progress(shared, left = offered).allowed(rules) },
             shared = shared,
             ready = emptySet(),
             turn = first,
@@ -279,7 +286,7 @@ object Kickback : CardGame<KickbackState> {
     private fun KickbackState.isPicking(seat: Seat) = isOrdering && progress[seat.index].run { isRepicking || order.size < rules.toFinish }
 
     private fun KickbackState.ask(seat: Seat): String = when {
-        isOrdering -> if (seat in ready) "" else progress[seat.index].whyNotReady(rules.toFinish) ?: "Drag them into your order"
+        isOrdering -> if (seat in ready) "" else progress[seat.index].whyNotReady(rules) ?: "Drag them into your order"
         seat != turn || effects?.next != null -> ""
         draws > 0 -> if (spare > 0) "Draw $draws more" else "Draw $draws cards"
         // Short, as a card that is lifted lies over a second line
@@ -390,15 +397,11 @@ object Kickback : CardGame<KickbackState> {
 
     /** The goals that a set with all of [made] in it knocks [seat] back on: the one it is on, and by the house rule each that it then falls back to. */
     private fun KickbackState.lostBy(seat: Seat, made: Set<Goal>): List<Goal> =
-        generateSequence(progress[seat.index]) { it.knockedBack() }
-            .take(mostGoals).takeWhile { !it.isSafe }.mapNotNull { it.current }.takeWhile { goal -> setsFor(goal, seat).any { it in made } }.toList()
-
-    /** How many goals of a player one set counts for. */
-    private val KickbackState.mostGoals get() = if (rules[severalOption]) rules.toFinish else 1
+        progress[seat.index].back(rules).takeWhile { goal -> setsFor(goal, seat).any { it in made } }.toList()
 
     /** What a set with all of [made] in it finishes. */
     private fun KickbackState.finishedBy(made: Set<Goal>): List<Goal> =
-        progress[turn.index].next(mostGoals).takeWhile { goal -> setsFor(goal, turn).any { it in made } }
+        progress[turn.index].next(rules).takeWhile { goal -> setsFor(goal, turn).any { it in made } }.toList()
 
     /** The sets, each a goal by itself, that a set with all of [made] in it finishes a goal by, or knocks someone back on. */
     private fun KickbackState.reachedBy(made: Set<Goal>): List<Goal> = (finishedBy(made).flatMap { setsFor(it, turn) } + others.flatMap { seat -> lostBy(seat, made).flatMap { setsFor(it, seat) } }).filter { it in made }
@@ -409,7 +412,7 @@ object Kickback : CardGame<KickbackState> {
     /** Any one on offer that [seat] may pick, until it has enough, or put back by touching it again. With enough, it may also keep them all. */
     private fun KickbackState.picks(seat: Seat): List<Choice<KickbackState>> = progress[seat.index].run {
         val touched = offered(seat).flatMap { (row, goals) ->
-            goals.withIndex().filter { (_, goal) -> mayToggle(goal, rules.toFinish) }.map { (at, goal) -> Move.PointAt(row, at).then { going(seat, toggling(goal, shared.size, rules.toFinish)) } }
+            goals.withIndex().filter { (_, goal) -> mayToggle(goal, rules.toFinish) }.map { (at, goal) -> Move.PointAt(row, at).then { going(seat, toggling(goal, rules)) } }
         }
 
         touched + listOf(keepPicks.then { going(seat, copy(isRepicking = false)) }).filter { isRepicking }
@@ -419,7 +422,7 @@ object Kickback : CardGame<KickbackState> {
         val swaps = order.indices.toList().choose(2).map { (one, other) -> Move.Swap(goals(seat), one, goals(seat), other).then { going(seat, swapped(one, other)) } }
         val again = changePicks.then { going(seat, copy(isRepicking = true)) }
 
-        listOf(again).filter { offered(seat).isNotEmpty() } + swaps + listOf(Kickback.ready.then { readied(seat) }).filter { whyNotReady(rules.toFinish) == null }
+        listOf(again).filter { offered(seat).isNotEmpty() } + swaps + listOf(Kickback.ready.then { readied(seat) }).filter { whyNotReady(rules) == null }
     }
 
     private fun KickbackState.going(seat: Seat, theirs: Progress) = copy(progress = progress.with(seat, theirs))

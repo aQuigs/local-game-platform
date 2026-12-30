@@ -2,6 +2,11 @@ package com.sqftware.gamenight.games.kickback
 
 import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.cards.oneOfEach
+import com.sqftware.gamenight.games.kickback.Kickback.goesToFinal
+import com.sqftware.gamenight.games.kickback.Kickback.long
+import com.sqftware.gamenight.games.kickback.Kickback.mostGoals
+import com.sqftware.gamenight.games.kickback.Kickback.shared
+import com.sqftware.gamenight.games.kickback.Kickback.toFinish
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Deck
@@ -11,6 +16,7 @@ import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.table.Rank
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.table.capitalized
 import com.sqftware.gamenight.table.faces
@@ -66,19 +72,23 @@ enum class Goal(val says: String, private val print: Print, private val size: In
     /** How many cards a set of it has, where straights and flushes are so [long]. */
     fun size(long: Int): Int = if (this == STRAIGHT || this == FLUSH) long else size
 
-    /** What its card doesn't show, where straights and flushes are so [long]. */
-    fun notes(long: Int): List<String> = when (this) {
+    /** What its card doesn't show, by these [rules]. */
+    fun notes(rules: Rules): List<String> = when (this) {
         TWO_PAIR, THREE_PAIR -> listOf("Four of a kind counts as two pairs.")
         THREE_OF_A_KIND -> listOf("Any three cards of the same rank.")
         STRAIGHT -> listOf("Any mix of suits.", "An ace is low or high, never in the middle.")
-        FLUSH -> listOf("Any ${numeral(size(long))} cards of the same suit.")
+        FLUSH -> listOf("Any ${numeral(size(rules.long))} cards of the same suit.")
         FULL_HOUSE -> listOf("Three cards of one rank and two of another.")
         SUITED_21 -> listOf("Exactly three cards of one suit.", "J, Q and K are 10.", "An ace is 1 or 11.")
         EIGHT_OF_ONE_COLOR -> listOf("All red or all black, in any mix of suits.")
         FOUR_FACE_CARDS -> listOf("Any mix of J, Q and K.", "Aces don't count.")
         SIX_EVENS -> listOf("Any mix of 2, 4, 6, 8 and 10.", "Face cards don't count.")
         KICKER -> listOf("Another player's goal counts even if they can't be knocked back.", "If everyone else is on Kicker too, any goal that anyone has works.", "If someone else plays one that works, you're knocked back.")
-        JUMP_AHEAD -> listOf("You still have to do that goal again at the end.", "This can't be one of your last two goals.")
+        JUMP_AHEAD -> if (rules.goesToFinal) {
+            listOf("You still have to do that goal at the end, maybe with the same set.", "This can't be one of your last two goals.")
+        } else {
+            listOf("You still have to do that goal again at the end.", "This can't be your final goal.")
+        }
     }
 
     /** The positions of every set of it in [held], where straights and flushes are so [long]. */
@@ -164,13 +174,14 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     /** The set of cards that it is on, as someone else's [Kicker][Goal.KICKER] has it, if any. */
     val set: Goal? get() = current?.let(::aimOf)?.takeIf { it.isSet }
 
-    /** Why it cannot be ready with this order of so many goals [toFinish], or null if it can. */
-    fun whyNotReady(toFinish: Int): String? = when {
+    /** Why it cannot be ready with this order by these [rules], or null if it can. */
+    fun whyNotReady(rules: Rules): String? = when {
         isRepicking -> "Put one back to pick another"
-        order.size < toFinish -> "Pick ${Count(toFinish - order.size, "more goal", "more goals")}"
+        order.size < rules.toFinish -> "Pick ${Count(rules.toFinish - order.size, "more goal", "more goals")}"
         order.first() == Goal.KICKER -> "Kicker can't be your first goal"
-        // Right before the final goal, that would only be done twice in a row
-        order.indexOf(Goal.JUMP_AHEAD) >= toFinish - 2 -> "Jump Ahead can't be one of your last two"
+        order.last() == Goal.JUMP_AHEAD -> "Jump Ahead can't be your final goal"
+        // Right before it, any set for the final goal would finish both
+        rules.goesToFinal && order[order.lastIndex - 1] == Goal.JUMP_AHEAD -> "Jump Ahead can't be one of your last two"
         else -> null
     }
 
@@ -179,8 +190,17 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     /** The goal that is to be done for [goal]: the last one for [Goal.JUMP_AHEAD], or itself. */
     fun aimOf(goal: Goal): Goal = if (goal == Goal.JUMP_AHEAD) order.last() else goal
 
-    /** Up to [most] goals that one set may finish: the current one, then those right after it, but never Jump Ahead with the last one, which is still to be done. */
-    fun next(most: Int): List<Goal> = order.drop(finished).take(most).distinctBy(::aimOf)
+    /** The goals that one set may finish: the current one, then by a house rule those right after it. */
+    fun next(rules: Rules): Sequence<Goal> = order.drop(finished).asSequence().counted(rules)
+
+    /** The goals that one set may knock it back on: the current one, then by the same house rule each that it falls back to, until one is locked. */
+    fun back(rules: Rules): Sequence<Goal> = generateSequence(this) { it.knockedBack() }.takeWhile { !it.isSafe }.mapNotNull { it.current }.counted(rules)
+
+    /** As many of these as one set may count for, which stops short of both Jump Ahead and the final goal unless the [rules] have it count for both. */
+    private fun Sequence<Goal>.counted(rules: Rules): Sequence<Goal> = sequence {
+        val aims = mutableSetOf<Goal>()
+        for (goal in take(rules.mostGoals)) if (aims.add(aimOf(goal)) || rules.goesToFinal) yield(goal) else break
+    }
 
     /** By a house rule, it also [locksBefore]: those finished before this one count as lost once. */
     fun finishing(locksBefore: Boolean = false): Progress = copy(finished = finished + 1, lost = if (locksBefore) lost + order.take(finished) else lost)
@@ -205,16 +225,16 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     fun mayToggle(goal: Goal, toFinish: Int): Boolean = order.size < toFinish || goal in order
 
     /**
-     * With [goal] put back, or else picked too, of so many goals [toFinish] of which so many are [shared]. Picks go in among the shared ones, or the places at one
+     * With [goal] put back, or else picked too, by these [rules]. Picks go in among the shared ones, or the places at one
      * end would seem to be for them alone. The last makes an order that is allowed.
      */
-    fun toggling(goal: Goal, shared: Int, toFinish: Int): Progress {
+    fun toggling(goal: Goal, rules: Rules): Progress {
         if (goal in order) return copy(order = order - goal, left = left + goal, isRepicking = false)
-        val at = minOf(2 * (order.size - shared), order.size)
+        val at = minOf(2 * (order.size - rules.shared), order.size)
 
-        return copy(order = order.take(at) + goal + order.drop(at), left = left - goal).allowed(toFinish)
+        return copy(order = order.take(at) + goal + order.drop(at), left = left - goal).allowed(rules)
     }
 
-    /** In an order that is allowed, once it has all of so many goals [toFinish], as it is if that is. */
-    fun allowed(toFinish: Int): Progress = if (order.size < toFinish || whyNotReady(toFinish) == null) this else copy(order = order.sortedWith(compareBy({ it != Goal.JUMP_AHEAD }, { it == Goal.KICKER })))
+    /** In an order that these [rules] allow, once it has all of its goals, as it is if that is. */
+    fun allowed(rules: Rules): Progress = if (order.size < rules.toFinish || whyNotReady(rules) == null) this else copy(order = order.sortedWith(compareBy({ it != Goal.JUMP_AHEAD }, { it == Goal.KICKER })))
 }
