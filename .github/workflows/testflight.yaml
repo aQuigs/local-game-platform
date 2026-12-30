@@ -1,7 +1,7 @@
-# Tests all of it on an iPhone each night that there is something new, and then sends the app to TestFlight, or skips that when any of these secrets is unset:
-# APPLE_TEAM_ID, and of a key made in App Store Connect with the role Admin, APP_STORE_KEY (the .p8 file's text), APP_STORE_KEY_ID
-# and APP_STORE_ISSUER_ID. Apple keeps the certificate and signs with it, so there is none to look after. App Store Connect has to
-# have the app first, and the first run with the secrets is best started by hand.
+# Tests all of it on an iPhone each night that there is something new. Started by hand on the branch unbranded, the one version that goes to
+# Apple, it also sends the app to TestFlight, or skips that when any of these secrets is unset: APPLE_TEAM_ID, and of a key made in App Store
+# Connect with the role Admin, APP_STORE_KEY (the .p8 file's text), APP_STORE_KEY_ID and APP_STORE_ISSUER_ID. Apple keeps the certificate and
+# signs with it, so there is none to look after. App Store Connect has to have the app first.
 name: testflight
 on:
   # Not with every merge, as each takes one of the few Macs for an hour. It can be started by hand at any time, on the page Actions
@@ -36,7 +36,7 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
-          COMPLETE: ${{ secrets.APPLE_TEAM_ID && secrets.APP_STORE_KEY && secrets.APP_STORE_KEY_ID && secrets.APP_STORE_ISSUER_ID && 'true' }}
+          COMPLETE: ${{ github.ref_name == 'unbranded' && secrets.APPLE_TEAM_ID && secrets.APP_STORE_KEY && secrets.APP_STORE_KEY_ID && secrets.APP_STORE_ISSUER_ID && 'true' || '' }}
         run: |
           [[ $GITHUB_EVENT_NAME == push ]] && exit
           # Nothing new since a run that went well
