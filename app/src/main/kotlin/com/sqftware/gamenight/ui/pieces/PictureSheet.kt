@@ -49,9 +49,10 @@ internal class PictureSheet(@param:AnyRes private val id: Int, private val colum
     }
 }
 
-/** Draws one picture of [sheet], read as [image], into a part of this alone. */
-internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) =
-    inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row, alpha = alpha, blendMode = blendMode, colorFilter = colorFilter) } }
+/** Draws one picture of [sheet], read as [image], into a part of this alone, or none where there is no room for it. */
+internal fun DrawScope.put(sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) {
+    if (!at.isEmpty) inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { with(sheet) { draw(image, column, row, alpha = alpha, blendMode = blendMode, colorFilter = colorFilter) } }
+}
 
 /** Likewise in a drawing whose units are so many pixels each, which are what a picture is placed and sized in: in whole units, a piece 1.4 inches wide would be drawn 1 inch wide. */
 internal fun DrawScope.putIn(unit: Float, sheet: PictureSheet, image: ImageBitmap, at: Rect, column: Int = 0, row: Int = 0, alpha: Float = 1f, blendMode: BlendMode = DrawScope.DefaultBlendMode, colorFilter: ColorFilter? = null) =

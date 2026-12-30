@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.chat
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -193,8 +195,6 @@ private fun ChatSheet(state: ChatState, open: Talk, me: String, returning: Boole
     Sheet(onClose = { state.open = null }, Modifier.imePadding()) {
         val pager = rememberPagerState(state.talks.indexOf(open)) { state.talks.size }
 
-        if (state.talks.size > 1) Tabs(state, open, pager)
-
         LaunchedEffect(pager) {
             // Its settled page is the one before until some time after the next is in view. What is said in private may have ended meanwhile, which closed the chat
             snapshotFlow { pager.currentPage.takeIf { pager.currentPageOffsetFraction == 0f } }.filterNotNull().collect { page ->
@@ -202,19 +202,24 @@ private fun ChatSheet(state: ChatState, open: Talk, me: String, returning: Boole
             }
         }
 
-        // High enough to swipe where nothing has been said
-        HorizontalPager(pager, Modifier.weight(1f, fill = false).heightIn(min = if (state.talks.size > 1) 48.dp else 0.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Bottom, key = { state.talks[it].only.toString() }) { page ->
-            val remarks = state.talks[page].chat.remarks.collectAsState().value.orEmpty()
+        // What is typed has all the room it needs first
+        Column(Modifier.weight(1f, fill = false).orGone(below = 48.dp), Arrangement.spacedBy(12.dp)) {
+            if (state.talks.size > 1) Tabs(state, open, pager)
 
-            if (remarks.isEmpty()) {
-                Caption(stringResource(R.string.chat_empty))
-            }
+            // High enough to swipe where nothing has been said
+            HorizontalPager(pager, Modifier.weight(1f, fill = false).heightIn(min = if (state.talks.size > 1) 48.dp else 0.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Bottom, key = { state.talks[it].only.toString() }) { page ->
+                val remarks = state.talks[page].chat.remarks.collectAsState().value.orEmpty()
 
-            // From the foot up, so that the latest stay in view as more come, and no higher in a private one than leaves what it is about in view over it
-            LazyColumn(Modifier.heightIn(max = if (state.confiding == null) Dp.Unspecified else 160.dp).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(remarks.asReversed()) {
-                    // So that a link being pressed is not another's once more is said. A key of the list's own would hold it where it is.
-                    key(it.number) { Said(it, mine = it.by == me) }
+                if (remarks.isEmpty()) {
+                    Caption(stringResource(R.string.chat_empty))
+                }
+
+                // From the foot up, so that the latest stay in view as more come, and no higher in a private one than leaves what it is about in view over it
+                LazyColumn(Modifier.heightIn(max = if (state.confiding == null) Dp.Unspecified else 160.dp).fillMaxWidth(), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(remarks.asReversed()) {
+                        // So that a link being pressed is not another's once more is said. A key of the list's own would hold it where it is.
+                        key(it.number) { Said(it, mine = it.by == me) }
+                    }
                 }
             }
         }
@@ -222,6 +227,11 @@ private fun ChatSheet(state: ChatState, open: Talk, me: String, returning: Boole
         // Each with a field of its own, or what a keyboard has yet to commit to one would go in the other
         key(open) { Saying(state, open, returning) }
     }
+}
+
+/** Not there at all where it would have less than [below] of the height. */
+private fun Modifier.orGone(below: Dp) = layout { measurable, constraints ->
+    if (constraints.maxHeight < below.roundToPx()) layout(0, 0) {} else measurable.measure(constraints).run { layout(width, height) { place(0, 0) } }
 }
 
 @Composable

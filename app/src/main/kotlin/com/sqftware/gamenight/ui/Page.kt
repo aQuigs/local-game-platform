@@ -17,15 +17,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,6 +78,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.ui.phone.screenHeight
 import com.sqftware.gamenight.ui.theme.insideRail
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -122,6 +126,9 @@ fun Modifier.readable(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(ma
 
 private val Margin = 12.dp
 private val Fade = 32.dp
+
+/** Less high than this, as a phone on its side is, a window has no height to spare. */
+val ShortWindow = 480.dp
 
 /** Scrolls what does not fit, with [fadingEdges]. A bar beside it stays in view, since a fade alone is easy to miss. */
 @Composable
@@ -282,9 +289,14 @@ fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable Col
 fun Sheet(onClose: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    // On a phone on its side, where a keyboard leaves room for little more than what is typed
+    val isShort = screenHeight() < ShortWindow
 
-    ModalBottomSheet(onClose, sheetState = state, containerColor = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.readable().then(modifier).padding(start = 16.dp, end = 16.dp, bottom = 16.dp), Arrangement.spacedBy(12.dp)) {
+    // Material's handle keeps more room around itself than that leaves
+    val handle = if (isShort) Modifier.height(16.dp).wrapContentHeight(unbounded = true) else Modifier
+
+    ModalBottomSheet(onClose, sheetState = state, containerColor = MaterialTheme.colorScheme.surface, dragHandle = { BottomSheetDefaults.DragHandle(handle) }) {
+        Column(Modifier.readable().then(modifier).padding(start = 16.dp, end = 16.dp, bottom = if (isShort) 8.dp else 16.dp), Arrangement.spacedBy(12.dp)) {
             content { scope.launch { state.hide() }.invokeOnCompletion { onClose() } }
         }
     }

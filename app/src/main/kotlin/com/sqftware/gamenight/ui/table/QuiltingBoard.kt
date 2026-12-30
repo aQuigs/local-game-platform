@@ -153,7 +153,7 @@ internal class QuiltingPlan(private val quilting: Quilting, near: Int, room: Siz
 
         val purse = (if (isWide) PURSE_HIGH else PURSE_WIDE) * px * scale
         // Two boards and the purses between them are as long as the strip is
-        val most = (across - gap * 2).let { minOf(it / 2.36f, (it - purse) / 2) }
+        val most = (across - gap * 2).let { minOf(it / 2.36f, (it - purse) / 2) }.coerceAtLeast(0f)
         val small = minOf(along * 0.255f, most)
         val band = maxOf(along * 0.2f, (74 + LABEL * scale) * px)
         val side = minOf(across, along - small - band - 2 * gap)

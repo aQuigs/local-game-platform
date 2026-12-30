@@ -26,6 +26,7 @@ import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.isHand
 import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.table.rowsFor
+import com.sqftware.gamenight.ui.ShortWindow
 import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.PieceLook
 import com.sqftware.gamenight.ui.pieces.look
@@ -570,7 +571,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 }
 
 /** Whether the seat played here is drawn beside the table, as on a phone on its side, where under it would leave the table no height. */
-fun isBeside(width: Dp, height: Dp): Boolean = width > height && height < 480.dp
+fun isBeside(width: Dp, height: Dp): Boolean = width > height && height < ShortWindow
 
 /** What its player sees of themselves only while they peek. */
 val TableView.secretFacts: List<String> get() = facts.filter { it.isSecret && it.seats.isEmpty() }.map { it.words }
@@ -631,7 +632,7 @@ class Strip(val groups: List<Group>, private val scale: Float = 1f, private val 
 
     /** The least height that leaves its cards as wide as they can be, on at [most] so many lines. */
     fun height(width: Dp, name: Dp, middle: Dp, most: Int = Int.MAX_VALUE): Dp =
-        if (isBare) 0.dp else ways.filter { it.lines <= most }.map { way -> min(way.across(room(width)), middle * scale).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first }.second
+        if (isBare) 0.dp else ways.filter { it.lines <= most }.map { way -> min(way.across(room(width)), middle * scale).coerceAtLeast(1.dp).let { it to way.height(it, name) } }.sortedBy { it.second }.maxBy { it.first }.second
 
     private inner class Way(val lines: Int, private val overlapping: Boolean) {
         private val groups = laid.map { lines(it, lines) }
