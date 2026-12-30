@@ -372,17 +372,43 @@ class TableScreenTest {
         picked.assertIsOff()
     }
 
+    /** Which of the first four cards in the hand at [table] are marked as new. */
+    private fun tinted(table: HandTable) = (0..3).filter { position ->
+        val card = compose.onNodeWithTag(pieceTag(table.hand(), position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+        compose.pixels()[(card.left + card.width * 0.08f).toInt(), card.center.y.toInt()].run { blue < red * 0.8f }
+    }
+
+    @Test
+    fun aCardThatComesIsTintedAgainAsTheLastMoveIs() {
+        val table = HandTable(players = 2)
+        val written = WrittenLink(ann, table.view(hand = "2C 5C 9C JC"))
+        written.snapshots.value = written.snapshots.value.copy(replaysFrom = 0)
+        compose.setContent { GameNightTheme { TableScreen(players, listOf(replaying(written)), host) } }
+        compose.settle()
+
+        written.snapshots.value = written.snapshots.value.copy(version = 1, view = table.view(hand = "2C 5C 7D 9C JC"))
+        compose.settle()
+        compose.mainClock.advanceTimeBy(FRESH_MILLIS)
+        compose.settle()
+        assertEquals("seen for a while", emptyList<Int>(), tinted(table))
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Replay").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        assertEquals("before it comes again", emptyList<Int>(), tinted(table))
+        compose.mainClock.advanceTimeBy(1_500)
+        assertEquals("as it has come again", listOf(2), tinted(table))
+        compose.mainClock.advanceTimeBy(FRESH_MILLIS)
+        assertEquals("seen for a while again", emptyList<Int>(), tinted(table))
+    }
+
     @Test
     fun aCardThatCameWhileThePhoneWasElsewhereIsTintedUntilItsPlayerMovesOrHasSeenItForAWhile() {
         val table = HandTable(players = 2)
         val link = WrittenLink(ann, table.view(hand = "2C 5C 9C"), listOf(Move.Say("Pass")))
         val orders = HandOrders(TestStore())
         var links by mutableStateOf(listOf(link))
-        fun tinted() = (0..3).filter { position ->
-            val card = compose.onNodeWithTag(pieceTag(table.hand(), position), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-
-            compose.pixels()[(card.left + card.width * 0.08f).toInt(), card.center.y.toInt()].run { blue < red * 0.8f }
-        }
 
         compose.setContent { GameNightTheme { TableScreen(players, links, onePhone, orders = orders) } }
         compose.settle()
@@ -391,19 +417,19 @@ class TableScreenTest {
         link.snapshots.value = link.snapshots.value.copy(version = 1, view = table.view(hand = "2C 5C 7D 9C"))
         links = listOf(link)
         compose.settle()
-        assertEquals(listOf(2), tinted())
+        assertEquals(listOf(2), tinted(table))
 
         compose.onNodeWithText("Pass").performClick()
         link.snapshots.value = link.snapshots.value.copy(version = 2, view = table.view(hand = "2C 5C 7D 9C", pile = "KC"))
         compose.settle()
-        assertEquals(emptyList<Int>(), tinted())
+        assertEquals(emptyList<Int>(), tinted(table))
 
         link.snapshots.value = link.snapshots.value.copy(version = 3, view = table.view(hand = "2C 3C 5C 7D 9C", pile = "KC"))
         compose.settle()
-        assertEquals(listOf(1), tinted())
+        assertEquals(listOf(1), tinted(table))
         compose.mainClock.advanceTimeBy(FRESH_MILLIS)
         compose.settle()
-        assertEquals(emptyList<Int>(), tinted())
+        assertEquals(emptyList<Int>(), tinted(table))
     }
 
     @Test

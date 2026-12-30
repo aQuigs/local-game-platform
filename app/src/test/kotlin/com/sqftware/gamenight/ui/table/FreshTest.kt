@@ -28,27 +28,30 @@ class FreshTest {
 
     private val ann = Seat(0)
 
-    /** What Ann is shown, after a move of hers if it [isHers]. */
-    private class Shown(val view: TableView, val isHers: Boolean)
+    /** What Ann is shown, after a move of hers if it [isHers], or where it [isAgain] as a last move is played again once all has faded. */
+    private class Shown(val view: TableView, val isHers: Boolean, val isAgain: Boolean = false)
 
     private fun shown(hand: List<Piece?>, isHers: Boolean = false, said: String? = null, laid: Int = 0, kind: PieceKind = PieceKind.CARD, isRefused: Boolean = false) =
         Shown(TableView(listOf(PileView(PileId("hand", ann), "Hand", PileLayout.SPREAD, hand, kind = kind, gaps = List(laid) { hand.size + it }.toSet())), said?.let { Notice(it) }, hidesMoves = isRefused), isHers)
 
     private fun shown(hand: String, isHers: Boolean = false, said: String? = null, laid: Int = 0, isRefused: Boolean = false) = shown(cards(hand), isHers, said, laid, isRefused = isRefused)
 
+    private fun again(hand: String, laid: Int = 0) = Shown(shown(hand, laid = laid).view, isHers = false, isAgain = true)
+
     /** Which places of the hand are marked once all that is listed has been shown. */
     private fun assertMarked(vararg cases: Pair<String, List<Shown>>) {
         val inTheApp = cases.map { (_, steps) ->
-            val fresh = steps.fold(Fresh()) { fresh, step -> (if (step.isHers) fresh.copy(hasMoved = true) else fresh).seeing(step.view, ann) }
+            val fresh = steps.fold(Fresh()) { fresh, step -> if (step.isAgain) fresh.fading().again(step.view, ann) else (if (step.isHers) fresh.copy(hasMoved = true) else fresh).seeing(step.view, ann) }
 
             steps.last().view.marking(fresh.pieces, ann).piles.single().glow.keys.sorted().joinToString(" ")
         }
         val script = """
-            import { marking, seeing } from './fresh.mjs';
+            import { again, fading, marking, seeing } from './fresh.mjs';
             const cases = ${Json.encodeToString(cases.map { (_, steps) -> steps.map { it.view } })};
             const areHers = ${cases.map { (_, steps) -> steps.map { it.isHers } }};
+            const areAgain = ${cases.map { (_, steps) -> steps.map { it.isAgain } }};
             cases.forEach((views, each) => {
-                const fresh = views.reduce((before, now, at) => seeing(areHers[each][at] ? { ...before, hasMoved: true } : before, now, 0), {});
+                const fresh = views.reduce((before, now, at) => areAgain[each][at] ? again(fading(before), now, 0) : seeing(areHers[each][at] ? { ...before, hasMoved: true } : before, now, 0), {});
                 console.log(Object.keys(marking(views.at(-1), fresh, 0).piles[0].glow ?? {}).join(' '));
             });
         """
@@ -111,6 +114,23 @@ class FreshTest {
     fun whatIsDrawnIsMarkedThoughItIsLikeWhatWasLaid() = assertMarked(
         "3 4" to listOf(shown("2C 3C 4C 6C 7C"), shown("2C 3C 4C", isHers = true, laid = 2), shown("2C 3C 4C 6C 9C", isHers = true)),
     )
+
+    @Test
+    fun onlyWhatALastMoveBringsIsMarkedAgainAsItIsPlayedAgain() {
+        val drawn = listOf(shown("2C 3C 4C"), shown("2C 3C 4C 5C"), shown("2C 3C 4C 5C 6C"))
+        val laying = listOf(shown("2C 3C 4C"), shown("2C 3C 4C 5C"), shown("2C 3C 4C", isHers = true, laid = 1))
+        val alike = listOf(shown("2C 3C 4C"), shown("2C 3C 4C 2C"))
+
+        assertMarked(
+            "" to drawn + again("2C 3C 4C 5C"),
+            "4" to drawn + again("2C 3C 4C 5C") + drawn.last(),
+            "4" to drawn + again("2C 3C 4C 5C") + again("2C 3C 4C 5C") + drawn.last(),
+            "4 5" to drawn + again("2C 3C 4C 5C") + shown("2C 3C 4C 5C 6C 7C"),
+            "3" to alike + again("2C 3C 4C") + alike.last(),
+            "" to laying + again("2C 3C 4C 5C") + shown("2C 3C 4C 5C", isHers = true),
+            "" to laying + shown("2C 3C 4C 5C") + again("2C 3C 4C", laid = 1) + shown("2C 3C 4C 5C"),
+        )
+    }
 
     @Test
     fun aDeedIsNotNewOnceItIsMortgaged() =
