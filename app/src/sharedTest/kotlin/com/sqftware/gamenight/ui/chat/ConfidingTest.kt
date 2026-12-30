@@ -1,8 +1,12 @@
 package com.sqftware.gamenight.ui.chat
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
@@ -15,7 +19,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.sqftware.gamenight.boundsOf
 import com.sqftware.gamenight.change
+import com.sqftware.gamenight.keyboard
 import com.sqftware.gamenight.platform.Chat
 import com.sqftware.gamenight.platform.Confidence
 import com.sqftware.gamenight.show
@@ -26,10 +32,12 @@ import com.sqftware.gamenight.ui.table.HandTable
 import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
+import com.sqftware.gamenight.ui.table.pileTag
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -46,11 +54,16 @@ class ConfidingTest {
     private val link = WrittenLink(table.me, table.view("KS 7D"))
     private val said = mutableListOf<String>()
     private var heard = emptyList<Confidence>()
+    private var typedOn by mutableIntStateOf(0)
     private val chat = ChatState(Chat(MutableStateFlow(emptyList())) { said += it })
 
     @Before
     fun seeTheTable() {
-        compose.show { Chatting(chat, "Ann") { TableScreen(table.players, listOf(link), Role.Guest("Bea", onLeave = {}), "War") } }
+        compose.show {
+            DeviceConfigurationOverride(keyboard(typedOn)) {
+                Chatting(chat, "Ann") { TableScreen(table.players, listOf(link), Role.Guest("Bea", onLeave = {}), "War") }
+            }
+        }
         assertFalse(compose.shows("Talk to Bea"))
         confides(setOf(bea))
     }
@@ -216,5 +229,18 @@ class ConfidingTest {
 
         compose.tap("Talk to Bea")
         assertNull(told())
+    }
+
+    @Test
+    fun aKeyboardCoversTheTableUnlessWhatIsOnItIsTalkedAbout() {
+        fun hand() = compose.boundsOf(pileTag(table.hand()))
+
+        confides(emptySet())
+        val before = hand()
+        compose.change { typedOn = 300 }
+        assertEquals(before, hand())
+
+        confides(setOf(bea))
+        assertTrue("$before to ${hand()}", hand().bottom <= before.bottom - 250)
     }
 }

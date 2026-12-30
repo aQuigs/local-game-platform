@@ -2,7 +2,9 @@ package com.sqftware.gamenight.ui.pieces
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertCountEquals
@@ -44,6 +46,8 @@ class PlayingCardTest {
                 for (back in CardBack.entries) {
                     CompositionLocalProvider(LocalTableColors provides LocalTableColors.current.copy(cardBack = back)) {
                         for (width in listOf(1, 4, 8, 9)) PlayingCard(card = null, width.dp)
+                        // As in a row with no room left
+                        PlayingCard(card = null, 9.dp, Modifier.width(0.dp))
                     }
                 }
             }

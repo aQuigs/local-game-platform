@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -92,7 +93,7 @@ fun Page(title: String, back: (() -> Unit)? = null, game: String? = null, beside
 
     if (back != null) BackHandler(onBack = back)
 
-    BoxWithConstraints(Modifier.fillMaxSize().insideRail()) {
+    BoxWithConstraints(Modifier.fillMaxSize().insideRail().imePadding()) {
         Column(Modifier.readable()) {
             Box(Modifier.padding(start = 16.dp, top = Margin, end = 16.dp)) { PageTitle(title, back, game, beside) }
             Column(

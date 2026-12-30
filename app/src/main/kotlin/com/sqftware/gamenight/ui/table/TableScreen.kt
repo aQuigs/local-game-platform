@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -340,7 +341,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                             snapshots[seat]?.let { seen -> link.play(move, seen.version) }
                         }
                     },
-                    Modifier.insideRail(),
+                    // What some talk about in private is on the table, and stays in view over their keyboard
+                    Modifier.insideRail().then(if (shown.view.confides.isEmpty()) Modifier else Modifier.imePadding()),
                     // How to play is the mark beside it
                     menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current.map { (setting, open) -> MenuItem(setting.title, open) } +
                         listOfNotNull(LocalPastGames.current?.let { MenuItem(R.string.history_title, it) }, links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { phone.shareLog(it, shareFailed) } } }, MenuItem(wayOut, leave)),
