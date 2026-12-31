@@ -338,9 +338,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** How many cells wide and long it looks. */
     private val extent = slant?.size ?: Size(columns.toFloat(), rows.toFloat())
 
-    /** As it lies on a wide table: one with pits is long, and turned for its left side to be the nearest. */
-    fun lengthwise(): Board =
-        if (cells.keys.none { it.shade == Shade.PIT }) this else Board(cells.mapKeys { (cell, _) -> cell.copy(column = cell.row, row = columns - cell.column - cell.columns, columns = cell.rows, rows = cell.columns) })
+    /** As it lies in a [room]: one with pits is long, and in one wider than high it is turned for its left side to be the nearest. */
+    fun lyingIn(room: DpSize): Board =
+        if (room.width <= room.height || cells.keys.none { it.shade == Shade.PIT }) this else Board(cells.mapKeys { (cell, _) -> cell.copy(column = cell.row, row = columns - cell.column - cell.columns, columns = cell.rows, rows = cell.columns) })
 
     /** As its player sees it after these [turns] of theirs, if it has [any][PrintedBoard.turns]: each pile lies, and is said to, where another did. */
     fun swungTo(turns: List<String>): Board {
@@ -491,6 +491,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
         return DpSize(cell.width * extent.width, if (isFanned) max(least, room) else if (isLined) room.coerceIn(least, least + cell.height) else least)
     }
+
+    /** How large it is with its frame in a [room], before anything on it is given more height than its cells have. */
+    fun fitted(room: DpSize): DpSize = if (isMap) room else cell(room.width, room.height).let { DpSize(it.width * extent.width, it.height * extent.height) + DpSize(frame * 2, frame * 2) }
 
     /** How wide it is with its frame, if it is as high as [room]. A printed board and what is laid out in its place take as much, for all to stay where it is. */
     fun width(room: Dp): Dp = if (print != null) room * maxOf(print.columns, print.rows) / print.rows else cell(Dp.Infinity, room).width * extent.width + frame * 2

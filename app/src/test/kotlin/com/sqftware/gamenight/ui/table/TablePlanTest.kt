@@ -2,15 +2,18 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.games.euchre.Euchre
 import com.sqftware.gamenight.games.spades.Spades
+import com.sqftware.gamenight.ofEveryGame
 import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Direction
 import com.sqftware.gamenight.table.Fact
+import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Notice
@@ -41,6 +44,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -647,6 +651,37 @@ class TablePlanTest {
         assertFalse("half a phone's screen", isBeside(360.dp, 400.dp))
         assertFalse("a tablet", isBeside(1280.dp, 752.dp))
     }
+
+    private fun board(columns: Int, rows: Int) = Array(columns * rows) { stack("space$it").copy(place = PilePlace.Cell(it % columns, it / columns, Shade.PLAIN)) }
+
+    @Test
+    fun seatsGoBesideABoardThatIsLargerSo() {
+        val square = plan(*board(8, 8))
+        val wide = plan(*board(8, 4))
+        val inACar = DpSize(588.dp, 620.dp)
+        val onATablet = DpSize(1256.dp, 732.dp)
+
+        assertEquals(BesideTall, seatsBeside(square, inACar, ann))
+        assertNull("it has all the width", seatsBeside(wide, inACar, ann))
+        assertNotNull(seatsBeside(square, onATablet, ann))
+        assertNotNull(seatsBeside(wide, onATablet, ann))
+        assertNull("it would have less than the seats", seatsBeside(square, DpSize(380.dp, 380.dp), ann))
+        assertNull("there is no board", seatsBeside(plan(stack("deck")), inACar, ann))
+    }
+
+    @Test
+    fun noPhoneHeldUprightHasItsSeatsBesideABoard() {
+        val moved = ofEveryGame { game ->
+            val players = game.players.first
+            val plan = TablePlan(game.first(players), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it == ann) })
+
+            game.name.takeIf { listOf(DpSize(336.dp, 620.dp), DpSize(387.dp, 871.dp), DpSize(416.dp, 930.dp)).any { seatsBeside(plan, it, ann) != null } }
+        }
+
+        assertEquals(emptyList<String>(), moved.filterNotNull())
+    }
+
+    private fun <S> Game<S>.first(players: Int) = view(start(players, Rules.DEFAULT, 7), ann)
 
     /** What a phone of 360 by 800 on its side leaves beside the near seat, under four names. */
     @Test

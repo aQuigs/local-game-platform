@@ -76,6 +76,7 @@ import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.canSeatMore
 import com.sqftware.gamenight.table.seated
 import kotlin.math.absoluteValue
+import kotlin.math.ceil
 import kotlin.math.sign
 import kotlinx.coroutines.launch
 
@@ -329,8 +330,8 @@ private fun <T> Grid(games: List<T>, nameOf: (T) -> String, tile: @Composable (T
         val density = LocalDensity.current
         val narrowest = with(density) { MaterialTheme.typography.titleSmall.fontSize.toDp() * 7 }.coerceAtLeast(96.dp)
         val columns = ((maxWidth + Gap) / (narrowest + Gap)).toInt().coerceAtLeast(1)
-        // In whole pixels, or rounding could leave no room for the last
-        val width = with(density) { ((constraints.maxWidth - Gap.roundToPx() * (columns - 1)) / columns).toDp() }
+        // In whole pixels, to which a gap is rounded up, or there could be no room for the last
+        val width = with(density) { ((constraints.maxWidth - ceil(Gap.toPx()).toInt() * (columns - 1)) / columns).toDp() }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Gap), verticalArrangement = Arrangement.spacedBy(Gap), maxItemsInEachRow = columns) {
             for (game in games) {

@@ -87,10 +87,10 @@ import kotlinx.coroutines.launch
 /**
  * A screen of things to read and choose between, which scrolls when they do not all fit. At the head of it, staying in view, is what it is called, after
  * the way [back] from it if it has one, where the phone's own back goes too, and the picture of the [game] it is for, if any, with something more [beside]
- * it. Its [footer] stays in view under the rest.
+ * it. Its [footer] stays in view under the rest. It is no wider than is easy to read, or than [widest].
  */
 @Composable
-fun Page(title: String, back: (() -> Unit)? = null, game: String? = null, beside: @Composable () -> Unit = {}, footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, back: (() -> Unit)? = null, game: String? = null, beside: @Composable () -> Unit = {}, widest: Dp = Readable, footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     val view = remember(scroll, density) { with(density) { PageView(scroll, Margin.roundToPx(), Fade.roundToPx()) } }
@@ -98,7 +98,7 @@ fun Page(title: String, back: (() -> Unit)? = null, game: String? = null, beside
     if (back != null) BackHandler(onBack = back)
 
     BoxWithConstraints(Modifier.fillMaxSize().insideRail().imePadding()) {
-        Column(Modifier.readable()) {
+        Column(Modifier.readable(widest)) {
             Box(Modifier.padding(start = 16.dp, top = Margin, end = 16.dp)) { PageTitle(title, back, game, beside) }
             Column(
                 Modifier.weight(1f).fillMaxWidth().fadingScroll(scroll, view).padding(horizontal = 16.dp, vertical = Margin).onPlaced { view.content = it },
@@ -121,8 +121,13 @@ fun Page(title: String, back: (() -> Unit)? = null, game: String? = null, beside
     }
 }
 
-/** No wider than is easy to read, in the middle of what is. */
-fun Modifier.readable(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = 600.dp).fillMaxWidth()
+private val Readable = 600.dp
+
+/** As much of a wide screen as a page of games to pick from takes, which are pictures side by side more than words to read. */
+val WidestOfGames = 1080.dp
+
+/** No wider than is easy to read, or than [widest], in the middle of what is. */
+fun Modifier.readable(widest: Dp = Readable): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = widest).fillMaxWidth()
 
 private val Margin = 12.dp
 private val Fade = 32.dp

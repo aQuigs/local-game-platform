@@ -23,16 +23,18 @@ class FartherScreenTest {
 
     @Test
     fun aCarsScreenIsDrawnAThirdLarger() {
-        val larger = checkNotNull(on("w800dp-h480dp-land-mdpi").asSeenFromFartherAway())
+        val larger = checkNotNull(on("w960dp-h540dp-land-mdpi").asSeenFromFartherAway())
 
-        assertEquals(listOf(213, 600, 360, 360), listOf(larger.densityDpi, larger.screenWidthDp, larger.screenHeightDp, larger.smallestScreenWidthDp))
+        assertEquals(listOf(213, 720, 405, 405), listOf(larger.densityDpi, larger.screenWidthDp, larger.screenHeightDp, larger.smallestScreenWidthDp))
     }
 
     @Test
-    fun aScreenNoLargerThanAPhoneIsLeftAsMuchRoomAsOne() {
-        val larger = checkNotNull(on("w700dp-h400dp-land-mdpi").asSeenFromFartherAway())
+    fun aSmallScreenIsLeftAsMuchRoomAsThePhoneHeldAsItIs() {
+        fun room(screen: String) = checkNotNull(on(screen).asSeenFromFartherAway()).run { screenWidthDp to screenHeightDp }
 
-        assertEquals(360, larger.screenHeightDp)
+        assertEquals("on its side", 640 to 384, room("w800dp-h480dp-land-mdpi"))
+        assertEquals("as low as one", 640 to 366, room("w700dp-h400dp-land-mdpi"))
+        assertEquals("upright", 612 to 640, room("w660dp-h690dp-port-mdpi"))
     }
 
     @Test

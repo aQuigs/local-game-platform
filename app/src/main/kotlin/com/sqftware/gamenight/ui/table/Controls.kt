@@ -265,6 +265,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
         val turns = turns(offer, onChoose)
         // There for anyone who sees the board
         val swings = if (onSwing == null) emptyList() else ui.view.board?.turns.orEmpty().keys.map { Press(it, lesser = true) { onSwing(it) } }
+        val swingsOver = narrow && swings.isNotEmpty()
         val others = (if (narrow) emptyList() else turns) + presses(seat, ui, offer, onMove) + listOfNotNull(bidding?.let { Press(wording.of(it.word), offer, it, onMove) })
         val chat = LocalChat.current
         val talk = chat?.confiding?.let { Press(stringResource(R.string.chat_talk, allOf(it.only)), lesser = true, unread = it.unread) { chat.open = it } }
@@ -301,8 +302,9 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                 // Over the ways to turn the board, which stay where they are as these come and go
                 if (controlled && swings.isNotEmpty()) Buttons(listOfNotNull(resign) + beside, width, Modifier.fillMaxWidth())
                 if (hasFacts && byName) Facts()
+                if (swingsOver) Swings(swings, width)
 
-                BarRow(isOnBar, if (swings.isEmpty()) BarHeight else LeastButton * 2 + Gap * 3) {
+                BarRow(isOnBar, if (swings.isEmpty() || swingsOver) BarHeight else LeastButton * 2 + Gap * 3) {
                     ui.peek?.let { key(it.presses) { PeekButton(it, Modifier.align(Alignment.Bottom)) } }
                     Column(Modifier.weight(1f).testTag(seatTag(seat.seat)).pointing(onPoint)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Gap), verticalAlignment = Alignment.CenterVertically) {
@@ -327,7 +329,7 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                         }
                     }
                     if (swings.isNotEmpty()) {
-                        Swings(swings, line)
+                        if (!swingsOver) Swings(swings, line)
                     } else if (controlled) {
                         // Farthest from the buttons pressed most, whose room it leaves as they go, for no tap meant for one of them to land on it
                         if (resign == null) Buttons(beside, line) else Buttons(listOf(resign) + lastBeside(beside), line)
