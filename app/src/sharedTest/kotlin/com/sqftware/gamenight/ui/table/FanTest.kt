@@ -80,6 +80,15 @@ class FanTest {
     }
 
     @Test
+    fun aRowOfThemAtTheFootOfABoardIsNoHigherThanItsCards() {
+        val row = PileView(to, "Row", PileLayout.FAN, cards("8D"), bare(0, 0, 3, 1))
+        compose.show { GameTable(TableUi(TableView(listOf(row, fan(from, 3, cards("7S")).copy(place = bare(3, 0, 1, 1)))), listOf(SeatUi(seat, "Ann", toAct = true, here = true)), mapOf(seat to moves.take(1).map { it.copy(positions = listOf(0)) })), onMove = { _, move -> played += move }) }
+
+        compose.onNodeWithTag(pieceTag(from, 0)).performClick()
+        assertEquals(place(to, 0).height, compose.onNodeWithTag(pileTag(to)).fetchSemanticsNode().boundsInRoot.height, 8 * compose.density.density)
+    }
+
+    @Test
     fun theLongestColumnOfSolitaireStaysOnTheTableWithEveryRankInSight() {
         val longest = List(6) { null } + cards("KS QH JS 10H 9S 8H 7S 6H 5S 4H 3S 2H AS")
         show(longest)

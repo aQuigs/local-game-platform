@@ -705,4 +705,5 @@
 301 type FromGuest.nudge FromHost.nudges
 302 PileView heading:String=
 303 Print INQUISITOR LOYALIST REFORMIST
+304 PileLayout
 305 FromHost.seated rules:map<String,String>?=
