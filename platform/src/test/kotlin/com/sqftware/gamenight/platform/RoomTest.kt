@@ -70,7 +70,7 @@ class RoomTest {
     }
 
     private fun place(players: List<String>, seat: Seat?, link: SeatLink? = null, match: String? = null, watchers: List<String> = emptyList()) =
-        Place(Countdown.name, players, seat, listOfNotNull(link), away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size)
+        Place(Countdown.name, players, seat, listOfNotNull(link), away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size, rules = match?.let { mapOf("countdown.start" to "10") })
 
     /** The number guests are told the game on the table has. */
     private suspend fun dealt() = room.place.first().match.hashCode()
@@ -629,6 +629,7 @@ class RoomTest {
             assertEquals(rules[Countdown.startOption], bea.link().snapshots.first().left)
             assertEquals(guide, bea.place().guide)
             assertEquals(guide, room.place.first().guide)
+            assertEquals("for past games", List(2) { mapOf("countdown.start" to "${rules[Countdown.startOption]}") }, listOf(bea.place(), room.place.first()).map { it.rules })
         }
     }
 

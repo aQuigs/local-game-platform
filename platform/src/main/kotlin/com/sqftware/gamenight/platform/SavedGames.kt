@@ -59,6 +59,9 @@ class KeptGame internal constructor(
     internal val table: KeptTable?,
     val lastPlayed: Instant = Clock.System.now(),
 ) {
+    /** What was chosen of each of its house rules, by its key. */
+    val chosen: Map<String, String> get() = game.options.written(rules)
+
     /** What its host was called at the table, or null where it has none. */
     val host: String? get() = table?.run { host ?: members.first().name }
 

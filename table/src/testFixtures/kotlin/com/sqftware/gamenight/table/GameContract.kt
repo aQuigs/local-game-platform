@@ -659,7 +659,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
             val tries = if (offered.view.hidesMoves) game.tries(match.state, seat) else emptyList()
             if (tries.isEmpty()) continue
 
-            assertTrue("$told: says nothing of showMoves", showMoves in game.options)
+            assertTrue("$told: says nothing of showMoves", game.options.any { it.key == showMoves.key })
             assertEquals("$told, $seat", emptyList<Move>(), offered.moves.drop(tries.size).filter { it !is Move.Say && it !is Move.Point && it !is Move.Use })
         }
     }

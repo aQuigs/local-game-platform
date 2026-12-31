@@ -31,6 +31,13 @@ fun main() {
         exitProcess(1)
     }
 
+    val undecided = now.undecidedSince(before)
+    if (undecided.isNotEmpty()) {
+        undecided.forEach(System.err::println)
+        System.err.println("Players have games from before these house rules, so each says what those count as: before = Before.As(choice), or Before.Omitted where no choice is how it was.")
+        exitProcess(1)
+    }
+
     // What games share comes along in the saves of any of them
     val new = now.newSince(before).filter { it.startsWith("games.") || it.startsWith("rules.") }
     for (game in Catalog) {

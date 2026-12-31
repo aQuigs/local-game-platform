@@ -166,6 +166,7 @@ internal sealed interface FromHost {
      * [watchers] are those at the table without a seat, in the order they are to be seated. A guest that is one of them is [watching] from
      * that place, counting only those who are here, and from that [seat], the first. The game on the table takes [free] more. [out] are those
      * of them who sit out. Those seated are to be on one of the [teams] each, by their [picks]. The [host] is whoever sits first where it is not said.
+     * The game dealt has these house [rules], by their keys.
      */
     @Serializable
     @SerialName("seated")
@@ -189,6 +190,7 @@ internal sealed interface FromHost {
         val teams: Teams? = null,
         val picks: List<Int?> = emptyList(),
         val host: String? = null,
+        val rules: Map<String, String>? = null,
     ) : FromHost
 
     @Serializable

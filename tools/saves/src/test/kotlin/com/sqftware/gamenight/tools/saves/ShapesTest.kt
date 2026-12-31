@@ -62,6 +62,16 @@ class ShapesTest {
     }
 
     @Test
+    fun aHouseRuleNewToAGameThatPlayersHaveSaysWhatItsPastGamesCountAs() {
+        fun undecided(now: String) = Shapes.read(listOf(now, "rules.new new.jokers=false")).undecidedSince(Shapes.read(listOf("rules.golf golf.holes=9")))
+
+        assertEquals(emptyList<String>(), undecided("rules.golf golf.holes=3 golf.holes=9"))
+        assertEquals(listOf("rules.golf golf.jokers"), undecided("rules.golf golf.holes=9 golf.jokers=false golf.jokers=true"))
+        assertEquals(emptyList<String>(), undecided("rules.golf golf.holes=9 golf.jokers=false golf.jokers=true golf.jokers<false"))
+        assertEquals(emptyList<String>(), undecided("rules.golf golf.holes=9 golf.jokers=false golf.jokers=true golf.jokers<"))
+    }
+
+    @Test
     fun whatIsRenamedIsReadForAsLongAsItKeepsItsOldName() {
         val renamed = Shapes.of(Renamed.serializer().descriptor)
         assertEquals(listOf("Renamed now|before:kotlin.Int"), renamed.lines)

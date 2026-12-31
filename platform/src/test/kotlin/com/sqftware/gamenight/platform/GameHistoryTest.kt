@@ -1,7 +1,9 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.amountIn
 import com.sqftware.gamenight.table.outcomeOf
@@ -15,12 +17,16 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class GameHistoryTest {
-    private val golf = object : Game<Countdown.State> by Countdown {
+    private class Golf(override val options: List<RuleOption<*>> = emptyList()) : Game<Countdown.State> by Countdown {
         override val name = "Golf"
         override val formerName = "Strokes"
 
         override fun meritOf(score: String) = theLessTheBetter(score)
     }
+
+    private val golf = Golf()
+    private val holes = RuleOption.Pick("holes", "Holes", listOf(3, 9), default = 9)
+    private val jokers = RuleOption.Switch("jokers", "Jokers", default = false)
     private val journal = TestJournals()["games"]
     @get:Rule
     val folder = TemporaryFolder()
@@ -32,10 +38,15 @@ class GameHistoryTest {
     private val bea = Seat(1)
     private val beaWon = outcomeOf(listOf(setOf(bea), setOf(ann)))
 
-    private fun ended(match: String, best: String? = null, game: String = "Golf", players: List<String> = listOf("Ann", "Bea"), own: Seat? = ann, at: Instant = now) =
-        PastGame(match, game, at, players, beaWon, listOf(best, null), own).also(history::keep)
+    private fun ended(match: String, best: String? = null, game: String = "Golf", players: List<String> = listOf("Ann", "Bea"), own: Seat? = ann, at: Instant = now, rules: Map<String, String>? = null) =
+        PastGame(match, game, at, players, beaWon, listOf(best, null), own, rules).also(history::keep)
 
-    private fun shown(filter: HistoryFilter, games: List<Game<*>> = listOf(golf)) = history.read().shownBy(filter, games).map { it.match }
+    private fun shown(filter: HistoryFilter) = history.read().shownBy(filter).map { it.match }
+
+    private fun best(game: Game<*> = golf) = history.read().bestByWay(listOf(game)).mapValues { (_, past) -> past.map { it.match } }
+
+    /** How a game of golf with these [options] was played, going by the [rules] that were kept of it. */
+    private fun way(vararg options: RuleOption<*>, rules: Map<String, String>?) = ended("k", rules = rules).way(listOf(Golf(options.toList())))
 
     @Test
     fun theLastGameComesFirstAndOneWhoseEndIsShownAgainIsThereOnce() {
@@ -87,12 +98,50 @@ class GameHistoryTest {
         ended("41", "Score 41")
         ended("none")
         ended("9", "Score 9")
-        val best = HistoryFilter(game = "Golf", bestFirst = true)
 
-        assertEquals(listOf("9", "41", "none"), shown(best))
-        assertEquals("where more is better", listOf("41", "9", "none"), shown(best, listOf(object : Game<Countdown.State> by golf {
+        assertEquals(mapOf(WayPlayed() to listOf("9", "41", "none")), best())
+        assertEquals("where more is better", mapOf(WayPlayed() to listOf("41", "9", "none")), best(object : Game<Countdown.State> by golf {
             override fun meritOf(score: String) = amountIn(score)
-        })))
+        }))
+    }
+
+    @Test
+    fun onlyScoresOfGamesPlayedAlikeAreComparedAndTheWayPlayedLastComesFirst() {
+        val usual = mapOf("holes" to "9", "jokers" to "false")
+        ended("unknown", "Score 1")
+        ended("short", "Score 7", rules = usual + ("holes" to "3"))
+        ended("9 usual", "Score 9", rules = usual)
+        ended("41 usual", "Score 41", rules = usual)
+
+        val best = best(Golf(listOf(holes, jokers)))
+
+        assertEquals(listOf(WayPlayed() to listOf("9 usual", "41 usual"), WayPlayed(listOf(HouseRule.Pick("Holes", "3"))) to listOf("short"), null to listOf("unknown")), best.toList())
+    }
+
+    @Test
+    fun aGameFromBeforeAHouseRuleCountsAsTheRuleSays() {
+        val before = mapOf("holes" to "9")
+        fun counted(jokers: RuleOption<*>) = way(holes, jokers, rules = before)
+
+        assertEquals("as the usual choice", WayPlayed(), counted(jokers.copy(before = Before.As(false))))
+        assertEquals("as another", way(holes, jokers, rules = before + ("jokers" to "true")), counted(jokers.copy(before = Before.As(true))))
+        assertEquals("as none", WayPlayed(without = listOf("Jokers")), counted(jokers.copy(before = Before.Omitted)))
+        assertEquals("where it does not say", WayPlayed(without = listOf("Jokers")), counted(jokers))
+    }
+
+    @Test
+    fun aHouseRuleThatMadeNoDifferenceDoesNotSetGamesApart() {
+        val wild = RuleOption.Switch("wild", "Wild", default = false, onlyWith = { it[jokers] }, before = Before.Omitted)
+
+        assertEquals(WayPlayed(), way(jokers, wild, rules = mapOf("jokers" to "false", "wild" to "true")))
+        assertEquals("nor one from before it", WayPlayed(), way(jokers, wild, rules = mapOf("jokers" to "false")))
+    }
+
+    @Test
+    fun aRuleOrAChoiceThatThisVersionDoesNotHaveSetsGamesApart() {
+        val unknown = mapOf("holes" to "18", "putts" to "2")
+
+        assertEquals(WayPlayed(another = unknown), way(holes, rules = unknown))
     }
 
     @Test

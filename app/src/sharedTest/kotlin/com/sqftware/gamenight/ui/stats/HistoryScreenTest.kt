@@ -12,10 +12,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.catalog.Catalog
+import com.sqftware.gamenight.games.golf.Golf
 import com.sqftware.gamenight.platform.PastGame
 import com.sqftware.gamenight.show
+import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.written
 import com.sqftware.gamenight.takeOff
 import com.sqftware.gamenight.tap
 import kotlin.time.Clock
@@ -29,8 +32,8 @@ class HistoryScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun past(match: Int, game: String, players: List<String>, vararg scores: String?) =
-        PastGame("$match", game, Clock.System.now(), players, outcomeOf(players.indices.map { setOf(Seat(it)) }), scores.toList(), own = Seat(0))
+    private fun past(match: Int, game: String, players: List<String>, vararg scores: String?, rules: Map<String, String>? = null) =
+        PastGame("$match", game, Clock.System.now(), players, outcomeOf(players.indices.map { setOf(Seat(it)) }), scores.toList(), own = Seat(0), rules)
 
     private val golf = past(1, "Golf", listOf("Ann", "Bea"), "Score 41", "Score 58")
     private val betterGolf = past(2, "Golf", listOf("Ann", "Cal"), "Score 9", "Score 77")
@@ -100,6 +103,24 @@ class HistoryScreenTest {
         compose.tap("Show 2 games")
 
         assertListed(hasText("9"), hasText("41"))
+    }
+
+    @Test
+    fun theBestScoresOfAGameAreListedForEachWayItWasPlayed() {
+        fun played(match: Int, score: Int, vararg chosen: Pair<String, String>) =
+            past(match, "Golf", listOf("Ann", "Bea"), "Score $score", "Score 99", rules = Golf.options.written(Rules.DEFAULT) + chosen)
+
+        show(listOf(played(1, 41), played(2, 12, "golf.cards" to "4", "golf.jokers" to "true"), played(3, 38), played(4, 50, "golf.twos" to "false"), golf))
+        compose.onNodeWithText("Usual rules").assertDoesNotExist()
+
+        compose.tap("Filters")
+        compose.onNodeWithTag("history.game").performClick()
+        compose.onNodeWithTag("history.game:Golf").performClick()
+        compose.onNodeWithTag("history.best").performClick()
+        compose.tap("Show 5 games")
+
+        assertListed(hasText("38"), hasText("41"), hasText("12"), hasText("50"), hasText("41"))
+        for (way in listOf("Usual rules", "Cards each: 4, Jokers take away 5", "A 2 takes away 2: Off", "House rules not recorded")) compose.onNodeWithText(way).assertExists()
     }
 
     @Test

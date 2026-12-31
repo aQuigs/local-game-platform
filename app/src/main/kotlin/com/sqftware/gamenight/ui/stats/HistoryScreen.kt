@@ -28,7 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.HistoryFilter
+import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.PastGame
+import com.sqftware.gamenight.platform.WayPlayed
+import com.sqftware.gamenight.platform.bestByWay
 import com.sqftware.gamenight.platform.shownBy
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Seat
@@ -41,14 +44,19 @@ import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.MenuRow
 import com.sqftware.gamenight.ui.On
 import com.sqftware.gamenight.ui.Page
+import com.sqftware.gamenight.ui.Panel
 import com.sqftware.gamenight.ui.Picks
 import com.sqftware.gamenight.ui.SwitchRow
+import com.sqftware.gamenight.ui.choice
 import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.setup.seatName
 import com.sqftware.gamenight.ui.table.nth
 
 /** As many as are drawn at once, since a page draws all it has. */
 private const val A_FEW = 20
+
+/** As many of the best as are shown at first of each way that a game was played. */
+private const val BEST = 5
 
 /** What a score says of itself that anyone would know without. */
 private val Plain = Regex("^(Score|Points|Total) ")
@@ -57,8 +65,7 @@ private val Plain = Regex("^(Score|Points|Total) ")
 @Composable
 fun HistoryScreen(past: List<PastGame>, games: List<Game<*>>, with: Set<String> = emptySet(), onBack: () -> Unit) {
     var filter by rememberSerializable(stateSerializer = HistoryFilter.serializer()) { mutableStateOf(HistoryFilter(players = with)) }
-    var many by rememberSaveable(filter) { mutableIntStateOf(A_FEW) }
-    val shown = remember(past, filter) { past.shownBy(filter, games) }
+    val shown = remember(past, filter) { past.shownBy(filter) }
 
     Page(
         stringResource(R.string.history_title),
@@ -70,17 +77,49 @@ fun HistoryScreen(past: List<PastGame>, games: List<Game<*>>, with: Set<String> 
         when {
             past.isEmpty() -> Caption(stringResource(R.string.history_empty))
             shown.isEmpty() -> Caption(stringResource(R.string.search_none))
-            else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                shown.take(many).forEachIndexed { index, game ->
-                    key(game.match) {
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-                        Entry(game)
-                    }
-                }
-                if (shown.size > many) TextButton(onClick = { many += A_FEW }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.history_more)) }
-            }
+            filter.bestFirst -> Best(remember(shown) { shown.bestByWay(games) }, filter)
+            else -> Entries(shown, filter)
         }
     }
+}
+
+/** The best of the games played in each of the [ways], which say what they are but where all were by the usual rules. */
+@Composable
+private fun Best(ways: Map<WayPlayed?, List<PastGame>>, filter: HistoryFilter) {
+    if (ways.keys.singleOrNull() == WayPlayed()) return Entries(ways.values.single(), filter)
+
+    for ((way, played) in ways) {
+        key(way) {
+            Panel(way.said()) { Entries(played, filter, BEST) }
+        }
+    }
+}
+
+/** Those of the house rules that were not the usual ones. */
+@Composable
+private fun WayPlayed?.said(): String {
+    if (this == null) return stringResource(R.string.history_unknown)
+
+    val wording = LocalWording.current
+    val rules = unusual.map { rule -> if (rule is HouseRule.Switch && rule.on) wording.of(rule.label) else stringResource(R.string.history_rule, wording.of(rule.label), rule.choice()) } +
+        without.map { stringResource(R.string.history_without, wording.of(it)) } +
+        if (another.isEmpty()) emptyList() else listOf(stringResource(R.string.history_another))
+
+    return rules.joinToString().ifEmpty { stringResource(R.string.history_usual) }
+}
+
+/** The [past] games, [few] of them at first. */
+@Composable
+private fun Entries(past: List<PastGame>, filter: HistoryFilter, few: Int = A_FEW) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    var many by rememberSaveable(filter) { mutableIntStateOf(few) }
+
+    past.take(many).forEachIndexed { index, game ->
+        key(game.match) {
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            Entry(game)
+        }
+    }
+    if (past.size > many) TextButton(onClick = { many += A_FEW }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.history_more)) }
 }
 
 @Composable
