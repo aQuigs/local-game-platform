@@ -107,7 +107,7 @@ import kotlin.math.min
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
 internal const val NEARER = 1.4f
 
-/** And as much of its height. */
+/** As much of a tablet's height as a table takes, as it does of its [width][WidestTable]. */
 private val TallestTable = 960.dp
 
 /** Beside a board, a seat across the table that is narrower than this has as much height for what is said of it. */
@@ -391,8 +391,8 @@ private fun OpenTable(
 
     BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, touches, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
         val isOnSide = isBeside(maxWidth, maxHeight)
-        // Kept while it is played, for nothing to change sides as what is laid out grows
         val name = with(LocalDensity.current.amongTheCards()) { MaterialTheme.typography.pileName.lineHeight.toDp() }
+        // Kept while it is played, for nothing to change sides as what is laid out grows
         val seated = remember(maxWidth, maxHeight, name, plan.isBoardBeside, ui.view.board, plan.wholes.map { it.kind }) { if (isOnSide) null else seatsBeside(plan, DpSize(maxWidth - Margin * 2, min(maxHeight, TallestTable) - Margin - Gap), name, ui.here) }
         val beside = isOnSide || seated != null
 
