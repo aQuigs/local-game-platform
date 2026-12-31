@@ -419,6 +419,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
                     message.game.ifEmpty { null }?.shown(LONGEST_GAME_NAME), players, seat, listOfNotNull(link), message.away, message.guide.shown(), message.standings.shown(), match, message.look, message.ballot?.shown(), message.goal,
                     message.watchers.map { it.shown() }, message.free, watching, out = message.out.map { it.shown() }.toSet(),
                     teams = message.teams?.run { copy(names = names.map { it.shown() }) }, picks = message.picks, host = host.shown(),
+                    rules = message.rules?.entries?.take(MOST_ENTRIES)?.associate { (key, choice) -> key.shown(LONGEST_LABEL) to choice.shown(LONGEST_LABEL) },
                 )
                 standing.value = Visit(place, message.key)
                 message.moved?.let { moved.value = it }

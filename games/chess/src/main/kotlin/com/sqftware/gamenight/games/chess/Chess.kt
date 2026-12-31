@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.chess
 
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.ChessRole
 import com.sqftware.gamenight.table.Chessman
 import com.sqftware.gamenight.table.Choice
@@ -91,7 +92,7 @@ data class ChessState(
 
 object Chess : Game<ChessState> {
     val chess960 = RuleOption.Switch("chess.960", "Chess960", default = false)
-    val teamsOption = RuleOption.Switch("chess.teams", "Teams of two, with 4 players", default = false)
+    val teamsOption = RuleOption.Switch("chess.teams", "Teams of two, with 4 players", default = false, before = Before.As(false))
 
     override val name = "Chess"
     override val overview = "Armies of sixteen pieces, each kind with a move of its own, and no luck at all. Trap another player's king to win."

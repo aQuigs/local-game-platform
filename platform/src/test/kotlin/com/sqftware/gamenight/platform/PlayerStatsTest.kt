@@ -99,7 +99,7 @@ class PlayerStatsTest {
 
     @Test
     fun aGameThatEveryonePlayedHereCountsForNobodyButIsToldOf() = runTest {
-        backgroundScope.launch { ended.follow("k 1", "War", listOf("Ann", ""), own = null, link(won)) }
+        backgroundScope.launch { ended.follow("k 1", "War", listOf("Ann", ""), own = null, link(won), rules = null) }
         runCurrent()
 
         assertEquals(emptyMap<String, Tally>(), stats.tallies)

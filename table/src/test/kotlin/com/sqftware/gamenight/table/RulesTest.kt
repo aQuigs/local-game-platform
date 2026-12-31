@@ -29,6 +29,11 @@ class RulesTest {
     }
 
     @Test
+    fun pastGamesCountOnlyAsAChoiceThereIs() {
+        assertThrows(IllegalArgumentException::class.java) { stake.copy(before = Before.As(4)) }
+    }
+
+    @Test
     fun aChoiceNotForSoManyPlayersGivesWayToTheFirstThatIs() {
         val decks = RuleOption.Pick("decks", "Decks", choices = listOf(1, 2, 3, 4), default = 1, most = mapOf(1 to 4, 2 to 6), least = mapOf(4 to 3))
         fun fitted(players: Int, rules: Rules = Rules.DEFAULT) = rules.fitted(listOf(jokers, decks), players)[decks]

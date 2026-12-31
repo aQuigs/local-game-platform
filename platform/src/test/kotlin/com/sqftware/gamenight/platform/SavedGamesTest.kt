@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Filings
@@ -9,6 +10,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sketch
@@ -397,6 +399,31 @@ class SavedGamesTest {
         }
 
         assertEquals(8, resumed(saved(renamed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aGameDealtBeforeAHouseRuleGoesOnAsTheRuleSaysItWas() {
+        fun jokers(before: Before<Boolean>) = RuleOption.Switch("jokers", "Jokers", default = true, before = before).let { jokers ->
+            saved(object : Game<Countdown.State> by Countdown {
+                override val options = Countdown.options + jokers
+            }).unfinished().single().run { rules[jokers] to played["jokers"] }
+        }
+        deal()
+
+        assertEquals(false to "false", jokers(Before.As(false)))
+        assertEquals("by the default, which it is not said to have been played by", true to null, jokers(Before.Omitted))
+    }
+
+    @Test
+    fun aGameIsSaidToHaveBeenPlayedByAChoiceThatWasTakenOutSince() {
+        val start = Countdown.startOption
+        deal(from = 21)
+
+        val kept = saved(object : Game<Countdown.State> by Countdown {
+            override val options = listOf(start.copy(choices = start.choices - 21))
+        }).unfinished().single()
+
+        assertEquals(10 to mapOf(start.key to "21"), kept.rules[start] to kept.played)
     }
 
     @Test

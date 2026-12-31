@@ -23,7 +23,7 @@ import kotlinx.serialization.modules.SerializersModule
  * - What is renamed keeps its old name as another, by [kotlinx.serialization.json.JsonNames], or a class or a constant as its [kotlinx.serialization.SerialName].
  * - What is taken out or made another way is read by a [kotlinx.serialization.json.JsonTransformingSerializer] on the class that had it.
  *
- * A choice of a house rule that is gone gives way to the default, and a state with anything else in it that this version does not know is not read at all, rather than
+ * A house rule that is added says by its [Before] what a game from before then has. A choice of one that is gone gives way to the default, and a state with anything else in it that this version does not know is not read at all, rather than
  * go on without it unnoticed. The tests of `tools/saves` notice all of that, but not a number that comes to mean something else, as a place in a list that has changed.
  */
 @Serializable
@@ -50,5 +50,5 @@ private class RulesOf(private val options: List<RuleOption<*>>) : KSerializer<Ru
 
     override fun serialize(encoder: Encoder, value: Rules) = encoder.encodeSerializableValue(written, options.written(value))
 
-    override fun deserialize(decoder: Decoder): Rules = decoder.decodeSerializableValue(written).let { options.read(it::get) }
+    override fun deserialize(decoder: Decoder): Rules = options.read(options.withThoseSince(decoder.decodeSerializableValue(written))::get)
 }

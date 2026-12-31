@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.tictactoe3d
 
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
 import com.sqftware.gamenight.table.Dye
@@ -82,7 +83,7 @@ data class TicTacToe3DState(
  * Four always play in 4D, as on three shelves they would do little but block each other: simulated, each makes about one line, and most games are a tie.
  */
 object TicTacToe3D : Game<TicTacToe3DState> {
-    val fourthOption = RuleOption.Switch("tictactoe3d.fourth", "4D", default = false, mostOff = 3)
+    val fourthOption = RuleOption.Switch("tictactoe3d.fourth", "4D", default = false, mostOff = 3, before = Before.As(false))
     val firstLineOption = RuleOption.Switch("tictactoe3d.firstLine", "First line wins", default = false, onlyWith = { !it[fourthOption] })
 
     override val name = "3D Tic-Tac-Toe"

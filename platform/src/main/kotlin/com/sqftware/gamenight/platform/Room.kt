@@ -71,7 +71,7 @@ data class Pick(val team: Int? = null, val sitsOut: Boolean = false)
 /**
  * Where one device stands at a table of [players], in seat order, with no [game] until its host has picked one. [away] are the seats kept for guests whose lines have
  * dropped, and [standings] how everyone has done there tonight, which may be played for a [goal]. [match] tells the game dealt from any other, and is the
- * same each time the device comes back to it. [look] is how the host likes the table to look, in words only screens know.
+ * same each time the device comes back to it. Its house rules are [rules], by their keys, or null where the host's app does not say. [look] is how the host likes the table to look, in words only screens know.
  * [ballot] is what can be voted for while the table votes on its next game: every game that every app there can show. [watchers] are those here without a seat, in the order they are to
  * be seated, and the game on the table takes [free] more. A device with no [seat] is [watching] from that place in their line. [out] are those
  * of them who sit out, and take no seat until they or the host say or the game changes. [links] are to the seats played on the device,
@@ -99,6 +99,7 @@ data class Place(
     val picks: List<Int?> = emptyList(),
     val host: String = players.first(),
     val broke: List<String> = emptyList(),
+    val rules: Map<String, String>? = null,
 ) {
     /** The team that too many picked, which no game is dealt with. */
     val overfull get() = teams?.overfull(picks)
@@ -414,6 +415,7 @@ class Room(
         Place(
             now.game?.name, now.names, seat, links.orEmpty(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.tonight.goal,
             now.inLine.map { it.name }, now.free, now.inLine.indexOfFirst { it.isHost }.takeIf { it >= 0 }, now.out, now.teams, now.picks, now.host.name, now.broke,
+            now.dealt?.live?.kept?.played,
         )
     }.distinctUntilChanged()
 
@@ -746,7 +748,7 @@ class Room(
                 val names = if (line.wire < HOST_TOLD) now.names.ifEmpty { listOf(now.host.name) } else now.names
                 val seated = FromHost.Seated(
                     now.game?.name.orEmpty(), names, Seat(maxOf(seat, 0)), key, now.dealt?.number, now.away, now.guide, now.tonight.standings, now.look, now.ballot, moved, now.tonight.goal, now.free,
-                    now.inLine.map { it.name }, watching, now.out, now.teams, now.picks, now.host.name,
+                    now.inLine.map { it.name }, watching, now.out, now.teams, now.picks, now.host.name, now.dealt?.live?.kept?.played,
                 )
                 line.connection.send(seated.written())
                 now.dealt?.run {

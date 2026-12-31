@@ -3,6 +3,15 @@ package com.sqftware.gamenight.table
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
 
+/** What a game dealt before a house rule was added counts as, whether it is over, where only the scores of games played alike are compared, or paused, when it goes on so. */
+sealed interface Before<out T : Any> {
+    /** Played by this [choice], as the game always was until then. */
+    data class As<out T : Any>(val choice: T) : Before<T>
+
+    /** Played by none of its choices, so once over it stays apart from every game since, even one that was paused and went on by the default. */
+    data object Omitted : Before<Nothing>
+}
+
 /** One house rule a game lets the table set before play. */
 sealed interface RuleOption<T : Any> {
     val key: String
@@ -12,6 +21,12 @@ sealed interface RuleOption<T : Any> {
 
     /** Whether it makes a difference by what is chosen of the others: where not, it is beside the point, and cannot be changed. */
     val onlyWith: (Rules) -> Boolean
+
+    /**
+     * What games from before it was added count as, for good, or null for a rule that its game always had. `SavesTest` fails where a save is from before a rule that
+     * does not say. One that games share says it in a copy for that game alone.
+     */
+    val before: Before<T>?
 
     /** The number of players nearest to [players] that [choice] is for, if it is known to be not for so many. */
     fun limit(choice: T, players: Int?): Int?
@@ -26,6 +41,7 @@ sealed interface RuleOption<T : Any> {
         override val default: Boolean,
         private val mostOff: Int? = null,
         override val onlyWith: (Rules) -> Boolean = { true },
+        override val before: Before<Boolean>? = null,
     ) : RuleOption<Boolean> {
         override val choices get() = listOf(false, true)
 
@@ -53,6 +69,7 @@ sealed interface RuleOption<T : Any> {
         val apart: Set<Int> = emptySet(),
         val part: Part? = null,
         override val onlyWith: (Rules) -> Boolean = { true },
+        override val before: Before<Int>? = null,
     ) : RuleOption<Int> {
         fun said(choice: Int): String = words[choice] ?: choice.grouped
 
@@ -65,6 +82,7 @@ sealed interface RuleOption<T : Any> {
 
         init {
             require(default in choices) { "$key defaults to $default, which is not among $choices" }
+            require(before !is Before.As || before.choice in choices) { "$key was $before, which is not among $choices" }
             require(choices.any { it !in most && it !in least }) { "$key has no choice that is for any number of players" }
             require(choices.any { it !in apart }) { "$key has no choice for one device" }
             require(part?.run { choices.first() * times <= whole.choices.min() && choices.max() * times <= whole.choices.max() } != false) { "$key does not go with ${part?.whole?.key}" }
@@ -120,6 +138,10 @@ fun List<RuleOption<*>>.read(saved: (key: String) -> String?): Rules = fold(Rule
         is RuleOption.Pick -> rules.withSaved(option, saved(option.key)?.toIntOrNull())
     }
 }
+
+/** What was chosen of these in a game that was dealt, [saved] by their keys, and of those added since what it counts as by their [Before]. */
+fun List<RuleOption<*>>.withThoseSince(saved: Map<String, String>): Map<String, String> =
+    mapNotNull { option -> (option.before as? Before.As)?.let { option.key to it.choice.toString() } }.toMap() + saved
 
 private fun <T : Any> Rules.withSaved(option: RuleOption<T>, saved: T?) = if (saved != null && saved in option.choices) with(option, saved) else this
 

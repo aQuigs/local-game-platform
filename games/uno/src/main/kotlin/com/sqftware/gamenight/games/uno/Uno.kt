@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.uno
 
 import com.sqftware.gamenight.cards.decksOption
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.ColorCard
@@ -18,7 +19,7 @@ object Uno : UnoGame() {
     val stack = RuleOption.Switch("uno.stack", "Stack draw cards", default = false)
     val drawUntil = RuleOption.Switch("uno.drawUntil", "Draw until you can play", default = false)
     val sevenZero = RuleOption.Switch("uno.sevenZero", "7 swaps hands, 0 passes them", default = false)
-    val decks = decksOption("uno.decks") { it * 10 }
+    val decks = decksOption("uno.decks") { it * 10 }.copy(before = Before.As(1))
     override val target = RuleOption.Pick("uno.target", "Points that win the game", choices = listOf(0, 200, 500), default = 0, words = mapOf(0 to "One hand"))
 
     override val name = "Uno"

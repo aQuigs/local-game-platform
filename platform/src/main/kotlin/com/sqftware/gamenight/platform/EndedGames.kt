@@ -28,13 +28,13 @@ class EndedGames(private val now: () -> Instant = Clock.System::now, private val
         // One without a seat only watches
         val link = links.firstOrNull { it.seat != null }
 
-        if (match != null && game != null && link != null) follow(match, game, players, seat, link)
+        if (match != null && game != null && link != null) follow(match, game, players, seat, link, rules)
     }
 
-    /** Follows the game called [match], of [game], by the [link] of any seat played here. This device's player has the seat [own], unless everyone plays on it. */
-    suspend fun follow(match: String, game: String, players: List<String>, own: Seat?, link: SeatLink) = link.snapshots.collect { shown ->
+    /** Follows the game called [match], of [game], played by these [rules], by the [link] of any seat played here. This device's player has the seat [own], unless everyone plays on it. */
+    suspend fun follow(match: String, game: String, players: List<String>, own: Seat?, link: SeatLink, rules: Map<String, String>?) = link.snapshots.collect { shown ->
         val outcome = shown.outcome
 
-        if (outcome != null && ended.add(match)) told(PastGame(match, game, now(), players, outcome, outcome.places.map(shown.view::scoreOf), own))
+        if (outcome != null && ended.add(match)) told(PastGame(match, game, now(), players, outcome, outcome.places.map(shown.view::scoreOf), own, rules))
     }
 }

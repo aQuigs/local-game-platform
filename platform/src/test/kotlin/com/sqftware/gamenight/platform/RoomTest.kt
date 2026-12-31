@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.left
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.takes
 import com.sqftware.gamenight.table.taking
+import com.sqftware.gamenight.table.written
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -70,7 +71,7 @@ class RoomTest {
     }
 
     private fun place(players: List<String>, seat: Seat?, link: SeatLink? = null, match: String? = null, watchers: List<String> = emptyList()) =
-        Place(Countdown.name, players, seat, listOfNotNull(link), away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size)
+        Place(Countdown.name, players, seat, listOfNotNull(link), away = emptySet(), Countdown.guide(Rules.DEFAULT), match = match, watchers = watchers, free = Countdown.players.last - players.size, rules = match?.let { Countdown.options.written(Rules.DEFAULT) })
 
     /** The number guests are told the game on the table has. */
     private suspend fun dealt() = room.place.first().match.hashCode()
@@ -595,6 +596,11 @@ class RoomTest {
         val cal = backgroundScope.join(room, "Cal")
 
         assertEquals(List(2) { HouseRule.Pick("Decks", "2") }, listOf(cal.place(), room.place.first()).map(::decks))
+
+        room.deal()
+        cal.link()
+
+        assertEquals("for past games", List(2) { mapOf("decks" to "2") }, listOf(cal.place(), room.place.first()).map { it.rules })
     }
 
     @Test
@@ -629,6 +635,7 @@ class RoomTest {
             assertEquals(rules[Countdown.startOption], bea.link().snapshots.first().left)
             assertEquals(guide, bea.place().guide)
             assertEquals(guide, room.place.first().guide)
+            assertEquals("for past games", List(2) { Countdown.options.written(rules) }, listOf(bea.place(), room.place.first()).map { it.rules })
         }
     }
 

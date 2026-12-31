@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.Faces
 import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.choose
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Coin
@@ -173,9 +174,9 @@ object Coup : DeckGame<CoupState, Piece> {
     override val takesTurns = false
 
     /** Its expansion, which sets two sides against each other. */
-    val reformation = RuleOption.Switch("coup.reformation", "Reformation", default = false)
+    val reformation = RuleOption.Switch("coup.reformation", "Reformation", default = false, before = Before.As(false))
 
-    val inquisitor = RuleOption.Switch("coup.inquisitor", "Inquisitor", default = false)
+    val inquisitor = RuleOption.Switch("coup.inquisitor", "Inquisitor", default = false, before = Before.As(false))
 
     override val options = listOf(reformation, inquisitor)
 

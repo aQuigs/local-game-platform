@@ -450,7 +450,7 @@ class GameNightModel(
         val links = live.hosted(pace, isPutAway = { isLeft })
         show(Screen.Playing(setup, live.kept, links))
         // Whose phone it is does not say which seat is theirs
-        val following = viewModelScope.launch { ended.follow(live.kept.id, setup.game.name, setup.sharedBy.ifEmpty { listOf(player.name) }, own = null, links.first()) }
+        val following = viewModelScope.launch { ended.follow(live.kept.id, setup.game.name, setup.sharedBy.ifEmpty { listOf(player.name) }, own = null, links.first(), live.kept.played) }
         leaveTable = {
             isLeft = true
             following.cancel()
