@@ -46,16 +46,16 @@ sealed interface HouseRule {
 fun Game<*>.guide(rules: Rules) = Guide(
     // The first is also shown by itself, where nothing shows it
     howToPlay(rules).mapIndexed { index, lesson -> if (index == 0) lesson.says else lesson.told },
-    offered(rules).map { it.chosenIn(rules) },
+    offered(rules).map { option ->
+        when (option) {
+            is RuleOption.Switch -> HouseRule.Switch(option.label, rules[option])
+            is RuleOption.Pick -> HouseRule.Pick(option.label, option.said(rules[option]))
+        }
+    },
     worths(rules),
     hasExample = true,
     notes(rules).mapKeys { (print, _) -> print.name },
 )
-
-internal fun RuleOption<*>.chosenIn(rules: Rules): HouseRule = when (this) {
-    is RuleOption.Switch -> HouseRule.Switch(label, rules[this])
-    is RuleOption.Pick -> HouseRule.Pick(label, said(rules[this]))
-}
 
 /** A guide sent by another device, made fit for a screen. */
 internal fun Guide.shown() = Guide(

@@ -41,7 +41,7 @@ class GameHistoryTest {
     private fun ended(match: String, best: String? = null, game: String = "Golf", players: List<String> = listOf("Ann", "Bea"), own: Seat? = ann, at: Instant = now, rules: Map<String, String>? = null) =
         PastGame(match, game, at, players, beaWon, listOf(best, null), own, rules).also(history::keep)
 
-    private fun shown(filter: HistoryFilter, games: List<Game<*>> = listOf(golf)) = history.read().shownBy(filter, games).map { it.match }
+    private fun shown(filter: HistoryFilter, games: List<Game<*>> = listOf(golf)) = history.read().narrowed(filter, games).shown.map { it.match }
 
     /** How a game of golf with these [options] was played, going by the [rules] that were kept of it. */
     private fun way(vararg options: RuleOption<*>, rules: Map<String, String>?) = ended("k", rules = rules).way(listOf(Golf(options.toList())))
@@ -104,35 +104,60 @@ class GameHistoryTest {
         })))
     }
 
+    private val games = listOf(Golf(listOf(holes, jokers)))
+
+    private fun played(match: String, holes: Int, jokers: Boolean, best: String? = null, players: List<String> = listOf("Ann", "Bea")) =
+        ended(match, best, players = players, rules = mapOf("holes" to "$holes", "jokers" to "$jokers"))
+
+    private fun narrowed(filter: HistoryFilter) = history.read().narrowed(filter, games)
+
     @Test
     fun onlyScoresOfGamesPlayedAlikeAreComparedThoseOfTheWayPlayedLastUnlessAnotherIsPicked() {
-        val games = listOf(Golf(listOf(holes, jokers)))
-        val usual = mapOf("holes" to "9", "jokers" to "false")
         ended("unknown", "Score 1")
-        ended("short", "Score 7", rules = usual + ("holes" to "3"))
-        ended("9 usual", "Score 9", rules = usual)
-        ended("41 usual", "Score 41", rules = usual)
-
-        val ways = history.read().ways(HistoryFilter(game = "Golf"), games)
+        played("short", holes = 3, jokers = false, "Score 7")
+        played("9 usual", holes = 9, jokers = false, "Score 9")
+        played("41 usual", holes = 9, jokers = false, "Score 41")
         val best = HistoryFilter(game = "Golf", bestFirst = true)
 
-        assertEquals(listOf(WayPlayed(), WayPlayed(listOf(HouseRule.Pick("Holes", "3"))), WayPlayed(isKnown = false)), ways)
         assertEquals(listOf("9 usual", "41 usual"), shown(best, games))
-        assertEquals(listOf("short"), shown(best.playedIn(ways[1]), games))
-        assertEquals("however they were played", HistoryFilter(game = "Golf"), best.playedIn(null))
+        assertEquals(mapOf("holes" to "9", "jokers" to "false"), narrowed(best).rules)
+        assertEquals(listOf("short"), shown(best.playedBy("holes", "3"), games))
+        assertEquals("however they were played", listOf("41 usual", "9 usual", "short", "unknown"), shown(best.copy(bestFirst = false), games))
     }
 
     @Test
-    fun onlyTheWaysThatThePlayersPickedHavePlayedAreThereToPickAndTheOnePicked() {
-        val games = listOf(Golf(listOf(holes)))
-        ended("with Cal", players = listOf("Ann", "Cal"), rules = mapOf("holes" to "3"))
-        ended("with Bea", rules = mapOf("holes" to "9"))
-        val short = WayPlayed(listOf(HouseRule.Pick("Holes", "3")))
-        fun ways(vararg players: String, way: WayPlayed? = null) = history.read().ways(HistoryFilter("Golf", players.toSet(), way = way), games)
+    fun aRuleCanBePickedOnlyWhereGamesDifferInIt() {
+        played("with Cal", holes = 3, jokers = false, players = listOf("Ann", "Cal"))
+        played("with Bea", holes = 9, jokers = false)
+        ended("unknown")
 
-        assertEquals(listOf(short), ways("Cal"))
-        assertEquals(listOf(short, WayPlayed()), ways("Cal", way = WayPlayed()))
-        assertEquals(emptyList<WayPlayed>(), ways("Dan"))
+        assertEquals(mapOf("holes" to listOf("3", "9")), narrowed(HistoryFilter("Golf")).choices)
+        assertEquals("not in those that were with Bea", emptyMap<String, List<String>>(), narrowed(HistoryFilter("Golf", setOf("Bea"))).choices)
+        assertEquals(listOf("with Cal"), shown(HistoryFilter("Golf").playedBy("holes", "3"), games))
+        assertEquals("any again", 3, shown(HistoryFilter("Golf").playedBy("holes", "3").playedBy("holes", null), games).size)
+    }
+
+    @Test
+    fun whatWasPickedLastCountsWhereNoGameWasPlayedByAllOfIt() {
+        played("short", holes = 3, jokers = false)
+        played("wild", holes = 9, jokers = true)
+        val picked = HistoryFilter("Golf").playedBy("holes", "3").playedBy("jokers", "true")
+
+        assertEquals(listOf("wild"), shown(picked, games))
+        assertEquals(mapOf("jokers" to "true"), narrowed(picked).rules)
+        assertEquals(listOf("short"), shown(picked.playedBy("holes", "3"), games))
+    }
+
+    @Test
+    fun theBestScoresKeepToHowItWasPlayedLastInWhatIsNotPicked() {
+        val third = RuleOption.Switch("third", "Third", default = false)
+        val games = listOf(Golf(listOf(holes, jokers, third)))
+        fun played(match: String, holes: Int, jokers: Boolean, third: Boolean) = ended(match, "Score 9", rules = mapOf("holes" to "$holes", "jokers" to "$jokers", "third" to "$third"))
+        played("near", holes = 3, jokers = true, third = true)
+        played("far", holes = 3, jokers = false, third = false)
+        played("last", holes = 9, jokers = true, third = true)
+
+        assertEquals(listOf("near"), shown(HistoryFilter("Golf", bestFirst = true).playedBy("holes", "3"), games))
     }
 
     @Test
@@ -140,35 +165,38 @@ class GameHistoryTest {
         val before = mapOf("holes" to "9")
         fun counted(jokers: RuleOption<*>) = way(holes, jokers, rules = before)
 
-        assertEquals("as the usual choice", WayPlayed(), counted(jokers.copy(before = Before.As(false))))
-        assertEquals("as another", way(holes, jokers, rules = before + ("jokers" to "true")), counted(jokers.copy(before = Before.As(true))))
-        assertEquals("as none", WayPlayed(without = listOf("Jokers")), counted(jokers.copy(before = Before.Omitted)))
-        assertEquals("where it does not say", WayPlayed(without = listOf("Jokers")), counted(jokers))
+        assertEquals("as a choice", before + ("jokers" to "true"), counted(jokers.copy(before = Before.As(true))))
+        assertEquals("as none", before + ("jokers" to NO_CHOICE), counted(jokers.copy(before = Before.Omitted)))
+        assertEquals("where it does not say", before + ("jokers" to NO_CHOICE), counted(jokers))
     }
 
     @Test
     fun aHouseRuleThatMadeNoDifferenceDoesNotSetGamesApart() {
         val wild = RuleOption.Switch("wild", "Wild", default = false, onlyWith = { it[jokers] }, before = Before.Omitted)
+        val without = mapOf("jokers" to "false")
 
-        assertEquals(WayPlayed(), way(jokers, wild, rules = mapOf("jokers" to "false", "wild" to "true")))
-        assertEquals("nor one from before it", WayPlayed(), way(jokers, wild, rules = mapOf("jokers" to "false")))
+        assertEquals(without, way(jokers, wild, rules = without + ("wild" to "true")))
+        assertEquals("nor one from before it", without, way(jokers, wild, rules = without))
     }
 
     @Test
     fun aRuleOrAChoiceThatThisVersionDoesNotHaveSetsGamesApart() {
-        val unknown = mapOf("holes" to "18", "putts" to "2")
+        val pack = RuleOption.Pick("pack", "Pack", listOf(1, 2), default = 1)
+        val wild = RuleOption.Switch("wild", "Wild", default = false, onlyWith = { it[pack] == 2 })
+        val gone = mapOf("pack" to "3", "wild" to "true", "putts" to "2")
 
-        assertEquals(WayPlayed(another = unknown), way(holes, rules = unknown))
+        assertEquals("even in a rule that rests on one", gone, way(pack, wild, rules = gone))
+        assertEquals(emptyMap<String, String>(), way(pack, wild, rules = null))
     }
 
     @Test
-    fun aRuleThatRestedOnOneThatIsNotKnownSetsGamesApart() {
-        val pack = RuleOption.Pick("pack", "Pack", listOf(1, 2), default = 1)
-        val wild = RuleOption.Switch("wild", "Wild", default = false, onlyWith = { it[pack] == 2 })
-        val gone = mapOf("pack" to "3")
+    fun aHouseRuleIsToldInWordsEvenOnceItIsTakenOut() {
+        val golf = Golf(listOf(RuleOption.Pick("holes", "Holes", listOf(3, 9), default = 9, words = mapOf(3 to "Three")), jokers))
 
-        assertEquals(WayPlayed(listOf(HouseRule.Switch("Wild", on = true)), another = gone), way(pack, wild, rules = gone + ("wild" to "true")))
-        assertEquals(WayPlayed(another = gone), way(pack, wild, rules = gone + ("wild" to "false")))
+        assertEquals(HouseRule.Pick("Holes", "Three"), golf.houseRule("holes", "3"))
+        assertEquals(HouseRule.Pick("Holes", "18"), golf.houseRule("holes", "18"))
+        assertEquals(HouseRule.Switch("Jokers", on = true), golf.houseRule("jokers", "true"))
+        assertEquals(HouseRule.Pick("putts", "2"), golf.houseRule("golf.putts", "2"))
     }
 
     @Test

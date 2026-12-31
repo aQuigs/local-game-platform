@@ -112,22 +112,26 @@ class HistoryScreenTest {
 
         show(listOf(played(4, 41), played(5, 12, "golf.cards" to "4", "golf.jokers" to "true"), played(6, 38), war, golf))
         compose.tap("Filters")
-        compose.onNodeWithTag("history.rules").assertIsNotEnabled()
+        compose.onNodeWithText("House rules").assertDoesNotExist()
 
         compose.onNodeWithTag("history.game").performClick()
         compose.onNodeWithTag("history.game:Golf").performClick()
-        compose.onNodeWithTag("history.best").performClick()
+        compose.onNodeWithTag("golf.holes").assertDoesNotExist()
+        compose.onNodeWithTag("history.best").performScrollTo().performClick()
         compose.tap("Show 2 games")
         assertListed(hasText("38"), hasText("41"))
+        compose.onNodeWithText("Usual rules").assertExists()
 
         compose.tap("Filters")
-        compose.onNodeWithTag("history.rules").performClick()
-        compose.tap("Cards each: 4, Jokers take away 5")
+        compose.onNodeWithTag("golf.jokers").performScrollTo().performClick()
+        compose.onNodeWithTag("golf.jokers:true").performClick()
         compose.tap("Show 1 game")
         assertListed(hasText("12"))
+        compose.onNodeWithText("Cards each: 4, Jokers take away 5").assertExists()
 
-        compose.takeOff("Cards each: 4, Jokers take away 5")
-        compose.onNodeWithText("Best score first").assertDoesNotExist()
+        compose.takeOff("Jokers take away 5")
+        assertListed(hasText("38"), hasText("41"))
+        compose.takeOff("Best score first")
         assertListed(hasText("41"), hasText("12"), hasText("38"), hasText("41"))
     }
 

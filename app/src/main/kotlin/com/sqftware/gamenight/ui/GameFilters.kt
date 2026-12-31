@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -31,8 +30,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.GameFilter
@@ -125,7 +122,6 @@ internal fun FiltersOn(filters: @Composable () -> Unit) {
     Row(Modifier.fadingEdges(scroll, Orientation.Horizontal).horizontalScroll(scroll), Arrangement.spacedBy(8.dp)) { filters() }
 }
 
-/** Its [words] are cut short where they are wider than [most]. */
 @Composable
-internal fun On(words: String, most: Dp = Dp.Unspecified, onOff: () -> Unit) =
-    InputChip(selected = true, onClick = onOff, label = { Text(words, Modifier.widthIn(max = most), overflow = TextOverflow.Ellipsis, maxLines = 1) }, trailingIcon = { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.filter_off), Modifier.size(InputChipDefaults.IconSize)) })
+internal fun On(words: String, onOff: () -> Unit) =
+    InputChip(selected = true, onClick = onOff, label = { Text(words) }, trailingIcon = { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.filter_off), Modifier.size(InputChipDefaults.IconSize)) })
