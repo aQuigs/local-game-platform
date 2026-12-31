@@ -3,6 +3,7 @@ package com.sqftware.gamenight
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -17,6 +18,7 @@ import com.sqftware.gamenight.platform.Invitation
 import com.sqftware.gamenight.platform.Journals
 import com.sqftware.gamenight.platform.Neighborhood
 import com.sqftware.gamenight.platform.OpenTable
+import com.sqftware.gamenight.platform.Pace
 import com.sqftware.gamenight.platform.PlayerStats
 import com.sqftware.gamenight.platform.SavedCueSettings
 import com.sqftware.gamenight.platform.SavedFavorites
@@ -41,10 +43,12 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.butToResign
+import com.sqftware.gamenight.ui.LocalChance
 import com.sqftware.gamenight.ui.SavedWording
 import com.sqftware.gamenight.ui.table.HandOrders
 import com.sqftware.gamenight.ui.theme.GameNightTheme
 import com.sqftware.gamenight.ui.theme.SavedLook
+import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -92,14 +96,19 @@ abstract class PhonesNearby {
         favorites: SavedFavorites = SavedFavorites(TestStore()),
         seat: TestStore = TestStore(),
         journals: Journals = TestJournals(),
+        games: List<Game<*>> = Catalog,
+        stats: PlayerStats = PlayerStats(TestStore()),
+        history: GameHistory = GameHistory(TestJournals()["games"], games),
+        // At once, since a step made from another thread may reach the screen after a test has seen it
+        pace: Pace = Pace { _, next -> next() },
     ) = GameNightModel(
         neighborhood,
         internet,
         playerName(name, isNameChosen),
         favorites,
         HouseRules(TestStore()),
-        PlayerStats(TestStore()),
-        GameHistory(TestJournals()["games"], Catalog),
+        stats,
+        history,
         SavedLook(TestStore()),
         SavedWording(TestStore()),
         SavedCueSettings(TestStore()),
@@ -110,9 +119,9 @@ abstract class PhonesNearby {
         HandOrders(TestStore()),
         seeds = { seed },
         patience,
-        // At once, since a step made from another thread may reach the screen after a test has seen it
-        pace = { _, next -> next() },
-        saved = SavedGames(journals, Catalog),
+        pace = pace,
+        saved = SavedGames(journals, games),
+        games = games,
     ).also { phones += it }
 
     protected val GameNightModel.name get() = player.name
@@ -130,11 +139,14 @@ abstract class PhonesNearby {
         strangers.cancel()
     }
 
-    /** Draws [phone], which is the one played by touch from then on. */
+    /** Draws [phone], which is the one played by touch from then on, and on which chance always goes the same way. */
     protected fun show(phone: GameNightModel) = compose.runOnUiThread {
+        val chance = Random(1)
+
         compose.activity.setContent {
-            CompositionLocalProvider(LocalActivityResultRegistryOwner provides Refusals) {
-                GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, given, music, scanner, gravity) }
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides Refusals, LocalChance provides chance) {
+                // What one phone's screens remember, as a tab or a filter, is not on another
+                key(phone) { GameNightTheme(phone.look, phone.wording) { GameNightApp(phone, network, notices, given, music, scanner, gravity) } }
             }
         }
     }

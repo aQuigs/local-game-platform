@@ -10,6 +10,11 @@ class TestJournals : Journals {
 
     override val addedTo = mutableMapOf<String, Instant>()
 
+    fun copy() = TestJournals().also {
+        lines.mapValuesTo(it.lines) { (_, lines) -> lines.toMutableList() }
+        it.addedTo += addedTo
+    }
+
     override fun get(name: String) = object : Journal {
         override fun read() = lines[name].orEmpty().toList()
 

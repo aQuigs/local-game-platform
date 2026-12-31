@@ -58,6 +58,9 @@ import com.sqftware.gamenight.ui.table.nth
 /** As many as are drawn at once, since a page draws all it has. */
 private const val A_FEW = 20
 
+/** How many friends there are to pick from at first. */
+private const val CLOSEST = 12
+
 /** What a score says of itself that anyone would know without. */
 private val Plain = Regex("^(Score|Points|Total) ")
 
@@ -75,7 +78,7 @@ fun HistoryScreen(past: List<PastGame>, games: List<Game<*>>, with: Set<String> 
     Page(
         stringResource(R.string.history_title),
         onBack,
-        beside = { if (past.isNotEmpty()) FilterButton(filter.isOn, shown.size, onClear = { asked = HistoryFilter() }) { Filters(past, game, left) { asked = it } } },
+        beside = { if (past.isNotEmpty()) FilterButton(filter.isOn, shown.size, onClear = { asked = HistoryFilter() }) { Filters(past, game, left, with) { asked = it } } },
     ) {
         if (filter.isOn) On(filter, game) { asked = it }
         // Which the filters say one by one, however many there are
@@ -118,18 +121,23 @@ private fun Game<*>?.said(rule: String, choice: String): String {
 @Composable
 private fun Game<*>?.choiceSaid(rule: String, choice: String): String = if (choice == NO_CHOICE) stringResource(R.string.history_no_choice) else houseRule(rule, choice).choice()
 
-/** What the [past] games can be narrowed by, of which so many are [left]. The house rules are of the [game] picked, and only those that it was not always played by. */
+/** What the [past] games can be narrowed by, of which so many are [left], at a table [with] these. The house rules are of the [game] picked, and only those that it was not always played by. */
 @Composable
-private fun Filters(past: List<PastGame>, game: Game<*>?, left: Narrowed, onFilter: (HistoryFilter) -> Unit) {
+private fun Filters(past: List<PastGame>, game: Game<*>?, left: Narrowed, with: Set<String>, onFilter: (HistoryFilter) -> Unit) {
     val filter = left.filter
     val wording = LocalWording.current
     val any = stringResource(R.string.history_any)
     val played = remember(past) { listOf(null) + past.map { it.game }.distinct().sortedBy(wording::of) }
-    // Whoever this phone's player plays with most comes first, and whoever is at the table can always be taken off
-    val friends = remember(past) { (past.flatMap { it.others }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } + filter.players).distinct() }
+    // Whoever is at the table comes first, then whom this phone's player plays with most
+    val friends = remember(past) { (with + past.flatMap { it.others }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }).distinct() }
 
     MenuRow(stringResource(R.string.history_game), "history.game", played, filter.game, { it?.let(wording::of) ?: any }) { onFilter(filter.of(it)) }
-    if (friends.isNotEmpty()) Picks(R.string.history_players, friends, filter.players, { it }) { onFilter(filter.copy(players = filter.players.toggled(it))) }
+    if (friends.isNotEmpty()) Column {
+        var many by rememberSaveable { mutableIntStateOf(maxOf(CLOSEST, with.size)) }
+
+        Picks(R.string.history_players, friends.take(many), filter.players, { it }) { onFilter(filter.copy(players = filter.players.toggled(it))) }
+        if (friends.size > many) TextButton(onClick = { many += CLOSEST }) { Text(stringResource(R.string.history_more)) }
+    }
     SwitchRow(stringResource(R.string.history_best), filter.bestFirst, "history.best", enabled = left.isScored || filter.bestFirst) { onFilter(filter.copy(bestFirst = it)) }
     if (left.choices.isNotEmpty()) Column {
         Heading(stringResource(R.string.setup_house_rules))

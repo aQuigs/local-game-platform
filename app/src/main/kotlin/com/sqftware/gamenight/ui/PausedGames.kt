@@ -116,7 +116,7 @@ private fun PausedGame(
                 Caption(
                     when {
                         inTheWay.isNotEmpty() -> stringResource(R.string.paused_in_the_way, allOf(inTheWay))
-                        watching.isNotEmpty() -> stringResource(R.string.paused_watching, whoPlays(kept), allOf(watching))
+                        watching.isNotEmpty() -> stringResource(R.string.paused_watching, whoPlays(kept), allOf(watching, most = 2))
                         else -> whoPlays(kept)
                     },
                 )

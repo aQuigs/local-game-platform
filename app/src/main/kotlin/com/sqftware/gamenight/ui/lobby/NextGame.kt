@@ -28,6 +28,7 @@ import com.sqftware.gamenight.ui.CategoryTabs
 import com.sqftware.gamenight.ui.GameList
 import com.sqftware.gamenight.ui.GameTile
 import com.sqftware.gamenight.ui.ListTab
+import com.sqftware.gamenight.ui.LocalChance
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Surprise
@@ -70,6 +71,7 @@ fun HostVote(
     onPlay: (String) -> Unit,
     onCancel: () -> Unit,
 ) {
+    val chance = LocalChance.current
     val leaders = ballot.leaders
     val play = when (leaders.size) {
         0 -> stringResource(R.string.vote_play_winner)
@@ -78,7 +80,7 @@ fun HostVote(
     }
 
     Vote(place, ballot, favorites, category, onCategory, onVote, onBack = onCancel) {
-        Button(onClick = { onPlay(leaders.random().game) }, Modifier.fillMaxWidth(), enabled = leaders.isNotEmpty()) { Text(play) }
+        Button(onClick = { onPlay(leaders.random(chance).game) }, Modifier.fillMaxWidth(), enabled = leaders.isNotEmpty()) { Text(play) }
     }
 }
 

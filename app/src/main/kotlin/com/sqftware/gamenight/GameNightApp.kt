@@ -22,7 +22,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.Access
 import com.sqftware.gamenight.platform.CodeScanner
 import com.sqftware.gamenight.platform.Cue
@@ -165,7 +164,7 @@ private fun Screens(model: GameNightModel, network: Access, notices: Access, cue
             LaunchedEffect(model.linked) { model.beginLinked()?.let(go) }
 
             HomeScreen(
-                Catalog,
+                model.games,
                 model.favorites,
                 model.category,
                 model.filter,
@@ -288,7 +287,7 @@ private fun SettingScreen(setting: Setting, model: GameNightModel, onBack: () ->
 private fun PastGames(model: GameNightModel, with: Set<String> = emptySet(), onClose: () -> Unit) = OverAll(onClose) {
     val past by produceState<List<PastGame>?>(initialValue = null, model) { value = model.pastGames() }
 
-    past?.let { HistoryScreen(it, Catalog, with, onBack = onClose) }
+    past?.let { HistoryScreen(it, model.games, with, onBack = onClose) }
 }
 
 /** A [table] whose menu and lobby open those [offered] over it, and its menu and result the past games of [everyone] there, where what its player alone hears is given by [cues]. They are kept out of it, to stay open as it turns to another player or game. */
@@ -344,7 +343,7 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
     val table = screen.table
     val links = place.links
     val ballot = place.ballot
-    val takeVote = { table.takeVote(Catalog) }
+    val takeVote = { table.takeVote(model.games) }
     var isInviting by rememberSaveable { mutableStateOf(false) }
     val change = { game: Game<*> -> model.change(screen, game) }
 
@@ -373,12 +372,12 @@ private fun Hosted(screen: Screen.Hosting, place: Place, model: GameNightModel, 
             model.category,
             onCategory = { model.category = it },
             onVote = table::vote,
-            onPlay = { winner -> change(Catalog.first { it.name == winner }) },
+            onPlay = { winner -> change(model.games.first { it.name == winner }) },
             onCancel = table::callOffVote,
         )
 
         screen.changing -> ChangeGameScreen(
-            Catalog,
+            model.games,
             model.favorites,
             model.category,
             onCategory = { model.category = it },
