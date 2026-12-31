@@ -228,9 +228,8 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
     }
 
     private fun signOf(at: Int): Tag? = when {
-        isLocked(at) -> Tag("🔒")
-        at < finished -> Tag("✓", Dye.GREEN)
-        order[at] in lost -> Tag("↩", Dye.BLUE)
+        isLocked(at) -> Tag("🔒", Dye.YELLOW)
+        at < finished || order[at] in lost -> Tag("🔓")
         else -> null
     }
 

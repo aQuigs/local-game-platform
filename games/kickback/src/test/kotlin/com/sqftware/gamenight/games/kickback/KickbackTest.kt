@@ -926,7 +926,7 @@ class KickbackTest {
     fun aHouseRuleHasAGoalLockTheOneBeforeItSoThatNobodyLosesTwoInARow() {
         val theirs = on(THREE_OF_A_KIND, finished = 1)
         fun state(locks: Boolean) = game("7H 7C 7S 8S 8D KH KC 5H 6C 10D JC", "6H", progress = listOf(theirs, on(FLUSH)), rules = Rules.DEFAULT.with(Kickback.lockOption, locks)).playing("7H 7C 7S")
-        assertEquals("the one before, and only by the rule", listOf(listOf("✓", "✓"), listOf("🔒", "✓")), listOf(false, true).map { state(it).goalsSeen(of = a, by = b).signs().take(2) })
+        assertEquals("the one before, and only by the rule", listOf(listOf("🔓", "🔓"), listOf("🔒", "🔓")), listOf(false, true).map { state(it).goalsSeen(of = a, by = b).signs().take(2) })
 
         val third = state(true).progress[0].finishing(true)
         assertEquals("all but the last", listOf(true, true, false), List(3, third::isLocked))
@@ -942,8 +942,8 @@ class KickbackTest {
         val lostTwo = onThird.finishing().finishing().knockedBack().knockedBack()
         fun seen(theirs: Progress) = game("5H", "6H", progress = listOf(Progress(), theirs)).goalsSeen(of = b, by = a)
 
-        assertEquals(listOf("✓", "🔒", "", "", ""), seen(onThird).signs())
-        assertEquals("one is on a goal that it has lost, with another ahead", listOf("✓", "🔒", "↩", "↩", ""), seen(lostTwo).signs())
+        assertEquals(listOf("🔓", "🔒", "", "", ""), seen(onThird).signs())
+        assertEquals("done once, though lost since", listOf("🔓", "🔒", "🔓", "🔓", ""), seen(lostTwo).signs())
         assertEquals("all but the current one", setOf(0, 1, 3, 4), seen(onThird).faded)
         assertEquals("only what has just changed is lit", emptyMap<Int, Glow>(), seen(onThird).glow)
     }

@@ -85,13 +85,14 @@ those are painted with is up to whatever draws them: the gradients are the page'
         <path fill="none" stroke="currentColor" d="M28 52L44 68L72 34"/>
     </symbol>
 
-    <symbol id="TAG_🔒" viewBox="0 0 100 100" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-        <path fill="none" stroke="#f2b632" d="M38 48V35a12 12 0 0 1 24 0V48"/>
-        <path fill="#f2b632" d="M33 45H67a5 5 0 0 1 5 5V71a5 5 0 0 1 -5 5H33a5 5 0 0 1 -5 -5V50a5 5 0 0 1 5 -5Z"/>
+    <symbol id="TAG_🔓" viewBox="0 0 100 100" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke="currentColor" d="M60 48V32a13 13 0 0 1 26 0V37"/>
+        <path fill="currentColor" d="M22 46H62a5 5 0 0 1 5 5V73a5 5 0 0 1 -5 5H22a5 5 0 0 1 -5 -5V51a5 5 0 0 1 5 -5Z"/>
     </symbol>
 
-    <symbol id="TAG_↩" viewBox="0 0 100 100" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-        <path fill="none" stroke="#f6ab2f" d="M42 25L27 40L42 55M28 40H57a15 15 0 0 1 0 30H33"/>
+    <symbol id="TAG_🔒" viewBox="0 0 100 100" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="none" stroke="currentColor" d="M37 48V33a13 13 0 0 1 26 0V48"/>
+        <path fill="currentColor" d="M30 45H70a5 5 0 0 1 5 5V73a5 5 0 0 1 -5 5H30a5 5 0 0 1 -5 -5V50a5 5 0 0 1 5 -5Z"/>
     </symbol>
 
     <symbol id="PENNY" viewBox="0 0 100 100" stroke-width="4">

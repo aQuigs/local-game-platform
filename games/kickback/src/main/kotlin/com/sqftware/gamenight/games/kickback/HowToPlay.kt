@@ -84,7 +84,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
         "Once you've done a goal again, it's locked, and you can't lose it. " +
             (if (rules[lockOption]) "Finishing a goal also locks the one you finished before it, so you never lose two in a row. " else "") +
-            "You can't be knocked back while your last finished goal is locked, or before you've finished any. A check marks a finished goal, and an arrow one to do again.",
+            "You can't be knocked back while your last finished goal is locked, or before you've finished any. An open lock marks a goal you've done once, even if you've lost it since.",
         title = "Locked goals",
         shows = locking(rules),
     ),
@@ -183,7 +183,7 @@ private fun locking(rules: Rules): Illustration {
     return Illustration(
         listOf(Scene(theirs(rules).alone(rules), "Three of a kind locks two pair")).filter { locksBefore } +
             listOf(Scene(back.alone(rules), "Three of a kind again"), Scene(back.finishing(locksBefore).alone(rules, moved = 1), "Now it's locked")),
-        (if (locksBefore) "Finishing three of a kind puts a lock on two pair. " else "") + "They have to do three of a kind again. Once they have, it has a lock on it.",
+        (if (locksBefore) "Finishing three of a kind closes the lock on two pair. " else "") + "They have to do three of a kind again. Once they have, its lock is closed.",
         inOrder = true,
     )
 }
