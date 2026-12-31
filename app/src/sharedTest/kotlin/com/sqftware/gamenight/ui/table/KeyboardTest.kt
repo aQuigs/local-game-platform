@@ -9,13 +9,16 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.layout
 import com.sqftware.gamenight.makeByTouch
@@ -25,12 +28,15 @@ import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
+import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Written
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -145,5 +151,23 @@ class KeyboardTest {
         show()
 
         key('A').assertIsNotEnabled()
+    }
+
+    /** On a screen about as high as wide, as a car's. */
+    @Test
+    fun besideABoardTheKeysAreWideEnoughToHitAndLieOverIt() {
+        val spaces = List(100) { PileView(PileId("space$it"), "", PileLayout.STACK, emptyList(), place = PilePlace.Cell(it % 10, it / 10, Shade.PLAIN)) }
+        compose.show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(612.dp, 640.dp))) {
+                GameTable(TableUi(TableView(spaces, hasKeyboard = true), listOf(SeatUi(ann, "Ann", toAct = true, here = true), SeatUi(Seat(1), "Bea", toAct = false, here = false)), mapOf(ann to listOf(think))), onMove = { _, move -> played += move })
+            }
+        }
+
+        // The screen is drawn smaller than it is, to fit the phone's
+        val scale = compose.onRoot().getUnclippedBoundsInRoot().width / 612.dp
+        assertTrue("wide enough", key('Q').getUnclippedBoundsInRoot().width >= 23.5.dp * scale)
+        assertTrue("over the board", key('Q').getUnclippedBoundsInRoot().left < compose.onNodeWithTag(pileTag(spaces.last().id)).getUnclippedBoundsInRoot().right)
+        "QUA".forEach { key(it).performClick() }
+        compose.onNodeWithTag(TYPED_TAG).assertTextEquals("QUA_")
     }
 }

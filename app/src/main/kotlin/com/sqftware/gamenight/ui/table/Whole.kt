@@ -431,7 +431,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
     /** With a gap after each. */
     val height: Dp = heights.fold(0.dp) { sum, each -> sum + each + Gap }
 
-    val size: DpSize get() = DpSize(if (areAbreast) width else piles.zip(heights).maxOf { (pile, high) -> pile.whole.run { if (isAsWide) width else min(width, high / aspect) } }, height)
+    val size: DpSize get() = DpSize(if (areAbreast) width else piles.zip(heights).maxOf { (pile, high) -> pile.whole.run { if (isAsWide) width else high / aspect } }, height)
 
     @Composable
     fun Draw(ui: TableUi, touches: Touches, modifier: Modifier = Modifier) {

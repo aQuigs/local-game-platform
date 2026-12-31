@@ -33,7 +33,7 @@ class FartherScreenTest {
         fun room(screen: String) = checkNotNull(on(screen).asSeenFromFartherAway()).run { screenWidthDp to screenHeightDp }
 
         assertEquals("on its side", 640 to 384, room("w800dp-h480dp-land-mdpi"))
-        assertEquals("as low as one", 640 to 366, room("w700dp-h400dp-land-mdpi"))
+        assertEquals("as low as one", 686 to 360, room("w800dp-h420dp-land-mdpi"))
         assertEquals("upright", 612 to 640, room("w660dp-h690dp-port-mdpi"))
     }
 

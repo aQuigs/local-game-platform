@@ -405,13 +405,16 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether it has a board drawn whole with what there is to lay on it. */
     val isLaidOn: Boolean = wholes.any { it.isLaidOn }
 
+    /** Whether it has a form to fill in on the table's own keys. */
+    val isTypedOn: Boolean = wholes.any { it.kind == PieceKind.FORM }
+
     /** Whether that, or a form, is made of parts small enough to need all the room there is. */
-    val isFine: Boolean = isLaidOn || wholes.any { it.kind == PieceKind.FORM }
+    val isFine: Boolean = isLaidOn || isTypedOn
 
     /** Whether strips to read, one under another, are all there is. */
     private val isAllStrips = view.piles.isNotEmpty() && view.piles.all { it.kind == PieceKind.STRIP }
 
-    /** Whether on a phone on its side it has one that is given all the height, with the seats beside it. */
+    /** Whether it has one that is given all the height wherever the seats are beside it. */
     val isBoardBeside: Boolean = board != null || isFine || isAllStrips || wholes.any { it.kind.isLive }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
     private val chains = view.chains
@@ -586,37 +589,36 @@ fun isBeside(width: Dp, height: Dp): Boolean = width > height && height < ShortW
 /** The width that the seats need beside a board that has all the rest, where there is height for what they have to be one under another. */
 internal val BesideTall = 190.dp
 
-/** About the height that the names of the seats over and under a board take, with what is said and what they can do, and that of a hand under it. */
-private val NamesAround = 220.dp
+/** About how high the names over and under a board are, with what is said and what can be done there, in lines of a pile's name, and how high a hand is under it. */
+private const val LINES_AROUND = 14
 private val HandUnder = 50.dp
 
-/** About as much as all that is over and under a board [width] wide takes. */
-private fun TablePlan.aroundBoard(width: Dp): Dp = NamesAround + besideBoard(width, name = 16.dp) + besideShared + if (hand == null) 0.dp else HandUnder
+/** About as much as all that is over and under a board [width] wide takes, where a pile's [name] is so high. */
+private fun TablePlan.aroundBoard(width: Dp, name: Dp): Dp = name * LINES_AROUND + besideBoard(width, name) + besideShared + if (hand == null) 0.dp else HandUnder
 
 /**
  * How wide the seats are where they are drawn beside what [plan] is played on, in a [room] that has height to spare, or null where that would be no
- * larger so than between them, or have less of the room than they do, and on a phone held upright.
+ * larger so than between them, and on a phone held upright. A pile's [name] is so high.
  */
-internal fun seatsBeside(plan: TablePlan, room: DpSize, here: Seat?): Dp? {
-    val share = max(BesideTall, room.width * 2 / 5)
+internal fun seatsBeside(plan: TablePlan, room: DpSize, name: Dp, here: Seat?): Dp? {
+    if (!plan.isBoardBeside || room.width < ShortWindow) return null
+
+    val across = room.width - Gap * 2
+    val share = room.width * 2 / 5
     // A hand has the width that would make the room for a board wider than high
-    val least = if (plan.hand == null) BesideTall else (room.width - Gap * 2 - room.height).coerceIn(BesideTall, share)
-    val left = room.width - Gap * 2 - least
-    if (!plan.isBoardBeside || left < least || room.width < ShortWindow) return null
+    val least = if (plan.isTypedOn) LeastKeys else if (plan.hand == null) BesideTall else (across - room.height).coerceIn(BesideTall, share)
 
-    fun played(width: Dp, height: Dp) = DpSize(width, height).let { plan.board?.run { lyingIn(it).fitted(it) } ?: Wholes(plan.wholes, width, height, here).size }
+    fun played(room: DpSize, board: Board?) = board?.fitted(room) ?: Wholes(plan.wholes, room.width, room.height, here).size
 
-    val beside = played(left, room.height)
-    val between = played(min(room.width, WidestTable), min(room.height, TallestTable) - plan.aroundBoard(room.width))
-
+    val beside = DpSize(across - least, room.height).let { played(it, plan.board?.lyingIn(it)) }
+    val between = played(DpSize(min(room.width, WidestTable), room.height - plan.aroundBoard(room.width, name)), plan.board)
     if (beside.width.value * beside.height.value <= between.width.value * between.height.value) return null
 
-    return (room.width - Gap * 2 - beside.width).coerceIn(least, if (plan.hand == null) share else Dp.Infinity)
+    return (across - beside.width).coerceIn(least, if (plan.hand == null) max(least, share) else Dp.Infinity)
 }
 
 /** As much of a tablet as a table takes, in the middle of it: cards are no larger there, and would only lie farther apart. */
 internal val WidestTable = 640.dp
-internal val TallestTable = 960.dp
 
 /** What its player sees of themselves only while they peek. */
 val TableView.secretFacts: List<String> get() = facts.filter { it.isSecret && it.seats.isEmpty() }.map { it.words }

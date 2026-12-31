@@ -2,16 +2,13 @@ package com.sqftware.gamenight
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.games.catalog.Catalog
-import com.sqftware.gamenight.games.tictactoe3d.TicTacToe3D
 import com.sqftware.gamenight.table.GameCategory
-import com.sqftware.gamenight.table.PilePlace
-import com.sqftware.gamenight.table.Rules
-import com.sqftware.gamenight.table.Seat
+import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PrintedBoard
+import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.ui.table.pileTag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,10 +47,9 @@ class CarScreensTest : PhonesNearby() {
         compose.tap("Pass this phone")
         compose.tap("Start")
 
-        val spaces = TicTacToe3D.run { view(start(2, Rules.DEFAULT.with(fourthOption, true), 0), Seat(0)) }.piles.filter { it.place is PilePlace.Cell }
-        val board = spaces.map { compose.onNodeWithTag(pileTag(it.id)).getUnclippedBoundsInRoot() }
+        val board = PrintedBoard.SHELF_SETS.outlines.keys.map { compose.boundsOf(pileTag(PileId(it))) }
 
-        assertTrue("half as wide as the screen", board.maxOf { it.right } - board.minOf { it.left } > 306.dp)
+        assertTrue("half as wide as the screen", board.maxOf { it.right } - board.minOf { it.left } > compose.activity.resources.displayMetrics.widthPixels / 2)
         assertFalse("a name has room", compose.onNodeWithText("Player 1", useUnmergedTree = true).fetchSemanticsNode().layout.isLineEllipsized(0))
     }
 

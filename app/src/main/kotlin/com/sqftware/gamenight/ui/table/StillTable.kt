@@ -52,6 +52,7 @@ import com.sqftware.gamenight.platform.restAfter
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalFirstTime
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.SmallestPhone
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.phone.screenHeight
 import com.sqftware.gamenight.ui.pieces.LocalInLesson
@@ -63,9 +64,6 @@ import kotlinx.coroutines.delay
 
 /** The screen an [Example] is drawn on, as a phone's held upright. */
 private val Phone = DpSize(400.dp, 800.dp)
-
-/** The smallest that a table is drawn for, where its pieces are the largest beside it. */
-private val SmallestPhone = DpSize(360.dp, 640.dp)
 
 /** As much of the screen's height as it takes at most, for what is said under it to be in view with it. */
 private const val MOST_OF_THE_HEIGHT = 0.6f

@@ -74,6 +74,7 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -131,6 +132,9 @@ fun Modifier.readable(widest: Dp = Readable): Modifier = fillMaxWidth().wrapCont
 
 private val Margin = 12.dp
 private val Fade = 32.dp
+
+/** The smallest phone that everything is drawn for, held upright, where pieces are the largest beside it. */
+val SmallestPhone = DpSize(360.dp, 640.dp)
 
 /** Less high than this, as a phone on its side is, a window has no height to spare. */
 val ShortWindow = 480.dp

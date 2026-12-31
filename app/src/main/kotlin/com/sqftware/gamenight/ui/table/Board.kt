@@ -319,6 +319,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
     val isMeshed = cells.values.any { it.kind.look.isMeshed }
 
+    /** Whether it is made of the pieces laid on it, and so grows as it is played. */
+    private val isGrowing = isMap || print == null && (isMeshed || cells.keys.any { it.isTriangle })
+
     val ground = when {
         outlines.isNotEmpty() -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
         printed?.isFramed == false -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f) { Modifier.pictured(printed, cells.keys) }
@@ -484,6 +487,13 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** Whether there is a dot where the upper left corner of [cell] is. */
     fun isDotted(cell: PilePlace.Cell): Boolean = cell.shade == Shade.FELT && cell.column in listOf(DOTTED, columns - DOTTED) && cell.row in listOf(DOTTED, rows - DOTTED)
 
+    /** How large it is with its frame in a [room], before anything on it is given more height than its cells have. One that grows has all of that from the start. */
+    fun fitted(room: DpSize): DpSize = when {
+        isGrowing -> room
+        print != null -> height(room.width, room.height).let { DpSize((it - frame * 2) * print.columns / print.rows + frame * 2, it) }
+        else -> size(cell(room.width, room.height), height = 0.dp) + DpSize(frame * 2, frame * 2)
+    }
+
     /** Its size without its frame: cloth to throw dice on is up to twice as deep as a cell, if [height] allows, and a fan has all of that. */
     fun size(cell: DpSize, height: Dp): DpSize {
         val least = cell.height * extent.height
@@ -491,9 +501,6 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
         return DpSize(cell.width * extent.width, if (isFanned) max(least, room) else if (isLined) room.coerceIn(least, least + cell.height) else least)
     }
-
-    /** How large it is with its frame in a [room], before anything on it is given more height than its cells have. */
-    fun fitted(room: DpSize): DpSize = if (isMap) room else cell(room.width, room.height).let { DpSize(it.width * extent.width, it.height * extent.height) + DpSize(frame * 2, frame * 2) }
 
     /** How wide it is with its frame, if it is as high as [room]. A printed board and what is laid out in its place take as much, for all to stay where it is. */
     fun width(room: Dp): Dp = if (print != null) room * maxOf(print.columns, print.rows) / print.rows else cell(Dp.Infinity, room).width * extent.width + frame * 2

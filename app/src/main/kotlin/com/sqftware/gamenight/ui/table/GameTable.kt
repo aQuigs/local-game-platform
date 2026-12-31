@@ -107,6 +107,9 @@ import kotlin.math.min
 /** A card in a hand that has room for it is this much wider than one on the table may be, and one at another player's seat as much narrower. */
 internal const val NEARER = 1.4f
 
+/** And as much of its height. */
+private val TallestTable = 960.dp
+
 /** Beside a board, a seat across the table that is narrower than this has as much height for what is said of it. */
 private val Crowded = 60.dp
 
@@ -389,7 +392,8 @@ private fun OpenTable(
     BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, touches, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
         val isOnSide = isBeside(maxWidth, maxHeight)
         // Kept while it is played, for nothing to change sides as what is laid out grows
-        val seated = remember(maxWidth, maxHeight, plan.isBoardBeside, ui.view.board, plan.wholes.map { it.kind }) { if (isOnSide) null else seatsBeside(plan, DpSize(maxWidth - Margin * 2, maxHeight - Margin - Gap), ui.here) }
+        val name = with(LocalDensity.current.amongTheCards()) { MaterialTheme.typography.pileName.lineHeight.toDp() }
+        val seated = remember(maxWidth, maxHeight, name, plan.isBoardBeside, ui.view.board, plan.wholes.map { it.kind }) { if (isOnSide) null else seatsBeside(plan, DpSize(maxWidth - Margin * 2, min(maxHeight, TallestTable) - Margin - Gap), name, ui.here) }
         val beside = isOnSide || seated != null
 
         // Over the seats there is height for the marks, which leave what is beside them the width
@@ -547,7 +551,7 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
     val said = said(plan, strips, ui, LocalDensity.current)
 
     BoxWithConstraints(modifier) {
-        val room = maxHeight - said - Gap - if (plan.shared in strips) plan.besideShared else 0.dp
+        val room = maxHeight - said - Gap - plan.besideShared
         val sheet = ui.view.sheet?.let { it.height(plan.seats.size, maxWidth, room) + Gap } ?: 0.dp
         // A board leaves what is drawn whole beside it enough to make out, and that takes no more than the board leaves
         val beside = board?.let { plan.besideBoard(maxWidth, name, spare = room - it.height(maxWidth * AMPLE, Dp.Infinity), strips) } ?: 0.dp
