@@ -1004,6 +1004,9 @@ games.ratscrew.RatScrewState slaps:cards.SlapTable rules:kotlinx.serialization.C
 games.rebound.Puck dye:table.Dye by:table.Seat at:table.Vector speed:table.Vector= isDown:kotlin.Boolean=
 games.rebound.ReboundState first:kotlin.Int scores:map<list<table.Seat>,kotlin.Int> pucks:list<games.rebound.Puck>= step:games.rebound.Step= clacks:kotlin.Int= knocks:kotlin.Int= drops:kotlin.Int= downAtPush:kotlin.Int= said:table.Notice?=
 games.rebound.Step AIM ROLL SCORED
+games.regicide.Attack value:kotlin.Int suits:list<table.Suit>
+games.regicide.RegicideState table:cards.TableOf<card> seed:kotlin.Long turn:table.Seat= stage:games.regicide.Stage= attack:games.regicide.Attack?= damage:kotlin.Int= spades:kotlin.Int= isImmune:kotlin.Boolean= yielders:list<table.Seat>= said:table.Notice?=
+games.regicide.Stage ATTACK HEAL DRAW STRIKE DEFEATED DEFEND NAME WON LOST
 games.resistance.ResistanceState roles:list<table.Print> leader:table.Seat seed:kotlin.Long stage:table.MissionStage= team:list<table.Seat>= votes:map<table.Seat,kotlin.Boolean>= cards:list<table.Print>= rejections:kotlin.Int= results:list<table.Mission>= notice:table.Notice?=
 games.reversi.ReversiState black:table.Seat discs:map<table.Square,table.Seat> turn:table.Seat= last:table.Square?= caught:list<list<table.Square>>= winners:list<table.Seat>= said:table.Notice?= players:kotlin.Int=
 games.ringer.Marble radius:kotlin.Double at:table.Vector speed:table.Vector= isHeld:kotlin.Boolean= spins:table.Vector3= turned:table.Quaternion=
@@ -1377,6 +1380,7 @@ rules.psychologicaljiujitsu jiujitsu.cancel=false jiujitsu.cancel=true
 rules.puppyracers
 rules.quiddler quiddler.bonus=0 quiddler.bonus=1 quiddler.bonus=2
 rules.rebound
+rules.regicide
 rules.reversi showMoves=false showMoves=true
 rules.ringer ringer.kill=false ringer.kill=true
 rules.risk risk.thirty=false risk.thirty=true risk.rising=false risk.rising=true risk.anywhere=false risk.anywhere=true risk.defense=false risk.defense=true risk.claim=false risk.claim=true risk.fortieth=false risk.fortieth=true

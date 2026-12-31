@@ -410,7 +410,7 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         val across = if (pile.layout == PileLayout.ROW) whole.width else size.width * cell.columns
         val long = if (pile.layout == PileLayout.ROW || pile.isFannedToEnd(cell)) whole.height - corner.y else size.height * cell.rows
         val box = DpRect(corner, DpSize(across, long))
-        if (pile.layout == PileLayout.FAN) return fanned(pile, size.width * minOf(cell.columns, cell.rows), box)
+        if (pile.layout == PileLayout.FAN) return fanned(pile, size.width * minOf(cell.columns, cell.rows), box, isAcross = cell.columns > cell.rows)
         if (cell.dye != null) return inRows(pile, size, box, above = PRINT)
         if (cell.isBare) return inRows(pile, size, box, isLarge = cell.shade == Shade.SPACE || cell.shade == Shade.CHOICE && print == null)
         if (marquee != null) return marquee.spread(cell, pile, size, box)
@@ -426,11 +426,10 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     }
 
     /** Each piece on the one before, in a place so [wide], from the top of its [box] down or along it, and all of them closer together where there would be no room. */
-    private fun fanned(pile: PileView, wide: Dp, box: DpRect): Spread {
+    private fun fanned(pile: PileView, wide: Dp, box: DpRect, isAcross: Boolean): Spread {
         val aspect = pile.kind.look.aspect
         val piece = wide * pile.kind.look.inCell
         val inset = (wide - piece) / 2
-        val isAcross = box.width > box.height
         val room = if (isAcross) box.width - wide else box.height - wide * aspect
         val starts = pile.pieces.dropLast(1).runningFold(0f) { start, under -> start + if (under == null) BACK_SHOWS else FACE_SHOWS }
         val step = if (starts.last() == 0f) piece else min(piece, room / starts.last())
@@ -438,8 +437,8 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
         return Spread(box, box, piece, at = { (step * starts[it]).let { start -> if (isAcross) DpOffset(inset + start, inset * aspect) else DpOffset(inset, inset * aspect + start) } })
     }
 
-    /** Whether it has all the height there is. */
-    private fun PileView.isFannedToEnd(cell: PilePlace.Cell) = layout == PileLayout.FAN && cell.row + cell.rows == rows
+    /** Whether it hangs down to the foot of the table, and so has all the height there is. */
+    private fun PileView.isFannedToEnd(cell: PilePlace.Cell) = layout == PileLayout.FAN && cell.row + cell.rows == rows && cell.rows > cell.columns
 
     /** Its pieces side by side in the middle of its [box], as close as the breadth of the [Token]s of their sheet lets them, in as many rows as leave them widest, or if they are only moved about a board and not [isLarge] two cells or what a printed one has for them, with so much of it left [above] them. */
     private fun inRows(pile: PileView, size: DpSize, box: DpRect, above: Float = 0f, isLarge: Boolean = false): Spread {
