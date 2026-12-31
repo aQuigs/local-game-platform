@@ -566,8 +566,9 @@ class KickbackTest {
         assertEquals(before.progress[1].order[1], after.progress[1].current)
         assertEquals(listOf("Goals 1", "Draws 4 next turn"), after.facts(of = a))
 
-        assertEquals("the goal it lost", mapOf(0 to Glow.WON, 1 to Glow.THREATENED), after.goalsSeen(of = b, by = a).glow)
-        assertEquals(mapOf(0 to Glow.WON), after.copy(turn = c, draws = 1).drawing().goalsSeen(of = b, by = a).glow)
+        val next = after.copy(turn = c, draws = 1).drawing()
+        assertEquals("the goal it lost, and the one just done", listOf(mapOf(1 to Glow.THREATENED), mapOf(0 to Glow.WON)), listOf(b, a).map { after.goalsSeen(of = it, by = a).glow })
+        assertEquals("until the next draw", listOf(emptyMap<Int, Glow>(), emptyMap()), listOf(b, a).map { next.goalsSeen(of = it, by = a).glow })
     }
 
     @Test
@@ -925,7 +926,7 @@ class KickbackTest {
     fun aHouseRuleHasAGoalLockTheOneBeforeItSoThatNobodyLosesTwoInARow() {
         val theirs = on(THREE_OF_A_KIND, finished = 1)
         fun state(locks: Boolean) = game("7H 7C 7S 8S 8D KH KC 5H 6C 10D JC", "6H", progress = listOf(theirs, on(FLUSH)), rules = Rules.DEFAULT.with(Kickback.lockOption, locks)).playing("7H 7C 7S")
-        assertEquals("the one before, and only by the rule", listOf(emptySet(), setOf(0)), listOf(false, true).map { state(it).goalsSeen(of = a, by = b).tags.keys })
+        assertEquals("the one before, and only by the rule", listOf(listOf("✓", "✓"), listOf("🔒", "✓")), listOf(false, true).map { state(it).goalsSeen(of = a, by = b).signs().take(2) })
 
         val third = state(true).progress[0].finishing(true)
         assertEquals("all but the last", listOf(true, true, false), List(3, third::isLocked))
@@ -937,13 +938,18 @@ class KickbackTest {
 
     @Test
     fun theGoalsShowWhatIsFinishedLockedAndCurrent() {
-        val state = game("5H", "6H", progress = listOf(Progress(), Progress().finishing().finishing().knockedBack().finishing()))
-        val seen = state.goalsSeen(of = b, by = a)
+        val onThird = Progress().finishing().finishing().knockedBack().finishing()
+        val lostTwo = onThird.finishing().finishing().knockedBack().knockedBack()
+        fun seen(theirs: Progress) = game("5H", "6H", progress = listOf(Progress(), theirs)).goalsSeen(of = b, by = a)
 
-        assertEquals(setOf(0, 1), seen.glow.keys)
-        assertEquals(setOf(1), seen.tags.keys)
-        assertEquals("all past the current one", setOf(3, 4), seen.faded)
+        assertEquals(listOf("✓", "🔒", "", "", ""), seen(onThird).signs())
+        assertEquals("one is on a goal that it has lost, with another ahead", listOf("✓", "🔒", "↩", "↩", ""), seen(lostTwo).signs())
+        assertEquals("all but the current one", setOf(0, 1, 3, 4), seen(onThird).faded)
+        assertEquals("only what has just changed is lit", emptyMap<Int, Glow>(), seen(onThird).glow)
     }
+
+    /** What the sign on each of these goals is, or nothing. */
+    private fun PileView.signs() = pieces.indices.map { tags[it]?.text.orEmpty() }
 
     @Test
     fun eachSetThatKnocksSomeoneBackBringsTwoMoreCardsNextTurnAlone() {

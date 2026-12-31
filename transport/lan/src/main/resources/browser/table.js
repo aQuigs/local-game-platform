@@ -27,7 +27,7 @@ import { cornersOf, litPrint, space } from './outlined.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
-import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isKept, isShuffled, isSolid, lookOf, orderWords, spokenBets, tokenAt } from './pieces.js';
+import { LOOKS, ORDERS, SUITS, breadthOf, cardOf, deckOf, drawBets, drawCard, drawChips, drawDie, drawPiece, drawStacks, haveOrders, isKept, isShuffled, isSolid, lookOf, marks, orderWords, spokenBets, tokenAt } from './pieces.js';
 import { pond } from './pond.js';
 import { BACKS, PRINTS } from './prints.js';
 import { onRack, untouched } from './rack.js';
@@ -358,18 +358,6 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         const key = keyOf(pile.id), open = () => act.open(key);
 
         return (isToRead(pile) || key === opened) && { tabindex: 0, onclick: ({ target }) => target.closest('button') || open(), onkeydown: ({ key: pressed, target, currentTarget }) => pressed === 'Enter' && target === currentTarget && open() };
-    };
-
-    // As the app's `Tag.isWord`
-    const isWord = ({ text }) => text.length > 3;
-
-    const marks = (pile, position) => {
-        const tag = pile.tags?.[position];
-
-        return [
-            pile.counters?.[position] && h('span', { class: `counters ${pile.kind === 'TOKEN' ? 'over' : ''}` }, `${pile.counters[position]}`),
-            tag && h('span', { class: `tag ${tag.dye ?? ''} ${isWord(tag) ? 'word' : ''}`, style: style({ ...(tag.dye && { dye: `var(--${tag.dye.toLowerCase()})` }), letters: tag.text.length }) }, tag.text),
-        ];
     };
 
     const isFanned = (pile) => isHand(pile) && pile !== hand && pile.pieces.every((card) => !card);

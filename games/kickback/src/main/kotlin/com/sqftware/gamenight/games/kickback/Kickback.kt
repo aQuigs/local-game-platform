@@ -93,6 +93,9 @@ data class Effects(val by: Seat, val made: Goal, val goals: List<Seat>, val done
 
     /** How many goals each of the others has lost by it so far. */
     val setBack: Map<Seat, Int> get() = goals.take(done).filter { it != by }.groupingBy { it }.eachCount()
+
+    /** How many goals [seat] has moved on by it so far, or back if that is below zero. */
+    fun moved(seat: Seat): Int = goals.take(done).count { it == seat } * if (seat == by) 1 else -1
 }
 
 /**
@@ -260,7 +263,7 @@ object Kickback : CardGame<KickbackState> {
      * order, none is current, and only their own seat sees them.
      */
     private fun KickbackState.goalsOf(seat: Seat, isOwn: Boolean): PileView {
-        val goals = progress[seat.index].laid(goals(seat), rules.long, setBack = effects?.setBack?.get(seat) ?: 0).copy(place = if (isOwn || progress.size == 2) PilePlace.InMiddle else PilePlace.AtSeat)
+        val goals = progress[seat.index].laid(goals(seat), rules.long, moved = effects?.moved(seat) ?: 0).copy(place = if (isOwn || progress.size == 2) PilePlace.InMiddle else PilePlace.AtSeat)
         if (!isOrdering) return goals
         if (!isOwn) return goals.copy(pieces = List(rules.toFinish) { null }, faded = emptySet())
 
@@ -538,7 +541,7 @@ object Kickback : CardGame<KickbackState> {
     /** With these [effects] of the last set, saying what it has come to so far. */
     private fun KickbackState.telling(effects: Effects): KickbackState {
         val (by, made, goals, done) = effects
-        val finishes = progress[by.index].run { order.take(finished) }.takeLast(goals.take(done).count { it == by })
+        val finishes = progress[by.index].run { order.take(finished) }.takeLast(effects.moved(by))
         val hit = effects.setBack.map { (seat, many) -> seat.named + times(many) }.listed()
         val finished = finishes.map { it.says }.listed() + if (finishes.none { it.isSet }) " with ${made.says}" else ""
 

@@ -10,6 +10,7 @@ import com.sqftware.gamenight.games.kickback.Kickback.toFinish
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Count
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Glow
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
@@ -207,17 +208,31 @@ data class Progress(val order: List<Goal> = Goal.entries.take(TO_FINISH), val fi
 
     fun knockedBack(): Progress = copy(finished = finished - 1, lost = lost + order[finished - 1])
 
-    /** As it lies on the table: what is finished is lit, with a lock on what cannot be lost, or in red if it was [setBack] so many just now, and what comes after the current goal is to look past. */
-    fun laid(id: PileId, long: Int, setBack: Int = 0): PileView = PileView(
-        id,
-        "Goals",
-        PileLayout.ROW,
-        order.map { it.card(long) }.faces,
-        deck = Deck.GOALS,
-        faded = (finished + maxOf(1, setBack) until order.size).toSet(),
-        glow = (0 until finished).associateWith { Glow.WON } + (finished until finished + setBack).associateWith { Glow.THREATENED },
-        tags = order.indices.filter(::isLocked).associateWith { Tag("🔒") },
-    )
+    /**
+     * As it lies on the table: a sign says how each goal stands, and all but the current one are to look past, except those just done or lost, which are lit. It has
+     * [moved] on by so many of them, or back if that is below zero.
+     */
+    fun laid(id: PileId, long: Int, moved: Int = 0): PileView {
+        val glow = (finished - moved until finished).associateWith { Glow.WON } + (finished until finished - moved).associateWith { Glow.THREATENED }
+
+        return PileView(
+            id,
+            "Goals",
+            PileLayout.ROW,
+            order.map { it.card(long) }.faces,
+            deck = Deck.GOALS,
+            faded = order.indices.toSet() - glow.keys - finished,
+            glow = glow,
+            tags = order.indices.mapNotNull { at -> signOf(at)?.let { at to it } }.toMap(),
+        )
+    }
+
+    private fun signOf(at: Int): Tag? = when {
+        isLocked(at) -> Tag("🔒")
+        at < finished -> Tag("✓", Dye.GREEN)
+        order[at] in lost -> Tag("↩", Dye.BLUE)
+        else -> null
+    }
 
     fun swapped(one: Int, other: Int): Progress = copy(order = order.with(one, order[other]).with(other, order[one]))
 

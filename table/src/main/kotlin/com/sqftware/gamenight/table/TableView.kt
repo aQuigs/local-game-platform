@@ -505,10 +505,10 @@ data class PileView(
     val isToBetOn: Boolean get() = kind == PieceKind.CASINO_CHIP && pieces.isEmpty()
 }
 
-/** A few letters on a card, or a word at its foot, on the color of a [dye] where that is part of what they say. */
+/** A few letters on a card, a word at its foot, or a sign there that [BoardPictures] has, some in colors of their own, on that of a [dye] where it is part of what they say. */
 @Serializable
 data class Tag(val text: String, val dye: Dye? = null) {
-    /** Whether it is as wide as its card, and so hangs below it. The page has the same in `table.js`. */
+    /** Whether it is as wide as its card, and so hangs below it. The page has the same in `pieces.js`. */
     val isWord: Boolean get() = text.length > FEW_LETTERS
 
     private companion object {

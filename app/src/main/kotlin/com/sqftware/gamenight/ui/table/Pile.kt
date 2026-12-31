@@ -112,9 +112,6 @@ internal val Ring = 2.dp
 /** How much smaller a card is drawn that lies sideways, for its place to be as wide as it was with little of it over those beside it. */
 private const val SIDEWAYS = 0.8f
 
-/** How much is seen of what is told of a card to look past. */
-private const val FADED_TAG = 0.5f
-
 /** How much is seen in a hand of a piece that is tried on the board. */
 private const val TRIED = 0.3f
 
@@ -505,7 +502,7 @@ fun PilePiece(pile: PileView, position: Int, width: Dp, touch: Touch?, modifier:
         step,
     )
     rolling?.let { pile.Face(it.was, width, modifier.then(it.rolling(isComing = false)), speaks = false, dimmed, step) }
-    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * shows).zIndex(1f), Modifier.testTag(tagTag(pile.id, position)).unlessDragged(PiecePlace(pile.id, position)).alpha(if (position in pile.faded) FADED_TAG else 1f)) }
+    pile.tags[position]?.let { CardTag(it, width, modifier.offset(y = -lift).size(width, width * shows).zIndex(1f), Modifier.testTag(tagTag(pile.id, position)).unlessDragged(PiecePlace(pile.id, position))) }
 }
 
 /** Turned a quarter in its place, or back, for all to see it go. */
