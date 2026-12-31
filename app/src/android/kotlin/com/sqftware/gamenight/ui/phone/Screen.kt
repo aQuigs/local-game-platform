@@ -8,12 +8,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sqftware.gamenight.isOnPhone
 
 @Composable
 fun screenHeight(): Dp = LocalConfiguration.current.screenHeightDp.dp
+
+/** Whether the screen can lie between its players, as a phone's can and a car's cannot. */
+@Composable
+fun liesFlat(): Boolean = LocalContext.current.isOnPhone
 
 /** Asks the player for a permission by its name, and hears whether they gave it. */
 @Composable

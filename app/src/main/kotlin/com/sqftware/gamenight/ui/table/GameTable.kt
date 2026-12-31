@@ -236,7 +236,8 @@ private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () 
     val line = Modifier.zIndex(1f).reaching(Out)
 
     if (isUpright) {
-        Column(line.padding(start = Gap).width(MarkSize), Arrangement.spacedBy(Gap)) {
+        // Down the side there is room for each to be touched as largely as any button, however small it is drawn
+        Column(line.padding(start = Gap).width(MarkSize), Arrangement.spacedBy(Touchable - MarkSize)) {
             if (isEmpty) return@Column
 
             menu()

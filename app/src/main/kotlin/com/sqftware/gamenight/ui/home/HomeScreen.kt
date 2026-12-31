@@ -1,13 +1,17 @@
 package com.sqftware.gamenight.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -84,19 +88,22 @@ fun HomeScreen(
         },
     ) {
         PausedGames(paused.associateWith { Resumption() }, onResume, onDelete = onDelete)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (rejoinable == null) {
-                Button(onClick = onJoin, Modifier.weight(1f)) { Text(stringResource(R.string.home_join)) }
-            } else {
-                OutlinedButton(onClick = onJoin) { Text(stringResource(R.string.home_join)) }
-                val label = stringResource(R.string.home_rejoin, LocalResources.current.wordsFor(rejoinable).table)
-                RejoinButton(label, rejoinable, isLive, onRejoin = { onAccept(rejoinable) }, onTell, Modifier.weight(1f))
-            }
-        }
+        BoxWithConstraints {
+            val hasRoom = maxWidth >= ThreeAbreast * LocalDensity.current.fontScale
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onHost, Modifier.weight(1f)) { Text(stringResource(R.string.home_host), textAlign = TextAlign.Center) }
-            Surprise(games, filter, onFilter, leftOut, onLeaveOut, onPick, Modifier.weight(1f))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (rejoinable == null) {
+                    Button(onClick = onJoin, if (hasRoom) Modifier.weight(1f) else Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
+                } else {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                        OutlinedButton(onClick = onJoin) { Text(stringResource(R.string.home_join)) }
+                        val label = stringResource(R.string.home_rejoin, LocalResources.current.wordsFor(rejoinable).table)
+                        RejoinButton(label, rejoinable, isLive, onRejoin = { onAccept(rejoinable) }, onTell, Modifier.weight(1f))
+                    }
+                }
+                Button(onClick = onHost, Modifier.weight(1f)) { Text(stringResource(R.string.home_host), textAlign = TextAlign.Center) }
+                Surprise(games, filter, onFilter, leftOut, onLeaveOut, onPick, Modifier.weight(1f))
+            }
         }
 
         GameList(games, filter, onFilter, favorites, category, onCategory, onPick, onFavorite)
@@ -115,6 +122,9 @@ fun HomeScreen(
         opened != null -> JoinOffer(opened, onAccept, onDismiss = { onPutOff(opened) }, onClose = { onCloseOffer(opened) })
     }
 }
+
+/** How wide a line has room for three buttons, as on a phone on its side or in a car, where the games would otherwise start out of view. */
+private val ThreeAbreast = 480.dp
 
 @Composable
 private fun JoinOffer(table: OpenTable, onAccept: (OpenTable) -> Unit, onDismiss: () -> Unit, onClose: () -> Unit = onDismiss) = OfferDialog(
