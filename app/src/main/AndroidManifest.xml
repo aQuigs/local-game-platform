@@ -13,7 +13,7 @@
              picked and what is open over the table are kept -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|touchscreen|colorMode"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>

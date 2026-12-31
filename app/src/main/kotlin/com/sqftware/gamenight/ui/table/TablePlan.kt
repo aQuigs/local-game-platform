@@ -378,9 +378,8 @@ private val List<Group>.hasCards get() = any { group -> group.spots.any { it.pil
 /**
  * Which piles lie where, as seen from the first seat played on this device: that seat is near, and the others far, in turn. A device that
  * only watches sees it from the first seat, whose piles lie as a far seat's do, its hand among them. Its board is seen whole where it [seesWhole], and after its player's [turns], and what lies in the middle takes more of its height where it [isTall].
- * One that [liesFlat] is read from across the table by the other seats played on it.
  */
-class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap(), isAhead: Boolean = false, isTall: Boolean = true, turns: List<String> = emptyList(), private val liesFlat: Boolean = true) {
+class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrder = HandOrder.RANK, racks: Racks = Racks(), played: Set<PiecePlace> = emptySet(), seesWhole: Boolean = false, private val handled: Map<Seat, Handling> = emptyMap(), isAhead: Boolean = false, isTall: Boolean = true, turns: List<String> = emptyList()) {
     val near: SeatUi = seats.firstOrNull { it.here } ?: seats.first()
     private val far = seats.inTurnFrom(near).drop(1)
 
@@ -561,7 +560,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
         // The place of one who has played nothing yet, over their name
         val open = if (isInGrid && spots.all { it.vacant }) spots.firstOrNull { !it.pile.isForChips } else null
 
-        return Group(seat, spots.map { if (it === open) it.copy(isPlaceSeen = true) else it }, joined = place == PilePlace.InMiddle, turned = liesFlat && seat.here && seat != near)
+        return Group(seat, spots.map { if (it === open) it.copy(isPlaceSeen = true) else it }, joined = place == PilePlace.InMiddle, turned = seat.here && seat != near)
     }
 
     private fun spots(seat: Seat?, lies: (PileView) -> Boolean) = piles.filter { it.id.seat == seat && lies(it) }.map { pile ->

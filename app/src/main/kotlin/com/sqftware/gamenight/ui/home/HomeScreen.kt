@@ -2,9 +2,9 @@ package com.sqftware.gamenight.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -89,24 +89,20 @@ fun HomeScreen(
     ) {
         PausedGames(paused.associateWith { Resumption() }, onResume, onDelete = onDelete)
         BoxWithConstraints {
-            val isOneLine = rejoinable == null && maxWidth >= ThreeAbreast * LocalDensity.current.fontScale
-            val others: @Composable RowScope.() -> Unit = {
-                Button(onClick = onHost, Modifier.weight(1f)) { Text(stringResource(R.string.home_host), textAlign = TextAlign.Center) }
-                Surprise(games, filter, onFilter, leftOut, onLeaveOut, onPick, Modifier.weight(1f))
-            }
+            val hasRoom = maxWidth >= ThreeAbreast * LocalDensity.current.fontScale
 
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (rejoinable == null) {
-                        Button(onClick = onJoin, Modifier.weight(1f)) { Text(stringResource(R.string.home_join)) }
-                    } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (rejoinable == null) {
+                    Button(onClick = onJoin, if (hasRoom) Modifier.weight(1f) else Modifier.fillMaxWidth()) { Text(stringResource(R.string.home_join)) }
+                } else {
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         OutlinedButton(onClick = onJoin) { Text(stringResource(R.string.home_join)) }
                         val label = stringResource(R.string.home_rejoin, LocalResources.current.wordsFor(rejoinable).table)
                         RejoinButton(label, rejoinable, isLive, onRejoin = { onAccept(rejoinable) }, onTell, Modifier.weight(1f))
                     }
-                    if (isOneLine) others()
                 }
-                if (!isOneLine) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), content = others)
+                Button(onClick = onHost, Modifier.weight(1f)) { Text(stringResource(R.string.home_host), textAlign = TextAlign.Center) }
+                Surprise(games, filter, onFilter, leftOut, onLeaveOut, onPick, Modifier.weight(1f))
             }
         }
 

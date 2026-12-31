@@ -1,11 +1,15 @@
 package com.sqftware.gamenight
 
+import android.hardware.display.DisplayManager
+import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.sqftware.gamenight.games.war.War
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.table.pileTag
@@ -36,6 +40,36 @@ class MainActivityTest {
 
         compose.onNodeWithContentDescription("Player 1: Deck, 25 cards").assertExists()
     }
+
+    @Test
+    fun aGameTakenToACarsScreenIsDrawnLargerThereAndAsItWasBackOnThePhone() {
+        val phone = shown()
+        val deck = pileTag(War.deck(Seat(0)))
+        compose.tap("War")
+        compose.dealHere()
+        compose.onNodeWithTag(deck).assertExists()
+
+        try {
+            shell("settings put global overlay_display_devices 800x480/160")
+            val displays = checkNotNull(compose.activity.getSystemService(DisplayManager::class.java))
+            compose.waitUntil("a second display", 5_000) { displays.displays.size > 1 }
+
+            for ((display, density) in listOf(displays.displays.last().displayId to 213, phone)) {
+                shell("am start --display $display -n ${compose.activity.componentName.flattenToString()}")
+                compose.waitUntil("the app on display $display at $density dpi", 5_000) { shown() == display to density }
+            }
+        } finally {
+            shell("settings delete global overlay_display_devices")
+        }
+
+        compose.waitUntil("the game", 5_000) { compose.onAllNodesWithTag(deck).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+    }
+
+    /** The display that the app is on, and how dense it is drawn there. */
+    private fun shown() = compose.activity.run { display.displayId to resources.configuration.densityDpi }
+
+    private fun shell(command: String) =
+        AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)).use { it.readBytes() }
 
     @Test
     fun aPlayerAskedWhetherToLeaveIsStillBeingAskedAfterTheScreenIsRebuilt() {

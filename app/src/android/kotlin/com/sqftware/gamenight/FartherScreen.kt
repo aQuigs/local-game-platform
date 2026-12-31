@@ -12,8 +12,11 @@ private const val LARGER = 4f / 3
 /** What the smallest phone has across, which every screen fits in. */
 private const val LEAST = 360f
 
-/** Whether this is shown on the phone's own screen, rather than on a car's. */
-internal val Context.isOnPhone get() = ContextCompat.getDisplayOrDefault(this).displayId == Display.DEFAULT_DISPLAY
+/** The screen this is shown on. */
+internal val Context.screen: Display get() = ContextCompat.getDisplayOrDefault(this)
+
+/** Whether that is the phone's own, rather than a car's. */
+internal val Context.isOnPhone get() = screen.displayId == Display.DEFAULT_DISPLAY
 
 /**
  * What to change for a screen that is not the phone's own, as a car's, or null for the phone's. It is farther from its players, so all of it is drawn
@@ -22,13 +25,13 @@ internal val Context.isOnPhone get() = ContextCompat.getDisplayOrDefault(this).d
 internal fun Context.asSeenFromFartherAway(): Configuration? {
     if (isOnPhone) return null
 
-    val screen = resources.configuration
-    val larger = (screen.smallestScreenWidthDp / LEAST).coerceIn(1f, LARGER)
+    val seen = resources.configuration
+    val larger = (seen.smallestScreenWidthDp / LEAST).coerceIn(1f, LARGER)
 
     return Configuration().apply {
-        densityDpi = (screen.densityDpi * larger).roundToInt()
-        screenWidthDp = (screen.screenWidthDp / larger).roundToInt()
-        screenHeightDp = (screen.screenHeightDp / larger).roundToInt()
-        smallestScreenWidthDp = (screen.smallestScreenWidthDp / larger).roundToInt()
+        densityDpi = (seen.densityDpi * larger).roundToInt()
+        screenWidthDp = (seen.screenWidthDp / larger).roundToInt()
+        screenHeightDp = (seen.screenHeightDp / larger).roundToInt()
+        smallestScreenWidthDp = (seen.smallestScreenWidthDp / larger).roundToInt()
     }
 }

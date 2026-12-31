@@ -193,7 +193,7 @@ private fun Held(pile: PileView, others: List<PileView>, spin: Spin, here: Set<S
             End(spin, left, Modifier)
             if (others.isNotEmpty()) SmallMats(others, ui.seats, if (others.size > 3) Smaller else Small, Modifier.padding(bottom = 4.dp))
         } else {
-            End(spin, left, Modifier.rotate(180f))
+            End(spin, left, Modifier.turned(true))
         }
         Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))) {
             Canvas(

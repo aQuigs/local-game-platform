@@ -1,12 +1,9 @@
 package com.sqftware.gamenight
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -28,6 +25,6 @@ class CarScreensTest : PhonesNearby() {
         compose.tap("War")
         compose.tap("How to play")
 
-        assertTrue(compose.onNodeWithText("Watch an example").getUnclippedBoundsInRoot().height <= 48.dp)
+        assertEquals(1, compose.onNodeWithText("Watch an example", useUnmergedTree = true).fetchSemanticsNode().layout.lineCount)
     }
 }

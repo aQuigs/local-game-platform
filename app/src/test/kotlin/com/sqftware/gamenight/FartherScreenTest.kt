@@ -1,9 +1,10 @@
 package com.sqftware.gamenight
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.hardware.display.DisplayManager
+import android.view.Display
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -16,11 +17,9 @@ import org.robolectric.shadows.ShadowDisplayManager
 class FartherScreenTest {
     private val phone = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun on(screen: String): Context {
-        val display = phone.getSystemService(DisplayManager::class.java).getDisplay(ShadowDisplayManager.addDisplay(screen))
+    private fun on(display: Int) = phone.createDisplayContext(phone.getSystemService(DisplayManager::class.java).getDisplay(display))
 
-        return phone.createDisplayContext(display)
-    }
+    private fun on(screen: String) = on(ShadowDisplayManager.addDisplay(screen))
 
     @Test
     fun aCarsScreenIsDrawnAThirdLarger() {
@@ -37,7 +36,7 @@ class FartherScreenTest {
     }
 
     @Test
-    fun thePhonesOwnScreenIsLeftAsItIs() = assertNull(phone.createDisplayContext(phone.getSystemService(DisplayManager::class.java).getDisplay(0)).asSeenFromFartherAway())
+    fun thePhonesOwnScreenIsLeftAsItIs() = assertNull(on(Display.DEFAULT_DISPLAY).asSeenFromFartherAway())
 
     @Test
     fun androidAutoFindsTheGame() {

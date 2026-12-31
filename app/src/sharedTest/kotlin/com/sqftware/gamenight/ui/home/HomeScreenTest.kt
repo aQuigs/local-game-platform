@@ -1,8 +1,11 @@
 package com.sqftware.gamenight.ui.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.pressBack
 import androidx.test.espresso.matcher.RootMatchers.isDialog
@@ -57,48 +61,51 @@ class HomeScreenTest {
     private var offersUpdate by mutableStateOf<Boolean?>(false)
     private var filter by mutableStateOf(GameFilter(sharing = false))
     private val accepted = mutableListOf<OpenTable>()
+    private var width by mutableStateOf(360.dp)
 
     private fun show(asksName: Boolean = false) = compose.show {
-        HomeScreen(
-            listOf(War, Solitaire, Kings),
-            favorites = emptySet(),
-            GameCategory.CARDS,
-            filter,
-            asksName,
-            offersUpdate,
-            onRename = { names += it },
-            onCategory = {},
-            onFilter = { filter = it },
-            onPick = { picked += it },
-            onFavorite = { _, _ -> },
-            leftOut = emptySet(),
-            onLeaveOut = { _, _ -> },
-            rejoinable = rejoinable,
-            isLive = isLive,
-            paused = emptyList(),
-            onResume = {},
-            onDelete = {},
-            onJoin = { joins++ },
-            onHost = { hosted++ },
-            considered = considered,
-            onAccept = { accepted += it },
-            onConsidered = { considered = null },
-            opened = opened,
-            onPutOff = {
-                putOff += it
-                opened = null
-            },
-            onCloseOffer = {
-                closed += it
-                opened = null
-            },
-            onStats = { stats++ },
-            onLook = { looks++ },
-            onSound = { sounds++ },
-            onUpdate = {},
-            onPutOffUpdate = { offersUpdate = false },
-            onTell = { told += it },
-        )
+        Box(Modifier.requiredWidth(width)) {
+            HomeScreen(
+                listOf(War, Solitaire, Kings),
+                favorites = emptySet(),
+                GameCategory.CARDS,
+                filter,
+                asksName,
+                offersUpdate,
+                onRename = { names += it },
+                onCategory = {},
+                onFilter = { filter = it },
+                onPick = { picked += it },
+                onFavorite = { _, _ -> },
+                leftOut = emptySet(),
+                onLeaveOut = { _, _ -> },
+                rejoinable = rejoinable,
+                isLive = isLive,
+                paused = emptyList(),
+                onResume = {},
+                onDelete = {},
+                onJoin = { joins++ },
+                onHost = { hosted++ },
+                considered = considered,
+                onAccept = { accepted += it },
+                onConsidered = { considered = null },
+                opened = opened,
+                onPutOff = {
+                    putOff += it
+                    opened = null
+                },
+                onCloseOffer = {
+                    closed += it
+                    opened = null
+                },
+                onStats = { stats++ },
+                onLook = { looks++ },
+                onSound = { sounds++ },
+                onUpdate = {},
+                onPutOffUpdate = { offersUpdate = false },
+                onTell = { told += it },
+            )
+        }
     }
 
     @Test
@@ -110,6 +117,16 @@ class HomeScreenTest {
         compose.onNodeWithText("Rejoin Ann's table").performClick()
 
         assertEquals(listOf(anns), accepted)
+    }
+
+    @Test
+    fun surpriseMeStaysOpenAsThePhoneIsTurned() {
+        show()
+        compose.tap("Surprise me")
+
+        width = 600.dp
+
+        compose.onNodeWithText("Draw again").assertExists()
     }
 
     @Test

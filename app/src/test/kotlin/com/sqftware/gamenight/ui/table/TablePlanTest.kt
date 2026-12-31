@@ -58,8 +58,8 @@ class TablePlanTest {
 
     private fun stack(name: String, seat: Seat? = null) = PileView(PileId(name, seat), name, PileLayout.STACK, List(9) { null })
 
-    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING, highToLow: List<Rank> = emptyList(), isTall: Boolean = true, liesFlat: Boolean = true) =
-        TablePlan(TableView(piles.toList(), deck = deck, highToLow = highToLow), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order, isTall = isTall, liesFlat = liesFlat)
+    private fun plan(vararg piles: PileView, here: Set<Int> = setOf(0), players: Int = 2, order: HandOrder = HandOrder.RANK, deck: Deck = Deck.PLAYING, highToLow: List<Rank> = emptyList(), isTall: Boolean = true) =
+        TablePlan(TableView(piles.toList(), deck = deck, highToLow = highToLow), seats(players).map { SeatUi(it, "P${it.index}", toAct = false, here = it.index in here) }, order, isTall = isTall)
 
     private val Group.names get() = spots.map { it.pile.id.name }
 
@@ -159,7 +159,6 @@ class TablePlanTest {
     fun onlyFarSeatsPlayedHereAreReadFromAcrossTheTable() {
         assertEquals(listOf(true), plan(here = setOf(0, 1)).farTable.groups.map { it.turned })
         assertEquals(listOf(false), plan(here = setOf(0)).farTable.groups.map { it.turned })
-        assertEquals("nobody sits across a car's screen", listOf(false), plan(here = setOf(0, 1), liesFlat = false).farTable.groups.map { it.turned })
     }
 
     @Test

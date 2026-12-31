@@ -18,11 +18,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.ui.phone.liesFlat
 
 /** The widest a card lying on the table is drawn. */
 internal val TableCard = 70.dp
 
-internal fun Modifier.turned(turned: Boolean) = if (turned) rotate(180f) else this
+/** Upside down where it is [turned] to be read from across the table, but not on a screen that nobody can sit across. */
+@Composable
+internal fun Modifier.turned(turned: Boolean) = if (turned && liesFlat()) rotate(180f) else this
 
 @Composable
 fun Band(strip: Strip, touches: Map<PileId, Touch>, name: Dp, middle: Dp, modifier: Modifier, alignment: Alignment) {

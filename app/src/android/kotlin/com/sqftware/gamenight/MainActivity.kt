@@ -2,6 +2,7 @@ package com.sqftware.gamenight
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.media.AudioManager
 import android.os.Build
@@ -63,15 +64,26 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var cues: DeviceCues
 
+    private var fartherAway: Configuration? = null
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        base.asSeenFromFartherAway()?.let(::applyOverrideConfiguration)
+        fartherAway = base.asSeenFromFartherAway()?.also(::applyOverrideConfiguration)
+    }
+
+    /** What was changed for the last screen would stay so on the next, and Android 16 on its own may not rebuild a game that moves to another. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (baseContext.asSeenFromFartherAway() != fartherAway) recreate()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The table is dark cloth in light and dark mode alike, so the system bars always need light icons
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+
+        // Or Android 15 draws a game at 60 frames a second, however many more the screen can show
+        window.attributes = window.attributes.apply { preferredRefreshRate = screen.supportedModes.maxOf { it.refreshRate } }
 
         // Between sounds too, when some phones' volume keys would set the ringer
         volumeControlStream = AudioManager.STREAM_MUSIC
