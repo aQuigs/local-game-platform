@@ -12,8 +12,12 @@ private const val MOST_NAMED = 6
 /** What no move at the table can mend, or a result put aside, with a [wayOut]. With no [words] of its own, the table's usual ones say it. */
 class Holdup(val words: String?, val wayOut: String, val onWayOut: () -> Unit)
 
-/** [names] as a sentence lists them: Ann, Bea, and Cy. */
-fun allOf(names: List<String>): String = names.listed("and")
+/** [names] as a sentence lists them: Ann, Bea, and Cy. Of more than [most], it says half as many and how many others there are. */
+fun allOf(names: List<String>, most: Int = MOST_NAMED): String {
+    val said = if (names.size > most) names.take(most / 2) + "${names.size - most / 2} others" else names
+
+    return said.listed("and")
+}
 
 /** How a result names this [place], counted from none: 1st, 2nd. */
 internal fun nth(place: Int): String {

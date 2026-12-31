@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sqftware.gamenight.games.catalog.Catalog
 import com.sqftware.gamenight.platform.CueSettings
 import com.sqftware.gamenight.platform.EndedGames
 import com.sqftware.gamenight.platform.GameFilter
@@ -199,6 +200,7 @@ class GameNightModel(
     private val stock: Stock = Stock(),
     private val saved: SavedGames = SavedGames(),
     val shownOnce: ShownOnce = ShownOnce(),
+    val games: List<Game<*>> = Catalog,
 ) : ViewModel() {
     var screen: Screen by mutableStateOf(Screen.Home)
         private set

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -24,9 +25,13 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.GameFilter
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.GameCategory
+import kotlin.random.Random
 import kotlinx.coroutines.launch
 
 const val DRAWN_TAG = "drawn"
+
+/** What the app draws a game by, which a test can know beforehand. */
+val LocalChance = staticCompositionLocalOf<Random> { Random }
 
 /** Draws one of the [games] that [filter] shows at random, but none [leftOut], which are those unchecked under it. */
 @Composable
@@ -58,10 +63,11 @@ private fun Draw(
 ) {
     val shown = remember(games, filter) { games.filter(filter::shows) }
     val pool = shown.filter { it.name !in leftOut }
-    var drawn by rememberSaveable { mutableStateOf(pool.randomOrNull()?.name) }
+    val chance = LocalChance.current
+    var drawn by rememberSaveable { mutableStateOf(pool.randomOrNull(chance)?.name) }
     val game = pool.find { it.name == drawn }
 
-    LaunchedEffect(pool) { if (game == null) drawn = pool.randomOrNull()?.name }
+    LaunchedEffect(pool) { if (game == null) drawn = pool.randomOrNull(chance)?.name }
 
     Page(
         stringResource(R.string.surprise),
@@ -73,7 +79,7 @@ private fun Draw(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(
                     onClick = {
-                        drawn = pool.filter { it != game }.random().name
+                        drawn = pool.filter { it != game }.random(chance).name
                         scope.launch { view.scrollToStart() }
                     },
                     enabled = pool.size > 1,

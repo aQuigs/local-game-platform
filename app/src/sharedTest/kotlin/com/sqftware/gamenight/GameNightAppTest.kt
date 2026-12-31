@@ -184,6 +184,7 @@ class GameNightAppTest : PhonesNearby() {
         war().assertIsOn().scrollIntoView().performClick()
         show(phone("Ann", favorites = favorites))
 
+        tap("Surprise me")
         war().assertIsOff()
     }
 
