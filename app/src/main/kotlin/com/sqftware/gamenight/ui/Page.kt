@@ -341,8 +341,8 @@ fun Folding(title: String, isOpen: Boolean, onOpen: (Boolean) -> Unit, content: 
 
 /** A line about something else on the page, or an [error] with it, [small] where room is short. */
 @Composable
-fun Caption(text: String, modifier: Modifier = Modifier, error: Boolean = false, small: Boolean = false) {
+fun Caption(text: String, modifier: Modifier = Modifier, error: Boolean = false, small: Boolean = false, mostLines: Int = Int.MAX_VALUE) {
     val color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
 
-    Text(text, modifier, color, style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
+    Text(text, modifier, color, overflow = TextOverflow.Ellipsis, maxLines = mostLines, style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
 }

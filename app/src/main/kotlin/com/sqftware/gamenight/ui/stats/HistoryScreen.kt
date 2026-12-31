@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.R
 import com.sqftware.gamenight.platform.HistoryFilter
+import com.sqftware.gamenight.platform.HouseRule
 import com.sqftware.gamenight.platform.NO_CHOICE
 import com.sqftware.gamenight.platform.Narrowed
 import com.sqftware.gamenight.platform.PastGame
@@ -63,28 +64,31 @@ private val Plain = Regex("^(Score|Points|Total) ")
 /** The [past] games that ended on this phone, the last one first, narrowed at first to those that all of [with] were in. The [games] say how good their scores are. */
 @Composable
 fun HistoryScreen(past: List<PastGame>, games: List<Game<*>>, with: Set<String> = emptySet(), onBack: () -> Unit) {
-    var filter by rememberSerializable(stateSerializer = HistoryFilter.serializer()) { mutableStateOf(HistoryFilter(players = with)) }
-    var many by rememberSaveable(filter) { mutableIntStateOf(A_FEW) }
-    val left = remember(past, filter) { past.narrowed(filter, games) }
+    var asked by rememberSerializable(stateSerializer = HistoryFilter.serializer()) { mutableStateOf(HistoryFilter(players = with)) }
+    var many by rememberSaveable(asked) { mutableIntStateOf(A_FEW) }
+    val left = remember(past, asked) { past.narrowed(asked, games) }
     val shown = left.shown
+    // What was asked for and no game has is given up, or it would come back by itself
+    val filter = left.filter
     val game = games.firstOrNull { it.name == filter.game }
 
     Page(
         stringResource(R.string.history_title),
         onBack,
-        beside = { if (past.isNotEmpty()) FilterButton(filter.isOn, shown.size, onClear = { filter = HistoryFilter() }) { Filters(past, game, left, filter) { filter = it } } },
+        beside = { if (past.isNotEmpty()) FilterButton(filter.isOn, shown.size, onClear = { asked = HistoryFilter() }) { Filters(past, game, left) { asked = it } } },
     ) {
-        if (filter.isOn) On(filter, game, left) { filter = it }
-        if (filter.bestFirst && left.isPart) Caption(game.said(left.rules))
+        if (filter.isOn) On(filter, game) { asked = it }
+        // Which the filters say one by one, however many there are
+        if (filter.bestFirst && left.isPart) Caption(game.said(left.rules), mostLines = 3)
 
         when {
             past.isEmpty() -> Caption(stringResource(R.string.history_empty))
             shown.isEmpty() -> Caption(stringResource(R.string.search_none))
             else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                shown.take(many).forEachIndexed { index, game ->
-                    key(game.match) {
+                shown.take(many).forEachIndexed { index, past ->
+                    key(past.match) {
                         if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-                        Entry(game)
+                        Entry(past)
                     }
                 }
                 if (shown.size > many) TextButton(onClick = { many += A_FEW }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.history_more)) }
@@ -105,17 +109,19 @@ private fun Game<*>?.said(rules: Map<String, String>): String {
 
 @Composable
 private fun Game<*>?.said(rule: String, choice: String): String {
-    val label = LocalWording.current.of(houseRule(rule, choice).label)
+    val told = houseRule(rule, choice)
+    val label = LocalWording.current.of(told.label)
 
-    return if (choice == "true") label else stringResource(R.string.history_rule, label, choiceSaid(rule, choice))
+    return if (told is HouseRule.Switch && told.on) label else stringResource(R.string.history_rule, label, choiceSaid(rule, choice))
 }
 
 @Composable
 private fun Game<*>?.choiceSaid(rule: String, choice: String): String = if (choice == NO_CHOICE) stringResource(R.string.history_no_choice) else houseRule(rule, choice).choice()
 
-/** What the [past] games can be narrowed by, of which the [filter] has [left] some. The house rules are of the [game] picked, and only those that it was not always played by. */
+/** What the [past] games can be narrowed by, of which so many are [left]. The house rules are of the [game] picked, and only those that it was not always played by. */
 @Composable
-private fun Filters(past: List<PastGame>, game: Game<*>?, left: Narrowed, filter: HistoryFilter, onFilter: (HistoryFilter) -> Unit) {
+private fun Filters(past: List<PastGame>, game: Game<*>?, left: Narrowed, onFilter: (HistoryFilter) -> Unit) {
+    val filter = left.filter
     val wording = LocalWording.current
     val any = stringResource(R.string.history_any)
     val played = remember(past) { listOf(null) + past.map { it.game }.distinct().sortedBy(wording::of) }
@@ -142,13 +148,13 @@ private fun RuleFilter(game: Game<*>?, rule: String, choices: List<String>, chos
     }
 }
 
-/** What the [filter] narrows the games by, each to be taken off by a touch. Of house rules that is what was picked, as long as any games [left] were played so. */
+/** What the [filter] narrows the games by, each to be taken off by a touch. */
 @Composable
-private fun On(filter: HistoryFilter, game: Game<*>?, left: Narrowed, onFilter: (HistoryFilter) -> Unit) = FiltersOn {
+private fun On(filter: HistoryFilter, game: Game<*>?, onFilter: (HistoryFilter) -> Unit) = FiltersOn {
     filter.game?.let { On(LocalWording.current.of(it)) { onFilter(filter.of(null)) } }
     if (filter.bestFirst) On(stringResource(R.string.history_best)) { onFilter(filter.copy(bestFirst = false)) }
     for (player in filter.players) On(player) { onFilter(filter.copy(players = filter.players - player)) }
-    for ((rule, choice) in filter.rules) if (left.rules[rule] == choice) On(game.said(rule, choice)) { onFilter(filter.playedBy(rule, null)) }
+    for ((rule, choice) in filter.rules) On(game.said(rule, choice)) { onFilter(filter.playedBy(rule, null)) }
 }
 
 /** What was played, when, and who came in which place with what score, as the result of it had them. */

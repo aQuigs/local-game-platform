@@ -44,7 +44,7 @@ class GameHistoryTest {
     private fun shown(filter: HistoryFilter, games: List<Game<*>> = listOf(golf)) = history.read().narrowed(filter, games).shown.map { it.match }
 
     /** How a game of golf with these [options] was played, going by the [rules] that were kept of it. */
-    private fun way(vararg options: RuleOption<*>, rules: Map<String, String>?) = ended("k", rules = rules).way(listOf(Golf(options.toList())))
+    private fun way(vararg options: RuleOption<*>, rules: Map<String, String>?) = ended("k", rules = rules).way(Golf(options.toList()))
 
     @Test
     fun theLastGameComesFirstAndOneWhoseEndIsShownAgainIsThereOnce() {
@@ -145,7 +145,19 @@ class GameHistoryTest {
 
         assertEquals(listOf("wild"), shown(picked, games))
         assertEquals(mapOf("jokers" to "true"), narrowed(picked).rules)
+        assertEquals("the other is given up, and does not come back", HistoryFilter("Golf").playedBy("jokers", "true"), narrowed(picked).filter)
         assertEquals(listOf("short"), shown(picked.playedBy("holes", "3"), games))
+    }
+
+    @Test
+    fun aGameWhoseRulesWereNotKeptDoesNotHideTheBestOfThoseWhoseWere() {
+        val best = HistoryFilter("Golf", bestFirst = true)
+        ended("before", "Score 3")
+        assertEquals(listOf("before"), shown(best, games))
+
+        played("kept", holes = 9, jokers = false, "Score 41")
+        ended("at an older app's table", "Score 2")
+        assertEquals(listOf("kept"), shown(best, games))
     }
 
     @Test

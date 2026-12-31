@@ -33,15 +33,14 @@ data class PastGame(
     /** Everyone but this device's player, where that is known, who gave a name. */
     val others: List<String> get() = if (players.size == 1) emptyList() else players.filterIndexed { index, name -> name.isNotEmpty() && Seat(index) != own }
 
-    /** How good the score that won it is, as that one of the [games] has it, or null where it has none to go by. */
-    fun merit(games: List<Game<*>>): Double? = scores.firstOrNull()?.let { games.called(game)?.meritOf(it) }
+    /** How good the score that won it is, as this version of its [game][now] has it, or null where it has none to go by. */
+    fun merit(now: Game<*>?): Double? = scores.firstOrNull()?.let { now?.meritOf(it) }
 
     /**
-     * What it was played by of each house rule that made a difference in it, by its key, or [NO_CHOICE]. It is empty where that was not kept. Only scores of games
-     * played alike are compared.
+     * What it was played by of each house rule of its [game][now] that made a difference in it, by its key, or [NO_CHOICE]. It is empty where that was not kept. Only
+     * scores of games played alike are compared.
      */
-    fun way(games: List<Game<*>>): Map<String, String> {
-        val now = games.called(game)
+    fun way(now: Game<*>?): Map<String, String> {
         val kept = rules ?: return emptyMap()
         if (now == null) return kept
 
@@ -82,28 +81,40 @@ data class HistoryFilter(val game: String? = null, val players: Set<String> = em
 }
 
 /**
- * What a filter leaves of the past games: those [shown], which were all played by these [rules], of which there are these [choices] where they were not always the same.
- * Whether any [are scored][isScored] says if they have a best one, and [isPart] if some are left out for how they were played.
+ * What a filter leaves of the past games: those [shown], by as much of the [filter] as any of them were played by, and all by these [rules], of which there are these
+ * [choices] where they were not always the same. Whether any [are scored][isScored] says if they have a best one, and [isPart] if some are left out for how they were played.
  */
-class Narrowed(val shown: List<PastGame>, val rules: Map<String, String>, val choices: Map<String, List<String>>, val isScored: Boolean, val isPart: Boolean)
+class Narrowed(
+    val shown: List<PastGame>,
+    val filter: HistoryFilter,
+    val rules: Map<String, String> = emptyMap(),
+    val choices: Map<String, List<String>> = emptyMap(),
+    val isScored: Boolean = false,
+    val isPart: Boolean = false,
+)
 
 /** What [filter] leaves of past games with the last one first, whose scores are as good as the [games] say. */
 fun List<PastGame>.narrowed(filter: HistoryFilter, games: List<Game<*>>): Narrowed {
     val all = filter { (filter.game == null || it.game == filter.game) && it.players.containsAll(filter.players) }
-    if (filter.game == null) return Narrowed(all, emptyMap(), emptyMap(), isScored = false, isPart = false)
+    val game = games.called(filter.game ?: return Narrowed(all, filter))
+    val ways = all.map { it.way(game) }
 
-    val ways = all.map { it.way(games) }
     // Where no game was played by all that was picked, what was picked last counts
     val picked = filter.rules.asReversed().fold(ways.distinct()) { left, (rule, choice) -> left.filter { it[rule] == choice }.ifEmpty { left } }
-    // What was not picked is as it was played last, as far as it ever was with what was
-    val best = picked.maxByOrNull { way -> way.count { (rule, choice) -> ways.first()[rule] == choice } }.takeIf { filter.bestFirst }
-    val shown = all.filterIndexed { index, _ -> if (best == null) ways[index] in picked else ways[index] == best }
+    // What was not picked is as it was played last, as far as it ever was with what was, and as far as that was kept
+    val last = ways.firstOrNull { it.isNotEmpty() }.orEmpty()
+    val best = picked.maxByOrNull { way -> way.count { (rule, choice) -> last[rule] == choice } }.takeIf { filter.bestFirst }
+
+    val left = best?.let(::setOf) ?: picked.toSet()
+    val shown = all.filterIndexed { index, _ -> ways[index] in left }
+    val held = filter.rules.filter { (rule, choice) -> left.all { it[rule] == choice } }
 
     return Narrowed(
-        if (best == null) shown else shown.sortedByDescending { it.merit(games) ?: Double.NEGATIVE_INFINITY },
-        best ?: filter.rules.filter { (rule, choice) -> picked.all { it[rule] == choice } }.toMap(),
-        games.called(filter.game)?.options.orEmpty().choicesIn(ways),
-        isScored = all.any { it.merit(games) != null },
+        if (best == null) shown else shown.map { it to (it.merit(game) ?: Double.NEGATIVE_INFINITY) }.sortedByDescending { (_, merit) -> merit }.map { (past, _) -> past },
+        filter.copy(rules = held),
+        best ?: held.toMap(),
+        game?.options.orEmpty().choicesIn(ways.distinct()),
+        isScored = all.any { it.merit(game) != null },
         isPart = shown.size < all.size,
     )
 }
