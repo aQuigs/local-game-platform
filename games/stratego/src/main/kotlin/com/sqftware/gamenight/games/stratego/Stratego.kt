@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.games.stratego
 
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Difficulty
@@ -106,8 +107,9 @@ data class StrategoState(
  */
 object Stratego : Game<StrategoState> {
     val lowOption = RuleOption.Switch("stratego.low", "Low numbers win, as in old sets", default = false)
-    val teamsOption = RuleOption.Switch("stratego.teams", "Teams of two, with 4 players", default = false)
-    val castleOption = RuleOption.Switch("stratego.castle", "Castle, with 3 or 4 players", default = false)
+    val teamsOption = RuleOption.Switch("stratego.teams", "Teams of two, with 4 players", default = false, before = Before.As(false))
+    // Three and four always had it before, and two never did
+    val castleOption = RuleOption.Switch("stratego.castle", "Castle, with 3 or 4 players", default = false, before = Before.Omitted)
 
     override val name = "Stratego"
     override val overview = "Hidden armies face each other. Find and capture the flag, without knowing which piece is a scout, a bomb or the marshal until you attack it."

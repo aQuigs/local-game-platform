@@ -44,19 +44,20 @@ data class PastGame(
         val chosen = now.options.withThoseSince(kept)
         val played = now.options.read(chosen::get)
         val understood = now.options.written(played)
-        val (known, missing) = now.offered(played).partition { it.key in chosen }
+        val offered = now.offered(played)
+        val missing = offered.filter { it.key !in chosen }
+        val another = chosen.filter { (key, choice) -> understood[key] != choice }
+        // Any other rule may have made a difference by one that is not known
+        val known = if (missing.isEmpty() && another.isEmpty()) offered else now.options
 
-        return WayPlayed(
-            known.filter { played[it] != it.default }.map { it.chosenIn(played) },
-            missing.map { it.label },
-            chosen.filter { (key, choice) -> understood[key] != choice },
-        )
+        return WayPlayed(known.filter { it.key in chosen && played[it] != it.default }.map { it.chosenIn(played) }, missing.map { it.label }, another)
     }
 }
 
 /**
  * How a past game was played, by the house rules that made a difference in it: those that were [unusual], the labels of those that it was played [without], as they
- * came later and have no choice for how it was, and by their keys those of [another] version, which this one does not know. One of which that was not kept is not [known][isKnown]. Only scores of games played alike are compared.
+ * came later and have no choice for how it was, and by their keys those of [another] version, which this one does not know. Where none were kept, it is not [known][isKnown].
+ * Only scores of games played alike are compared.
  */
 @Serializable
 data class WayPlayed(val unusual: List<HouseRule> = emptyList(), val without: List<String> = emptyList(), val another: Map<String, String> = emptyMap(), val isKnown: Boolean = true)
@@ -73,19 +74,23 @@ data class HistoryFilter(val game: String? = null, val players: Set<String> = em
 
     fun playedIn(way: WayPlayed?): HistoryFilter = copy(way = way, bestFirst = bestFirst && way != null)
 
-    /** With the best first or not, of those played the first of the [ways] unless one is picked. */
-    fun ranked(bestFirst: Boolean, ways: Collection<WayPlayed>): HistoryFilter = copy(bestFirst = bestFirst, way = if (bestFirst) way ?: ways.first() else way)
+    /** Of the [ways] there are, the one that is shown: the one picked, or else the last one played where the best comes first. */
+    fun shown(ways: Collection<WayPlayed>): WayPlayed? = way ?: ways.firstOrNull().takeIf { bestFirst }
 }
 
 /** Those that [filter] shows, of past games with the last one first, whose scores are as good as the [games] say. */
 fun List<PastGame>.shownBy(filter: HistoryFilter, games: List<Game<*>>): List<PastGame> {
-    val shown = filter { (filter.game == null || it.game == filter.game) && (filter.way == null || it.way(games) == filter.way) && it.players.containsAll(filter.players) }
+    val way = filter.shown(ways(filter, games))
+    val shown = matching(filter).filter { way == null || it.way(games) == way }
 
     return if (filter.bestFirst) shown.sortedByDescending { it.merit(games) ?: Double.NEGATIVE_INFINITY } else shown
 }
 
-/** Each way that [game] was played in these past games, the last one first. */
-fun List<PastGame>.ways(game: String?, games: List<Game<*>>): List<WayPlayed> = filter { it.game == game }.map { it.way(games) }.distinct()
+/** Each way that the game picked in [filter] was played with the players picked in it, the last one first, and any way that is picked. */
+fun List<PastGame>.ways(filter: HistoryFilter, games: List<Game<*>>): List<WayPlayed> =
+    if (filter.game == null) emptyList() else (matching(filter).map { it.way(games) } + listOfNotNull(filter.way)).distinct()
+
+private fun List<PastGame>.matching(filter: HistoryFilter) = filter { (filter.game == null || it.game == filter.game) && it.players.containsAll(filter.players) }
 
 /** The one that goes by this [name], or did before. */
 internal fun List<Game<*>>.called(name: String): Game<*>? = firstOrNull { name == it.name || name == it.formerName }

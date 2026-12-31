@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.cards.decksOption
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.Count
@@ -136,7 +137,7 @@ data class FsState(
 object Fs : DeckGame<FsState, Piece> {
     val properties = RuleOption.Switch("fs.properties", "Properties instead of cards", default = false)
     val setOption = RuleOption.Pick("fs.set", "Cards in a set", choices = listOf(2, 4), default = 4, onlyWith = { !it[properties] })
-    val decks = decksOption("fs.decks")
+    val decks = decksOption("fs.decks").copy(before = Before.As(1))
     val fishingScores = RuleOption.Switch("fs.fishingScores", "Half a point to go fish with no deck", default = true)
     val hiding = RuleOption.Switch("fs.hiding", "Hide what you draw from the others", default = false)
 

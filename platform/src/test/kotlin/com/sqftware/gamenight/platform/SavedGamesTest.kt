@@ -403,15 +403,27 @@ class SavedGamesTest {
 
     @Test
     fun aGameDealtBeforeAHouseRuleGoesOnAsTheRuleSaysItWas() {
-        fun updated(before: Before<Boolean>) = RuleOption.Switch("jokers", "Jokers", default = true, before = before).let { jokers ->
+        fun jokers(before: Before<Boolean>) = RuleOption.Switch("jokers", "Jokers", default = true, before = before).let { jokers ->
             saved(object : Game<Countdown.State> by Countdown {
                 override val options = Countdown.options + jokers
-            }).unfinished().single().played.getValue("jokers")
+            }).unfinished().single().run { rules[jokers] to played["jokers"] }
         }
         deal()
 
-        assertEquals("false", updated(Before.As(false)))
-        assertEquals("by the default, with no choice for how it was", "true", updated(Before.Omitted))
+        assertEquals(false to "false", jokers(Before.As(false)))
+        assertEquals("by the default, which it is not said to have been played by", true to null, jokers(Before.Omitted))
+    }
+
+    @Test
+    fun aGameIsSaidToHaveBeenPlayedByAChoiceThatWasTakenOutSince() {
+        val start = Countdown.startOption
+        deal(from = 21)
+
+        val kept = saved(object : Game<Countdown.State> by Countdown {
+            override val options = listOf(start.copy(choices = start.choices - 21))
+        }).unfinished().single()
+
+        assertEquals(10 to mapOf(start.key to "21"), kept.rules[start] to kept.played)
     }
 
     @Test

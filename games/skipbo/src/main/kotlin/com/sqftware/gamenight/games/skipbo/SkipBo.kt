@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.cardsPlayed
 import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.playedBy
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Choice
 import com.sqftware.gamenight.table.ColorCard
@@ -49,7 +50,7 @@ data class SkipBoState(
 /** Skip-Bo: build piles from 1 to 12 in the middle, and be the first to play all of a stock that shows only its top card. */
 object SkipBo : DeckGame<SkipBoState, ColorCard> {
     val stockOption = RuleOption.Pick("skipBo.stock", "Cards in each stock", choices = listOf(30, 20, 10), default = 30, most = mapOf(30 to 4))
-    val decks = decksOption("skipBo.decks") { it * 6 }
+    val decks = decksOption("skipBo.decks") { it * 6 }.copy(before = Before.As(1))
 
     override val name = "Skip-Bo"
     override val overview = "Everyone builds the same piles from 1 to 12. Use your hand to dig through your own stock of cards, and be first to the bottom."

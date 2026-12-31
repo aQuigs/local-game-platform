@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -101,7 +102,7 @@ fun <T> ChoiceMenu(tag: String, choices: List<T>, chosen: T, title: (T) -> Strin
 
     Box {
         TextButton(onClick = { isOpen = true }, Modifier.testTag(tag), enabled = enabled) {
-            Text(title(chosen), Modifier.widthIn(max = most))
+            Text(title(chosen), Modifier.widthIn(max = most), overflow = TextOverflow.Ellipsis, maxLines = 2)
             ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
         }
         DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {

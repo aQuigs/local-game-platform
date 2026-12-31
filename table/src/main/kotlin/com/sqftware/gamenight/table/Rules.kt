@@ -8,7 +8,7 @@ sealed interface Before<out T : Any> {
     /** Played by this [choice], as the game always was until then. */
     data class As<out T : Any>(val choice: T) : Before<T>
 
-    /** Played by none of its choices, so once over it stays apart from every game since. One that is paused goes on by the default. */
+    /** Played by none of its choices, so once over it stays apart from every game since, even one that was paused and went on by the default. */
     data object Omitted : Before<Nothing>
 }
 
@@ -23,8 +23,8 @@ sealed interface RuleOption<T : Any> {
     val onlyWith: (Rules) -> Boolean
 
     /**
-     * What games from before it was added count as, for good, or null for a rule that its game always had. `SavesTest` fails where one added to a game that players
-     * have does not say. One that games share says it in a copy for that game alone.
+     * What games from before it was added count as, for good, or null for a rule that its game always had. `SavesTest` fails where a save is from before a rule that
+     * does not say. One that games share says it in a copy for that game alone.
      */
     val before: Before<T>?
 

@@ -6,6 +6,7 @@ import com.sqftware.gamenight.cards.PileOf
 import com.sqftware.gamenight.cards.TableOf
 import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.playedBy
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.CardSign
 import com.sqftware.gamenight.table.Change
@@ -88,7 +89,7 @@ data class Spare(val place: PileId, val wilds: Int)
 /** Phase 10: make ten phases in order, at most one a hand, with as few points as can be. */
 object Phase10 : DeckGame<Phase10State, ColorCard> {
     val phasesOption = RuleOption.Pick("phase10.phases", "Phases that win the game", choices = listOf(5, 10), default = 10)
-    val decks = decksOption("phase10.decks") { it * 6 }
+    val decks = decksOption("phase10.decks") { it * 6 }.copy(before = Before.As(1))
 
     override val name = "Phase 10"
     override val overview = "Rummy in ten steps. Finish each phase, such as two sets of three or a run of seven, before you can move on to the next."

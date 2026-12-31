@@ -132,6 +132,21 @@ class HistoryScreenTest {
     }
 
     @Test
+    fun fromATableTheBestScoresAreOfAWayThatEveryoneThereHasPlayedUntilTheyAreSwitchedOff() {
+        val short = Golf.options.written(Rules.DEFAULT) + ("golf.holes" to "3")
+        show(listOf(past(4, "Golf", listOf("Ann", "Cal"), "Score 7", rules = short), golf, golf.copy(match = "5", rules = short)), with = setOf("Bea"))
+
+        compose.tap("Filters")
+        compose.onNodeWithTag("history.game").performClick()
+        compose.onNodeWithTag("history.game:Golf").performClick()
+        compose.onNodeWithTag("history.best").performClick()
+        compose.onNodeWithText("Show 1 game").assertExists()
+
+        compose.onNodeWithTag("history.best").performClick()
+        compose.onNodeWithText("Show 2 games").assertExists()
+    }
+
+    @Test
     fun aLongHistoryIsShownAPartAtATime() {
         show(List(30) { past(it, "Golf", listOf("Ann", "Bea"), "Score $it", "Score 99") })
 

@@ -107,7 +107,6 @@
     <string name="history_more">Show more</string>
     <string name="history_usual">Usual rules</string>
     <string name="history_unknown">House rules not recorded</string>
-    <string name="history_another">Rules of another version</string>
     <string name="history_rule">%1$s: %2$s</string>
     <string name="history_without">%1$s: not yet a rule</string>
     <string name="tally_played">Played</string>

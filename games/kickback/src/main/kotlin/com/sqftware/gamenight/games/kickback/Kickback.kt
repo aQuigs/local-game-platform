@@ -7,6 +7,7 @@ import com.sqftware.gamenight.cards.Table
 import com.sqftware.gamenight.cards.choose
 import com.sqftware.gamenight.cards.decksOption
 import com.sqftware.gamenight.cards.pack
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.Change
 import com.sqftware.gamenight.table.Choice
@@ -106,16 +107,16 @@ object Kickback : CardGame<KickbackState> {
     /** One pack is enough for so many players. */
     private const val MOST_WITH_ONE_PACK = 3
 
-    val decksOption = decksOption("kickback.decks") { if (it == 1) MOST_WITH_ONE_PACK else it * 4 }
+    val decksOption = decksOption("kickback.decks") { if (it == 1) MOST_WITH_ONE_PACK else it * 4 }.copy(before = Before.As(1))
 
-    val finishOption = RuleOption.Pick("kickback.finish", "Goals to finish", choices = (3..7).toList(), default = TO_FINISH)
+    val finishOption = RuleOption.Pick("kickback.finish", "Goals to finish", choices = (3..7).toList(), default = TO_FINISH, before = Before.As(TO_FINISH))
 
     /** How many of those each picks for themselves. The rest are the same for everyone. The most of both take the eleven goals that there are for two players. */
-    val picksOption = RuleOption.Pick("kickback.picks", "Goals you pick", choices = (0..4).toList(), default = 2, words = mapOf(0 to "None"), part = RuleOption.Part(finishOption, times = 1))
+    val picksOption = RuleOption.Pick("kickback.picks", "Goals you pick", choices = (0..4).toList(), default = 2, words = mapOf(0 to "None"), part = RuleOption.Part(finishOption, times = 1), before = Before.As(2))
     val shortOption = RuleOption.Switch("kickback.short", "Straights and flushes of 4 cards", default = false)
-    val lockOption = RuleOption.Switch("kickback.lockBefore", "You can't lose two goals in a row", default = false)
-    val severalOption = RuleOption.Switch("kickback.double", "One set can count for several goals", default = false)
-    val toFinalOption = RuleOption.Switch("kickback.toFinal", "One set can finish Jump Ahead and your final goal", default = false, onlyWith = { it[severalOption] })
+    val lockOption = RuleOption.Switch("kickback.lockBefore", "You can't lose two goals in a row", default = false, before = Before.As(false))
+    val severalOption = RuleOption.Switch("kickback.double", "One set can count for several goals", default = false, before = Before.As(false))
+    val toFinalOption = RuleOption.Switch("kickback.toFinal", "One set can finish Jump Ahead and your final goal", default = false, onlyWith = { it[severalOption] }, before = Before.As(false))
 
     override val name = "Kickback"
     override val overview = "Race to finish five goals, such as a flush or a full house, in an order you choose. The goals are different every game. Play a set that others are working on, and you knock them back a goal."

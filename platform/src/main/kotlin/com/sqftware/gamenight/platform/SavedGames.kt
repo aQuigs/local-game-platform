@@ -59,9 +59,18 @@ class KeptGame internal constructor(
     val names: Map<Seat, String>,
     internal val table: KeptTable?,
     val lastPlayed: Instant = Clock.System.now(),
+    private val dealt: Map<String, String> = game.options.written(rules),
 ) {
-    /** What it is played by of each of its house rules, by its key, where a choice that is not for so many [players] has given way. */
-    val played: Map<String, String> get() = game.options.written(rules.fitted(game.options, players))
+    /**
+     * What it was [dealt] by of each house rule, by its key, where a choice that is not for so many [players] has given way. An update may have added a rule since, or
+     * taken out a choice, for which it goes on by the default, but was not played by that all along.
+     */
+    val played: Map<String, String> get() {
+        val now = game.options.written(rules)
+        val fitted = game.options.written(rules.fitted(game.options, players))
+
+        return dealt.mapValues { (key, choice) -> if (now[key] == choice) fitted.getValue(key) else choice }
+    }
 
     /** What its host was called at the table, or null where it has none. */
     val host: String? get() = table?.run { host ?: members.first().name }
@@ -224,7 +233,9 @@ class SavedGames(
         val game = checkNotNull(games.called(dealt.game))
         val (names, table) = lines.asReversed().firstNotNullOf { line -> line.takeIf { it.startsWith("""{"type":"seated"""") }?.asLine() as Seated? }
 
-        return KeptGame(id, game, dealt.players, game.options.run { read(withThoseSince(dealt.rules)::get) }, names, table, lastPlayed)
+        val rules = game.options.withThoseSince(dealt.rules)
+
+        return KeptGame(id, game, dealt.players, game.options.read(rules::get), names, table, lastPlayed, rules)
     }
 
     /** Null for one that this version cannot read, or that was not written whole. */

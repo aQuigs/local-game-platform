@@ -2,7 +2,6 @@
 
 package com.sqftware.gamenight.tools.saves
 
-import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Stand
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -61,13 +60,6 @@ class Shapes private constructor(private val all: Map<String, List<Part>>) {
 
     /** What is in these that the [older] have not. */
     fun newSince(older: Shapes): Set<String> = names.filterTo(mutableSetOf()) { all[it] != older.all[it] }
-
-    /** The house rules new to a [game] that these have, which do not say by their [Before] what its games until then count as. */
-    fun undecidedIn(game: Game<*>): List<String> {
-        val known = all["rules.${game.folder}"] ?: return emptyList()
-
-        return game.options.filter { option -> option.before == null && known.none { it.name.startsWith("${option.key}=") } }.map { "${game.name}: ${it.key}" }
-    }
 
     /** What each sealed thing in these can be that nothing is said of here, as it was not made serializable: a state with it in it could not be written. */
     fun leftOut(): List<String> = all.flatMap { (name, parts) ->

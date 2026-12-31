@@ -11,6 +11,9 @@ import kotlin.random.Random
 import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The most saves that are kept of a game at a time, if one after another has something that none before it has. */
 private const val MOST = 3
@@ -34,6 +37,15 @@ fun record(game: Game<*>): List<List<String>> {
     check(all.isNotEmpty()) { "${game.name} is over before it can be cut short" }
 
     return generateSequence { all.maxBy { (it.told - told).size }.takeIf { (it.told - told).isNotEmpty() }?.also { told += it.told } }.take(MOST).toList()
+}
+
+/** The house rules of the [games] that one of the [saves] is from before of, but that do not say by their [Before][com.sqftware.gamenight.table.Before] what it counts as. */
+fun undecided(games: List<Game<*>>, saves: List<List<String>>): Set<String> = saves.flatMapTo(mutableSetOf()) { save ->
+    val dealt = Json.parseToJsonElement(save.first()).jsonObject
+    val name = dealt.getValue("game").jsonPrimitive.content
+    val had = dealt.getValue("rules").jsonObject.keys
+
+    games.filter { name == it.name || name == it.formerName }.flatMap { game -> game.options.filter { it.before == null && it.key !in had }.map { "${game.name}: ${it.key}" } }
 }
 
 /** Every name of anything in it, which a number is not. */

@@ -113,13 +113,26 @@ class GameHistoryTest {
         ended("9 usual", "Score 9", rules = usual)
         ended("41 usual", "Score 41", rules = usual)
 
-        val ways = history.read().ways("Golf", games)
-        val best = HistoryFilter(game = "Golf").ranked(true, ways)
+        val ways = history.read().ways(HistoryFilter(game = "Golf"), games)
+        val best = HistoryFilter(game = "Golf", bestFirst = true)
 
         assertEquals(listOf(WayPlayed(), WayPlayed(listOf(HouseRule.Pick("Holes", "3"))), WayPlayed(isKnown = false)), ways)
         assertEquals(listOf("9 usual", "41 usual"), shown(best, games))
         assertEquals(listOf("short"), shown(best.playedIn(ways[1]), games))
         assertEquals("however they were played", HistoryFilter(game = "Golf"), best.playedIn(null))
+    }
+
+    @Test
+    fun onlyTheWaysThatThePlayersPickedHavePlayedAreThereToPickAndTheOnePicked() {
+        val games = listOf(Golf(listOf(holes)))
+        ended("with Cal", players = listOf("Ann", "Cal"), rules = mapOf("holes" to "3"))
+        ended("with Bea", rules = mapOf("holes" to "9"))
+        val short = WayPlayed(listOf(HouseRule.Pick("Holes", "3")))
+        fun ways(vararg players: String, way: WayPlayed? = null) = history.read().ways(HistoryFilter("Golf", players.toSet(), way = way), games)
+
+        assertEquals(listOf(short), ways("Cal"))
+        assertEquals(listOf(short, WayPlayed()), ways("Cal", way = WayPlayed()))
+        assertEquals(emptyList<WayPlayed>(), ways("Dan"))
     }
 
     @Test
@@ -146,6 +159,16 @@ class GameHistoryTest {
         val unknown = mapOf("holes" to "18", "putts" to "2")
 
         assertEquals(WayPlayed(another = unknown), way(holes, rules = unknown))
+    }
+
+    @Test
+    fun aRuleThatRestedOnOneThatIsNotKnownSetsGamesApart() {
+        val pack = RuleOption.Pick("pack", "Pack", listOf(1, 2), default = 1)
+        val wild = RuleOption.Switch("wild", "Wild", default = false, onlyWith = { it[pack] == 2 })
+        val gone = mapOf("pack" to "3")
+
+        assertEquals(WayPlayed(listOf(HouseRule.Switch("Wild", on = true)), another = gone), way(pack, wild, rules = gone + ("wild" to "true")))
+        assertEquals(WayPlayed(another = gone), way(pack, wild, rules = gone + ("wild" to "false")))
     }
 
     @Test
