@@ -5,6 +5,7 @@ import com.sqftware.gamenight.cards.fan
 import com.sqftware.gamenight.games.kickback.Kickback.decksOption
 import com.sqftware.gamenight.games.kickback.Kickback.handOf
 import com.sqftware.gamenight.games.kickback.Kickback.lockOption
+import com.sqftware.gamenight.games.kickback.Kickback.goesToFinal
 import com.sqftware.gamenight.games.kickback.Kickback.long
 import com.sqftware.gamenight.games.kickback.Kickback.offered
 import com.sqftware.gamenight.games.kickback.Kickback.picks
@@ -68,13 +69,15 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
         shows = kicker(rules),
     ),
     Lesson(
-        "To finish Jump Ahead, play the set for your final goal. You still have to do that goal again when you get to it. It can't be one of your last two goals. " +
+        "To finish Jump Ahead, play the set for your final goal. " +
+            (if (rules.goesToFinal) "You still have to do that goal when you get to it, maybe with the same set. It can't be one of your last two goals. " else "You still have to do that goal again when you get to it. It can't be your final goal. ") +
             "If your final goal is Kicker, play a set that would finish Kicker. For another player's Kicker, your final goal counts as your current goal while you're on Jump Ahead, unless it's Kicker.",
         title = "Jump Ahead",
         shows = jumpAhead(rules),
     ),
     Lesson(
-        "A set finishes your current goal and as many of those right after it as it has in it, one after the other, but never Jump Ahead and your final goal together. It also knocks someone back again for as long as the goal they fall back to is in it.",
+        "A set finishes your current goal and as many of those right after it as it has in it, one after the other. It also knocks someone back again for as long as the goal they fall back to is in it. " +
+            if (rules.goesToFinal) "It can count for both Jump Ahead and the final goal, if every goal between them is in it too." else "It never counts for both Jump Ahead and the final goal.",
         title = "Several goals at once",
         shows = finishingSeveral(rules),
     ).takeIf { rules[severalOption] },
