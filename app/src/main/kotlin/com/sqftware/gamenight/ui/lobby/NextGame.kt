@@ -31,6 +31,7 @@ import com.sqftware.gamenight.ui.ListTab
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Page
 import com.sqftware.gamenight.ui.Surprise
+import com.sqftware.gamenight.ui.WidestOfGames
 import com.sqftware.gamenight.ui.phone.KeepScreenOn
 
 /** The [games] a host can have its table play next, or first where it [hasGame] none yet, those of one [category] at a time, or as its filter has it. Any that takes fewer than are there is played by those the host says. */
@@ -51,7 +52,7 @@ fun ChangeGameScreen(
 
     KeepScreenOn()
 
-    Page(stringResource(if (hasGame) R.string.change_game else R.string.pick_game), onBack) {
+    Page(stringResource(if (hasGame) R.string.change_game else R.string.pick_game), onBack, widest = WidestOfGames) {
         Surprise(games, filter, { filter = it }, leftOut, onLeaveOut, onPick, Modifier.fillMaxWidth())
         GameList(games, filter, { filter = it }, favorites, category, onCategory, onPick, onFavorite)
     }
@@ -114,6 +115,7 @@ internal fun Vote(
         stringResource(R.string.vote),
         onBack,
         beside = { TableButtons() },
+        widest = WidestOfGames,
         footer = {
             Text(stringResource(R.string.vote_count, voted, place.players.size), style = MaterialTheme.typography.bodyLarge)
             footer()

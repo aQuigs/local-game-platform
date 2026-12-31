@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -109,6 +110,12 @@ private const val MOST_ABREAST = 5
 
 /** The most of them that are in view at once where what they have is there to compare. */
 private const val MOST_COMPARED = 9
+
+/** The height a sheet of scores, a board or lanes leave what else is in the middle of the table. */
+private val MiddleRoom = 76.dp
+
+/** As much beside a hand, if it is only what that is drawn from. */
+private val DrawnRoom = 52.dp
 
 /** How high a phone is that has room for two lines of what lies in rows itself. */
 internal val TallPhone = 700.dp
@@ -398,13 +405,16 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether it has a board drawn whole with what there is to lay on it. */
     val isLaidOn: Boolean = wholes.any { it.isLaidOn }
 
+    /** Whether it has a form to fill in on the table's own keys. */
+    val isTypedOn: Boolean = wholes.any { it.kind == PieceKind.FORM }
+
     /** Whether that, or a form, is made of parts small enough to need all the room there is. */
-    val isFine: Boolean = isLaidOn || wholes.any { it.kind == PieceKind.FORM }
+    val isFine: Boolean = isLaidOn || isTypedOn
 
     /** Whether strips to read, one under another, are all there is. */
     private val isAllStrips = view.piles.isNotEmpty() && view.piles.all { it.kind == PieceKind.STRIP }
 
-    /** Whether on a phone on its side it has one that is given all the height, with the seats beside it. */
+    /** Whether it has one that is given all the height wherever the seats are beside it. */
     val isBoardBeside: Boolean = board != null || isFine || isAllStrips || wholes.any { it.kind.isLive }
     private val covers = piles.mapNotNull { pile -> (pile.place as? PilePlace.Over)?.let { it.pile to pile } }.toMap()
     private val chains = view.chains
@@ -509,6 +519,9 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
         return onLines(2).let { least -> spare.coerceIn(least, max(least, onLines(Int.MAX_VALUE))) }
     }
+
+    /** The height that a board leaves what is in the middle of the table. */
+    val besideShared: Dp get() = if (shared.isBare) 0.dp else if (isTight && !shared.hasCards) DrawnRoom else MiddleRoom
     val aside: List<PileView> = view.piles.filter { it.layout == PileLayout.ASIDE }
 
     /** Whether a die or two are all there is to look at. */
@@ -572,6 +585,40 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
 
 /** Whether the seat played here is drawn beside the table, as on a phone on its side, where under it would leave the table no height. */
 fun isBeside(width: Dp, height: Dp): Boolean = width > height && height < ShortWindow
+
+/** The width that the seats need beside a board that has all the rest, where there is height for what they have to be one under another. */
+internal val BesideTall = 190.dp
+
+/** About how high the names over and under a board are, with what is said and what can be done there, in lines of a pile's name, and how high a hand is under it. */
+private const val LINES_AROUND = 14
+private val HandUnder = 50.dp
+
+/** About as much as all that is over and under a board [width] wide takes, where a pile's [name] is so high. */
+private fun TablePlan.aroundBoard(width: Dp, name: Dp): Dp = name * LINES_AROUND + besideBoard(width, name) + besideShared + if (hand == null) 0.dp else HandUnder
+
+/**
+ * How wide the seats are where they are drawn beside what [plan] is played on, in a [room] that has height to spare, or null where that would be no
+ * larger so than between them, and on a phone held upright. A pile's [name] is so high.
+ */
+internal fun seatsBeside(plan: TablePlan, room: DpSize, name: Dp, here: Seat?): Dp? {
+    if (!plan.isBoardBeside || room.width < ShortWindow) return null
+
+    val across = room.width - Gap * 2
+    val share = room.width * 2 / 5
+    // A hand has the width that would make the room for a board wider than high
+    val least = if (plan.isTypedOn) LeastKeys else if (plan.hand == null) BesideTall else (across - room.height).coerceIn(BesideTall, share)
+
+    fun played(room: DpSize, board: Board?) = board?.fitted(room) ?: Wholes(plan.wholes, room.width, room.height, here).size
+
+    val beside = DpSize(across - least, room.height).let { played(it, plan.board?.lyingIn(it)) }
+    val between = played(DpSize(min(room.width, WidestTable), room.height - plan.aroundBoard(room.width, name)), plan.board)
+    if (beside.width.value * beside.height.value <= between.width.value * between.height.value) return null
+
+    return (across - beside.width).coerceIn(least, if (plan.hand == null) max(least, share) else Dp.Infinity)
+}
+
+/** As much of a tablet as a table takes, in the middle of it: cards are no larger there, and would only lie farther apart. */
+internal val WidestTable = 640.dp
 
 /** What its player sees of themselves only while they peek. */
 val TableView.secretFacts: List<String> get() = facts.filter { it.isSecret && it.seats.isEmpty() }.map { it.words }

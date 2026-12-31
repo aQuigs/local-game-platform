@@ -34,6 +34,7 @@ import com.sqftware.gamenight.ui.RejoinButton
 import com.sqftware.gamenight.ui.Setting
 import com.sqftware.gamenight.ui.SettingButton
 import com.sqftware.gamenight.ui.Surprise
+import com.sqftware.gamenight.ui.WidestOfGames
 import com.sqftware.gamenight.wordsFor
 
 /**
@@ -86,6 +87,7 @@ fun HomeScreen(
                 SettingButton(Setting.SOUND, onSound)
             }
         },
+        widest = WidestOfGames,
     ) {
         PausedGames(paused.associateWith { Resumption() }, onResume, onDelete = onDelete)
         BoxWithConstraints {

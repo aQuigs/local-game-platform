@@ -319,6 +319,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
     val isMeshed = cells.values.any { it.kind.look.isMeshed }
 
+    /** Whether it is made of the pieces laid on it, and so grows as it is played. */
+    private val isGrowing = isMap || print == null && (isMeshed || cells.keys.any { it.isTriangle })
+
     val ground = when {
         outlines.isNotEmpty() -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f)
         printed?.isFramed == false -> Ground(Color.Transparent, frame = 0.dp, aspect = 1f) { Modifier.pictured(printed, cells.keys) }
@@ -338,9 +341,9 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
     /** How many cells wide and long it looks. */
     private val extent = slant?.size ?: Size(columns.toFloat(), rows.toFloat())
 
-    /** As it lies on a wide table: one with pits is long, and turned for its left side to be the nearest. */
-    fun lengthwise(): Board =
-        if (cells.keys.none { it.shade == Shade.PIT }) this else Board(cells.mapKeys { (cell, _) -> cell.copy(column = cell.row, row = columns - cell.column - cell.columns, columns = cell.rows, rows = cell.columns) })
+    /** As it lies in a [room]: one with pits is long, and in one wider than high it is turned for its left side to be the nearest. */
+    fun lyingIn(room: DpSize): Board =
+        if (room.width <= room.height || cells.keys.none { it.shade == Shade.PIT }) this else Board(cells.mapKeys { (cell, _) -> cell.copy(column = cell.row, row = columns - cell.column - cell.columns, columns = cell.rows, rows = cell.columns) })
 
     /** As its player sees it after these [turns] of theirs, if it has [any][PrintedBoard.turns]: each pile lies, and is said to, where another did. */
     fun swungTo(turns: List<String>): Board {
@@ -483,6 +486,13 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
     /** Whether there is a dot where the upper left corner of [cell] is. */
     fun isDotted(cell: PilePlace.Cell): Boolean = cell.shade == Shade.FELT && cell.column in listOf(DOTTED, columns - DOTTED) && cell.row in listOf(DOTTED, rows - DOTTED)
+
+    /** How large it is with its frame in a [room], before anything on it is given more height than its cells have. One that grows has all of that from the start. */
+    fun fitted(room: DpSize): DpSize = when {
+        isGrowing -> room
+        print != null -> height(room.width, room.height).let { DpSize((it - frame * 2) * print.columns / print.rows + frame * 2, it) }
+        else -> size(cell(room.width, room.height), height = 0.dp) + DpSize(frame * 2, frame * 2)
+    }
 
     /** Its size without its frame: cloth to throw dice on is up to twice as deep as a cell, if [height] allows, and a fan has all of that. */
     fun size(cell: DpSize, height: Dp): DpSize {

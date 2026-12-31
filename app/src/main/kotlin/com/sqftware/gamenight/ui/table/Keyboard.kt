@@ -11,7 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -52,23 +54,26 @@ private const val SIGNS_ACROSS = 6
 private val KeyHeight = 42.dp
 private val KeyGap = 4.dp
 
+/** Any narrower, a key is hard to hit: ten to a row, 24dp each, with what is between and around them. */
+internal val LeastKeys = 24.dp * 10 + KeyGap * 13
+
 const val TYPED_TAG = "typed"
 
 fun keyTag(key: Char) = "key:$key"
 
 /**
  * Keys to call a letter or one of the [signs], or to type with. They are the table's own and not the device's, which would suggest words to whoever is to
- * find them, and learn those that are secret. What is typed on a form shows there, a line at a time. Where that [isOver] a board, they lie on it, for it to stay as large as it is, and only while there is a use for them.
+ * find them, and learn those that are secret. What is typed on a form shows there, a line at a time. Where that [isOver] a board, they lie on it, [width] wide, for it to stay as large as it is, and only while there is a use for them.
  */
 @Composable
-fun Keyboard(offer: Offer, signs: String, onKey: (Char) -> Unit, isOver: Boolean) {
+fun Keyboard(offer: Offer, signs: String, onKey: (Char) -> Unit, width: Dp, isOver: Boolean) {
     val typed = offer.typed
     val fill = offer.fill
     if (isOver && typed == null && offer.keys.isEmpty()) return
 
     val hasLetters = typed?.letters != false
     val rows = rows(signs + if (fill == null) "" else "${Draft.NEXT}", hasLetters)
-    val over = if (isOver) Modifier.height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).padding(KeyGap * 2) else Modifier
+    val over = if (isOver) Modifier.height(0.dp).wrapContentSize(Alignment.BottomEnd, unbounded = true).width(width).background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(12.dp)).padding(KeyGap * 2) else Modifier
 
     Column(over.fillMaxWidth(), Arrangement.spacedBy(KeyGap), Alignment.CenterHorizontally) {
         if (fill == null && (!isOver || typed != null)) TypedLine(typed)

@@ -2,6 +2,7 @@ package com.sqftware.gamenight.ui.table
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.cards.twoJokers
 import com.sqftware.gamenight.games.euchre.Euchre
@@ -41,6 +42,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -646,6 +648,26 @@ class TablePlanTest {
         assertFalse("a phone", isBeside(360.dp, 640.dp))
         assertFalse("half a phone's screen", isBeside(360.dp, 400.dp))
         assertFalse("a tablet", isBeside(1280.dp, 752.dp))
+    }
+
+    private fun board(columns: Int, rows: Int, shade: Shade = Shade.PLAIN) = Array(columns * rows) { stack("space$it").copy(place = PilePlace.Cell(it % columns, it / columns, shade)) }
+
+    @Test
+    fun seatsGoBesideABoardThatIsLargerSo() {
+        val square = plan(*board(8, 8))
+        val wide = plan(*board(8, 4))
+        val aboutSquare = DpSize(588.dp, 620.dp)
+        val onATablet = DpSize(1256.dp, 732.dp)
+
+        fun seats(plan: TablePlan, room: DpSize) = seatsBeside(plan, room, name = 16.dp, ann)
+
+        assertEquals(BesideTall, seats(square, aboutSquare))
+        assertNull("it has all the width", seats(wide, aboutSquare))
+        assertNotNull(seats(square, onATablet))
+        assertNotNull(seats(wide, onATablet))
+        assertNotNull("one with pits lies lengthwise only beside them", seats(plan(*board(2, 8, Shade.PIT)), DpSize(676.dp, 616.dp)))
+        assertNull("a phone held upright", seats(square, DpSize(416.dp, 930.dp)))
+        assertNull("there is no board", seats(plan(stack("deck")), aboutSquare))
     }
 
     /** What a phone of 360 by 800 on its side leaves beside the near seat, under four names. */

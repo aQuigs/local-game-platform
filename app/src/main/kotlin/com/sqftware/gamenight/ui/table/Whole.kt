@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -429,6 +430,8 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
 
     /** With a gap after each. */
     val height: Dp = heights.fold(0.dp) { sum, each -> sum + each + Gap }
+
+    val size: DpSize get() = DpSize(if (areAbreast) width else piles.zip(heights).maxOf { (pile, high) -> pile.whole.run { if (isAsWide) width else high / aspect } }, height)
 
     @Composable
     fun Draw(ui: TableUi, touches: Touches, modifier: Modifier = Modifier) {
