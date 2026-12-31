@@ -101,6 +101,7 @@
     <string name="history_empty">Each game you finish on this phone shows up here.</string>
     <string name="history_game">Game</string>
     <string name="history_any">All games</string>
+    <string name="history_any_rules">Any</string>
     <string name="history_players">Played with</string>
     <string name="history_best">Best score first</string>
     <string name="history_more">Show more</string>

@@ -35,10 +35,11 @@ data class PastGame(
     /** How good the score that won it is, as that one of the [games] has it, or null where it has none to go by. */
     fun merit(games: List<Game<*>>): Double? = scores.firstOrNull()?.let { games.called(game)?.meritOf(it) }
 
-    /** How it was played, by the house rules that this one of the [games] has by now, or null where that is not known. */
-    fun way(games: List<Game<*>>): WayPlayed? {
-        val now = games.called(game) ?: return null
-        val kept = rules ?: return if (now.options.isEmpty()) WayPlayed() else null
+    /** How it was played, by the house rules that this one of the [games] has by now. */
+    fun way(games: List<Game<*>>): WayPlayed {
+        val now = games.called(game)
+        val kept = rules ?: emptyMap<String, String>().takeIf { now?.options?.isEmpty() == true }
+        if (now == null || kept == null) return WayPlayed(isKnown = false)
 
         val chosen = now.options.withThoseSince(kept)
         val played = now.options.read(chosen::get)
@@ -55,24 +56,36 @@ data class PastGame(
 
 /**
  * How a past game was played, by the house rules that made a difference in it: those that were [unusual], the labels of those that it was played [without], as they
- * came later and have no choice for how it was, and by their keys those of [another] version, which this one does not know. Only scores of games played alike are compared.
+ * came later and have no choice for how it was, and by their keys those of [another] version, which this one does not know. One of which that was not kept is not [known][isKnown]. Only scores of games played alike are compared.
  */
-data class WayPlayed(val unusual: List<HouseRule> = emptyList(), val without: List<String> = emptyList(), val another: Map<String, String> = emptyMap())
-
-/** Which past games are shown: those of [game], and those that all of [players] were in. What is null or empty narrows nothing. [bestFirst] has them go by their scores, which only those of one game can, and else the last one is first. */
 @Serializable
-data class HistoryFilter(val game: String? = null, val players: Set<String> = emptySet(), val bestFirst: Boolean = false) {
+data class WayPlayed(val unusual: List<HouseRule> = emptyList(), val without: List<String> = emptyList(), val another: Map<String, String> = emptyMap(), val isKnown: Boolean = true)
+
+/**
+ * Which past games are shown: those of [game], those played that [way], and those that all of [players] were in. What is null or empty narrows nothing. [bestFirst] has them
+ * go by their scores, which only those of one game played one way can, and else the last one is first.
+ */
+@Serializable
+data class HistoryFilter(val game: String? = null, val players: Set<String> = emptySet(), val bestFirst: Boolean = false, val way: WayPlayed? = null) {
     val isOn: Boolean get() = this != HistoryFilter()
 
-    fun of(game: String?): HistoryFilter = copy(game = game, bestFirst = false)
+    fun of(game: String?): HistoryFilter = copy(game = game, bestFirst = false, way = null)
+
+    fun playedIn(way: WayPlayed?): HistoryFilter = copy(way = way, bestFirst = bestFirst && way != null)
+
+    /** With the best first or not, of those played the first of the [ways] unless one is picked. */
+    fun ranked(bestFirst: Boolean, ways: Collection<WayPlayed>): HistoryFilter = copy(bestFirst = bestFirst, way = if (bestFirst) way ?: ways.first() else way)
 }
 
-/** Those that [filter] shows, in the order they are in. */
-fun List<PastGame>.shownBy(filter: HistoryFilter): List<PastGame> = filter { (filter.game == null || it.game == filter.game) && it.players.containsAll(filter.players) }
+/** Those that [filter] shows, of past games with the last one first, whose scores are as good as the [games] say. */
+fun List<PastGame>.shownBy(filter: HistoryFilter, games: List<Game<*>>): List<PastGame> {
+    val shown = filter { (filter.game == null || it.game == filter.game) && (filter.way == null || it.way(games) == filter.way) && it.players.containsAll(filter.players) }
 
-/** These past games of one game, by each way they were played, with the best score first, as good as the [games] say. */
-fun List<PastGame>.bestByWay(games: List<Game<*>>): Map<WayPlayed?, List<PastGame>> =
-    groupBy { it.way(games) }.mapValues { (_, alike) -> alike.map { it to it.merit(games) }.sortedByDescending { (_, merit) -> merit }.map { (past, _) -> past } }
+    return if (filter.bestFirst) shown.sortedByDescending { it.merit(games) ?: Double.NEGATIVE_INFINITY } else shown
+}
+
+/** Each way that [game] was played in these past games, the last one first. */
+fun List<PastGame>.ways(game: String?, games: List<Game<*>>): List<WayPlayed> = filter { it.game == game }.map { it.way(games) }.distinct()
 
 /** The one that goes by this [name], or did before. */
 internal fun List<Game<*>>.called(name: String): Game<*>? = firstOrNull { name == it.name || name == it.formerName }

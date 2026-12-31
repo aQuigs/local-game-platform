@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.DropdownMenu
@@ -83,24 +84,24 @@ private fun Modifier.switching(on: Boolean, tag: String, enabled: Boolean = true
 fun Modifier.checkable(isChecked: Boolean, shape: Shape, enabled: Boolean = true, onCheck: (Boolean) -> Unit) =
     clip(shape).toggleable(isChecked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheck)
 
-/** A [ChoiceMenu] beside its [label]. */
+/** A [ChoiceMenu] beside its [label], which has room for as long as what is chosen is no wider than [most]. */
 @Composable
-fun <T> MenuRow(label: String, tag: String, choices: List<T>, chosen: T, title: (T) -> String, enabled: Boolean = true, isGray: (T) -> Boolean = { false }, onChoose: (T) -> Unit) {
+fun <T> MenuRow(label: String, tag: String, choices: List<T>, chosen: T, title: (T) -> String, enabled: Boolean = true, isGray: (T) -> Boolean = { false }, most: Dp = Dp.Unspecified, onChoose: (T) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f).alpha(if (enabled) 1f else GRAY), style = MaterialTheme.typography.titleMedium)
-        ChoiceMenu(tag, choices, chosen, title, enabled, isGray, onChoose)
+        ChoiceMenu(tag, choices, chosen, title, enabled, isGray, most, onChoose)
     }
 }
 
 /** One of a few [choices] to pick from a menu, which shows the one [chosen]. One that [isGray] can still be touched, to be told why. */
 @Composable
-fun <T> ChoiceMenu(tag: String, choices: List<T>, chosen: T, title: (T) -> String, enabled: Boolean = true, isGray: (T) -> Boolean = { false }, onChoose: (T) -> Unit) {
+fun <T> ChoiceMenu(tag: String, choices: List<T>, chosen: T, title: (T) -> String, enabled: Boolean = true, isGray: (T) -> Boolean = { false }, most: Dp = Dp.Unspecified, onChoose: (T) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val gray = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRAY))
 
     Box {
         TextButton(onClick = { isOpen = true }, Modifier.testTag(tag), enabled = enabled) {
-            Text(title(chosen))
+            Text(title(chosen), Modifier.widthIn(max = most))
             ExposedDropdownMenuDefaults.TrailingIcon(expanded = isOpen)
         }
         DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {

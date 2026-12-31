@@ -106,21 +106,29 @@ class HistoryScreenTest {
     }
 
     @Test
-    fun theBestScoresOfAGameAreListedForEachWayItWasPlayed() {
+    fun theBestScoresAreOfTheWayAGamePlayedLastWasPlayedUntilAnotherIsPicked() {
         fun played(match: Int, score: Int, vararg chosen: Pair<String, String>) =
             past(match, "Golf", listOf("Ann", "Bea"), "Score $score", "Score 99", rules = Golf.options.written(Rules.DEFAULT) + chosen)
 
-        show(listOf(played(1, 41), played(2, 12, "golf.cards" to "4", "golf.jokers" to "true"), played(3, 38), played(4, 50, "golf.twos" to "false"), golf))
-        compose.onNodeWithText("Usual rules").assertDoesNotExist()
-
+        show(listOf(played(4, 41), played(5, 12, "golf.cards" to "4", "golf.jokers" to "true"), played(6, 38), war, golf))
         compose.tap("Filters")
+        compose.onNodeWithTag("history.rules").assertIsNotEnabled()
+
         compose.onNodeWithTag("history.game").performClick()
         compose.onNodeWithTag("history.game:Golf").performClick()
         compose.onNodeWithTag("history.best").performClick()
-        compose.tap("Show 5 games")
+        compose.tap("Show 2 games")
+        assertListed(hasText("38"), hasText("41"))
 
-        assertListed(hasText("38"), hasText("41"), hasText("12"), hasText("50"), hasText("41"))
-        for (way in listOf("Usual rules", "Cards each: 4, Jokers take away 5", "A 2 takes away 2: Off", "House rules not recorded")) compose.onNodeWithText(way).assertExists()
+        compose.tap("Filters")
+        compose.onNodeWithTag("history.rules").performClick()
+        compose.tap("Cards each: 4, Jokers take away 5")
+        compose.tap("Show 1 game")
+        assertListed(hasText("12"))
+
+        compose.takeOff("Cards each: 4, Jokers take away 5")
+        compose.onNodeWithText("Best score first").assertDoesNotExist()
+        assertListed(hasText("41"), hasText("12"), hasText("38"), hasText("41"))
     }
 
     @Test

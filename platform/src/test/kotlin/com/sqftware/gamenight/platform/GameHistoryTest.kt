@@ -41,9 +41,7 @@ class GameHistoryTest {
     private fun ended(match: String, best: String? = null, game: String = "Golf", players: List<String> = listOf("Ann", "Bea"), own: Seat? = ann, at: Instant = now, rules: Map<String, String>? = null) =
         PastGame(match, game, at, players, beaWon, listOf(best, null), own, rules).also(history::keep)
 
-    private fun shown(filter: HistoryFilter) = history.read().shownBy(filter).map { it.match }
-
-    private fun best(game: Game<*> = golf) = history.read().bestByWay(listOf(game)).mapValues { (_, past) -> past.map { it.match } }
+    private fun shown(filter: HistoryFilter, games: List<Game<*>> = listOf(golf)) = history.read().shownBy(filter, games).map { it.match }
 
     /** How a game of golf with these [options] was played, going by the [rules] that were kept of it. */
     private fun way(vararg options: RuleOption<*>, rules: Map<String, String>?) = ended("k", rules = rules).way(listOf(Golf(options.toList())))
@@ -98,24 +96,30 @@ class GameHistoryTest {
         ended("41", "Score 41")
         ended("none")
         ended("9", "Score 9")
+        val best = HistoryFilter(game = "Golf", bestFirst = true)
 
-        assertEquals(mapOf(WayPlayed() to listOf("9", "41", "none")), best())
-        assertEquals("where more is better", mapOf(WayPlayed() to listOf("41", "9", "none")), best(object : Game<Countdown.State> by golf {
+        assertEquals(listOf("9", "41", "none"), shown(best))
+        assertEquals("where more is better", listOf("41", "9", "none"), shown(best, listOf(object : Game<Countdown.State> by golf {
             override fun meritOf(score: String) = amountIn(score)
-        }))
+        })))
     }
 
     @Test
-    fun onlyScoresOfGamesPlayedAlikeAreComparedAndTheWayPlayedLastComesFirst() {
+    fun onlyScoresOfGamesPlayedAlikeAreComparedThoseOfTheWayPlayedLastUnlessAnotherIsPicked() {
+        val games = listOf(Golf(listOf(holes, jokers)))
         val usual = mapOf("holes" to "9", "jokers" to "false")
         ended("unknown", "Score 1")
         ended("short", "Score 7", rules = usual + ("holes" to "3"))
         ended("9 usual", "Score 9", rules = usual)
         ended("41 usual", "Score 41", rules = usual)
 
-        val best = best(Golf(listOf(holes, jokers)))
+        val ways = history.read().ways("Golf", games)
+        val best = HistoryFilter(game = "Golf").ranked(true, ways)
 
-        assertEquals(listOf(WayPlayed() to listOf("9 usual", "41 usual"), WayPlayed(listOf(HouseRule.Pick("Holes", "3"))) to listOf("short"), null to listOf("unknown")), best.toList())
+        assertEquals(listOf(WayPlayed(), WayPlayed(listOf(HouseRule.Pick("Holes", "3"))), WayPlayed(isKnown = false)), ways)
+        assertEquals(listOf("9 usual", "41 usual"), shown(best, games))
+        assertEquals(listOf("short"), shown(best.playedIn(ways[1]), games))
+        assertEquals("however they were played", HistoryFilter(game = "Golf"), best.playedIn(null))
     }
 
     @Test
