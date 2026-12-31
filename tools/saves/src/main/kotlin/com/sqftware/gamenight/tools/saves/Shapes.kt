@@ -4,7 +4,6 @@ package com.sqftware.gamenight.tools.saves
 
 import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Game
-import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Stand
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.descriptors.PolymorphicKind
@@ -63,14 +62,12 @@ class Shapes private constructor(private val all: Map<String, List<Part>>) {
     /** What is in these that the [older] have not. */
     fun newSince(older: Shapes): Set<String> = names.filterTo(mutableSetOf()) { all[it] != older.all[it] }
 
-    /** The house rules new to a game that the [older] have, which do not say by their [Before] what its past games count as. */
-    fun undecidedSince(older: Shapes): List<String> = older.all.flatMap { (name, before) ->
-        val now = all[name].orEmpty()
+    /** The house rules new to a [game] that these have, which do not say by their [Before] what its games until then count as. */
+    fun undecidedIn(game: Game<*>): List<String> {
+        val known = all["rules.${game.folder}"] ?: return emptyList()
 
-        (now.keys('=') - before.keys('=') - now.keys('<')).map { "$name $it" }
+        return game.options.filter { option -> option.before == null && known.none { it.name.startsWith("${option.key}=") } }.map { "${game.name}: ${it.key}" }
     }
-
-    private fun List<Part>.keys(mark: Char) = map { it.name }.filter { mark in it }.mapTo(mutableSetOf()) { it.substringBefore(mark) }
 
     /** What each sealed thing in these can be that nothing is said of here, as it was not made serializable: a state with it in it could not be written. */
     fun leftOut(): List<String> = all.flatMap { (name, parts) ->
@@ -87,18 +84,9 @@ class Shapes private constructor(private val all: Map<String, List<Part>>) {
         .firstNotNullOfOrNull { runCatching { Class.forName(it, false, Shapes::class.java.classLoader) }.getOrNull() }
 
     companion object {
-        fun of(game: Game<*>): Shapes = of(game.serializer.descriptor) + Shapes(mapOf("rules.${game.folder}" to game.options.flatMap(::choices)))
-
-        /** A game goes on by the rules it was dealt by, and one whose choice is gone by the default. What past games from before the [option] count as comes last, after a <. */
-        private fun choices(option: RuleOption<*>): List<Part> {
-            val before = when (val before = option.before) {
-                is Before.As -> "${option.key}<${before.choice}"
-                Before.Omitted -> "${option.key}<"
-                null -> null
-            }
-
-            return (option.choices.map { "${option.key}=$it" } + listOfNotNull(before)).map { Part(listOf(it)) }
-        }
+        // A game goes on by the rules it was dealt by, and one whose choice is gone by the default
+        fun of(game: Game<*>): Shapes =
+            of(game.serializer.descriptor) + Shapes(mapOf("rules.${game.folder}" to game.options.flatMap { option -> option.choices.map { Part(listOf("${option.key}=$it")) } }))
 
         fun of(state: SerialDescriptor): Shapes {
             val all = mutableMapOf<String, List<Part>>()

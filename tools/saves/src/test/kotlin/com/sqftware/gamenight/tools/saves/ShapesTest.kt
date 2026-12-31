@@ -1,5 +1,9 @@
 package com.sqftware.gamenight.tools.saves
 
+import com.sqftware.gamenight.table.Before
+import com.sqftware.gamenight.table.Countdown
+import com.sqftware.gamenight.table.Game
+import com.sqftware.gamenight.table.RuleOption
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -62,13 +66,17 @@ class ShapesTest {
     }
 
     @Test
-    fun aHouseRuleNewToAGameThatPlayersHaveSaysWhatItsPastGamesCountAs() {
-        fun undecided(now: String) = Shapes.read(listOf(now, "rules.new new.jokers=false")).undecidedSince(Shapes.read(listOf("rules.golf golf.holes=9")))
+    fun aHouseRuleNewToAGameThatPlayersHaveSaysWhatItsGamesUntilThenCountAs() {
+        val jokers = RuleOption.Switch("jokers", "Jokers", default = false)
+        fun undecided(option: RuleOption<*>, vararg written: String) = Shapes.read(written.toList()).undecidedIn(object : Game<Countdown.State> by Countdown {
+            override val options = listOf(option)
+        })
 
-        assertEquals(emptyList<String>(), undecided("rules.golf golf.holes=3 golf.holes=9"))
-        assertEquals(listOf("rules.golf golf.jokers"), undecided("rules.golf golf.holes=9 golf.jokers=false golf.jokers=true"))
-        assertEquals(emptyList<String>(), undecided("rules.golf golf.holes=9 golf.jokers=false golf.jokers=true golf.jokers<false"))
-        assertEquals(emptyList<String>(), undecided("rules.golf golf.holes=9 golf.jokers=false golf.jokers=true golf.jokers<"))
+        assertEquals(listOf("Countdown: jokers"), undecided(jokers, "rules.countdown countdown.start=5"))
+        assertEquals("the first of its rules", listOf("Countdown: jokers"), undecided(jokers, "rules.countdown"))
+        assertEquals("one that says", emptyList<String>(), undecided(jokers.copy(before = Before.Omitted), "rules.countdown"))
+        assertEquals("no new one", emptyList<String>(), undecided(jokers, "rules.countdown jokers=false jokers=true"))
+        assertEquals("a new game", emptyList<String>(), undecided(jokers, "rules.war"))
     }
 
     @Test

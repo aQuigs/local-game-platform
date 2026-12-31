@@ -24,19 +24,12 @@ fun shapesNow(): Shapes = Catalog.map(Shapes::of).reduce(Shapes::plus)
 fun main() {
     val before = writtenShapes()
     val now = shapesNow()
-    val problems = now.problemsWith(before)
-    if (problems.isNotEmpty()) {
-        problems.forEach(System.err::println)
-        System.err.println("Saves that players have would be lost, or go on by other rules. The KDoc of Stand says how to mend each. Take what is meant to go out of shapes.txt by hand.")
-        exitProcess(1)
-    }
-
-    val undecided = now.undecidedSince(before)
-    if (undecided.isNotEmpty()) {
-        undecided.forEach(System.err::println)
-        System.err.println("Players have games from before these house rules, so each says what those count as: before = Before.As(choice), or Before.Omitted where no choice is how it was.")
-        exitProcess(1)
-    }
+    stopFor(now.problemsWith(before), "Saves that players have would be lost, or go on by other rules. The KDoc of Stand says how to mend each. Take what is meant to go out of shapes.txt by hand.")
+    stopFor(
+        Catalog.flatMap(before::undecidedIn),
+        "Players have games from before these house rules, so each says what those count as: before = Before.As(choice), or Before.Omitted where no choice is how it was. " +
+            "For a game that is not on main yet, take its rules out of shapes.txt instead.",
+    )
 
     // What games share comes along in the saves of any of them
     val new = now.newSince(before).filter { it.startsWith("games.") || it.startsWith("rules.") }
@@ -50,4 +43,11 @@ fun main() {
         println("${game.name}: ${folder.list().orEmpty().size - saved} more")
     }
     resources.resolve("shapes.txt").toPath().writeLines(now.lines)
+}
+
+private fun stopFor(problems: List<String>, advice: String) {
+    if (problems.isEmpty()) return
+
+    (problems + advice).forEach(System.err::println)
+    exitProcess(1)
 }

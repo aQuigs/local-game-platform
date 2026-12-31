@@ -415,7 +415,7 @@ class Room(
         Place(
             now.game?.name, now.names, seat, links.orEmpty(), now.away, now.guide, now.tonight.standings, now.dealt?.live?.kept?.id, now.look, now.ballot, now.tonight.goal,
             now.inLine.map { it.name }, now.free, now.inLine.indexOfFirst { it.isHost }.takeIf { it >= 0 }, now.out, now.teams, now.picks, now.host.name, now.broke,
-            now.dealt?.live?.kept?.chosen,
+            now.dealt?.live?.kept?.played,
         )
     }.distinctUntilChanged()
 
@@ -748,7 +748,7 @@ class Room(
                 val names = if (line.wire < HOST_TOLD) now.names.ifEmpty { listOf(now.host.name) } else now.names
                 val seated = FromHost.Seated(
                     now.game?.name.orEmpty(), names, Seat(maxOf(seat, 0)), key, now.dealt?.number, now.away, now.guide, now.tonight.standings, now.look, now.ballot, moved, now.tonight.goal, now.free,
-                    now.inLine.map { it.name }, watching, now.out, now.teams, now.picks, now.host.name, now.dealt?.live?.kept?.chosen,
+                    now.inLine.map { it.name }, watching, now.out, now.teams, now.picks, now.host.name, now.dealt?.live?.kept?.played,
                 )
                 line.connection.send(seated.written())
                 now.dealt?.run {

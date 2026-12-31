@@ -24,8 +24,8 @@ class SavesTest {
         assertEquals("what saves have that cannot be read any more, as the KDoc of Stand says how to mend", emptyList<String>(), shapesNow().problemsWith(writtenShapes()))
 
     @Test
-    fun aHouseRuleNewToAGameSaysWhatItsPastGamesCountAs() =
-        assertEquals("house rules without a Before, which players have games from before of", emptyList<String>(), shapesNow().undecidedSince(writtenShapes()))
+    fun aHouseRuleNewToAGameSaysWhatItsGamesUntilThenCountAs() =
+        assertEquals("house rules without a Before, which players have games from before of", emptyList<String>(), Catalog.flatMap(writtenShapes()::undecidedIn))
 
     @Test
     fun whateverAStateCanHaveInItCanBeWritten() = assertEquals("what is not @Serializable", emptyList<String>(), shapesNow().leftOut())

@@ -3,12 +3,12 @@ package com.sqftware.gamenight.table
 import kotlin.math.abs
 import kotlinx.serialization.Serializable
 
-/** What games that ended before a house rule was added count as in past games, where only the scores of those played alike are compared. */
+/** What a game dealt before a house rule was added counts as, whether it is over, where only the scores of games played alike are compared, or paused, when it goes on so. */
 sealed interface Before<out T : Any> {
     /** Played by this [choice], as the game always was until then. */
     data class As<out T : Any>(val choice: T) : Before<T>
 
-    /** Played by none of its choices, so they stay apart from every game since. */
+    /** Played by none of its choices, so once over it stays apart from every game since. One that is paused goes on by the default. */
     data object Omitted : Before<Nothing>
 }
 
@@ -22,7 +22,10 @@ sealed interface RuleOption<T : Any> {
     /** Whether it makes a difference by what is chosen of the others: where not, it is beside the point, and cannot be changed. */
     val onlyWith: (Rules) -> Boolean
 
-    /** What games from before it was added count as, or null for a rule that its game always had. `SavesTest` fails where one added to a game that players have does not say. */
+    /**
+     * What games from before it was added count as, for good, or null for a rule that its game always had. `SavesTest` fails where one added to a game that players
+     * have does not say. One that games share says it in a copy for that game alone.
+     */
     val before: Before<T>?
 
     /** The number of players nearest to [players] that [choice] is for, if it is known to be not for so many. */
@@ -135,6 +138,10 @@ fun List<RuleOption<*>>.read(saved: (key: String) -> String?): Rules = fold(Rule
         is RuleOption.Pick -> rules.withSaved(option, saved(option.key)?.toIntOrNull())
     }
 }
+
+/** What was chosen of these in a game that was dealt, [saved] by their keys, and of those added since what it counts as by their [Before]. */
+fun List<RuleOption<*>>.withThoseSince(saved: Map<String, String>): Map<String, String> =
+    mapNotNull { option -> (option.before as? Before.As)?.let { option.key to it.choice.toString() } }.toMap() + saved
 
 private fun <T : Any> Rules.withSaved(option: RuleOption<T>, saved: T?) = if (saved != null && saved in option.choices) with(option, saved) else this
 

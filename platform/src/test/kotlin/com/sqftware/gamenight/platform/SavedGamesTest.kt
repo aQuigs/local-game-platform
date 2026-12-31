@@ -1,5 +1,6 @@
 package com.sqftware.gamenight.platform
 
+import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Countdown
 import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Filings
@@ -9,6 +10,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
+import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sketch
@@ -397,6 +399,19 @@ class SavedGamesTest {
         }
 
         assertEquals(8, resumed(saved(renamed))?.hosted()?.left())
+    }
+
+    @Test
+    fun aGameDealtBeforeAHouseRuleGoesOnAsTheRuleSaysItWas() {
+        fun updated(before: Before<Boolean>) = RuleOption.Switch("jokers", "Jokers", default = true, before = before).let { jokers ->
+            saved(object : Game<Countdown.State> by Countdown {
+                override val options = Countdown.options + jokers
+            }).unfinished().single().played.getValue("jokers")
+        }
+        deal()
+
+        assertEquals("false", updated(Before.As(false)))
+        assertEquals("by the default, with no choice for how it was", "true", updated(Before.Omitted))
     }
 
     @Test

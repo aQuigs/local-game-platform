@@ -55,7 +55,8 @@ import com.sqftware.gamenight.ui.table.nth
 /** As many as are drawn at once, since a page draws all it has. */
 private const val A_FEW = 20
 
-/** As many of the best as are shown at first of each way that a game was played. */
+/** Of as many of the ways that a game was played, as many of the best are shown at first. */
+private const val WAYS = 4
 private const val BEST = 5
 
 /** What a score says of itself that anyone would know without. */
@@ -74,23 +75,25 @@ fun HistoryScreen(past: List<PastGame>, games: List<Game<*>>, with: Set<String> 
     ) {
         if (filter.isOn) On(filter) { filter = it }
 
-        when {
-            past.isEmpty() -> Caption(stringResource(R.string.history_empty))
-            shown.isEmpty() -> Caption(stringResource(R.string.search_none))
-            filter.bestFirst -> Best(remember(shown) { shown.bestByWay(games) }, filter)
-            else -> Entries(shown, filter)
+        key(filter) {
+            when {
+                past.isEmpty() -> Caption(stringResource(R.string.history_empty))
+                shown.isEmpty() -> Caption(stringResource(R.string.search_none))
+                filter.bestFirst -> Best(remember(shown) { shown.bestByWay(games) })
+                else -> Entries(shown)
+            }
         }
     }
 }
 
 /** The best of the games played in each of the [ways], which say what they are but where all were by the usual rules. */
 @Composable
-private fun Best(ways: Map<WayPlayed?, List<PastGame>>, filter: HistoryFilter) {
-    if (ways.keys.singleOrNull() == WayPlayed()) return Entries(ways.values.single(), filter)
+private fun Best(ways: Map<WayPlayed?, List<PastGame>>) {
+    if (ways.keys.singleOrNull() == WayPlayed()) return Entries(ways.values.single())
 
-    for ((way, played) in ways) {
+    AFew(ways.keys.toList(), WAYS) { _, way ->
         key(way) {
-            Panel(way.said()) { Entries(played, filter, BEST) }
+            Panel(way.said()) { Entries(ways.getValue(way), BEST) }
         }
     }
 }
@@ -108,18 +111,21 @@ private fun WayPlayed?.said(): String {
     return rules.joinToString().ifEmpty { stringResource(R.string.history_usual) }
 }
 
-/** The [past] games, [few] of them at first. */
 @Composable
-private fun Entries(past: List<PastGame>, filter: HistoryFilter, few: Int = A_FEW) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    var many by rememberSaveable(filter) { mutableIntStateOf(few) }
-
-    past.take(many).forEachIndexed { index, game ->
-        key(game.match) {
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            Entry(game)
-        }
+private fun Entries(past: List<PastGame>, few: Int = A_FEW) = AFew(past, few) { index, game ->
+    key(game.match) {
+        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+        Entry(game)
     }
-    if (past.size > many) TextButton(onClick = { many += A_FEW }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.history_more)) }
+}
+
+/** [Each][each] of [all], but only a [few] until more are asked for. */
+@Composable
+private fun <T> AFew(all: List<T>, few: Int, each: @Composable (index: Int, one: T) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    var many by rememberSaveable { mutableIntStateOf(few) }
+
+    all.take(many).forEachIndexed { index, one -> each(index, one) }
+    if (all.size > many) TextButton(onClick = { many += A_FEW }, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.history_more)) }
 }
 
 @Composable

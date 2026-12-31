@@ -1,11 +1,12 @@
 package com.sqftware.gamenight.platform
 
-import com.sqftware.gamenight.table.Before
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Outcome
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.offered
 import com.sqftware.gamenight.table.read
+import com.sqftware.gamenight.table.withThoseSince
+import com.sqftware.gamenight.table.written
 import kotlin.time.Instant
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -37,16 +38,17 @@ data class PastGame(
     /** How it was played, by the house rules that this one of the [games] has by now, or null where that is not known. */
     fun way(games: List<Game<*>>): WayPlayed? {
         val now = games.called(game) ?: return null
-        val chosen = rules ?: return if (now.options.isEmpty()) WayPlayed() else null
+        val kept = rules ?: return if (now.options.isEmpty()) WayPlayed() else null
 
-        val options = now.options.associateBy { it.key }
-        val played = now.options.read { key -> chosen[key] ?: (options[key]?.before as? Before.As)?.choice?.toString() }
-        val (known, missing) = now.offered(played).partition { it.key in chosen || it.before is Before.As }
+        val chosen = now.options.withThoseSince(kept)
+        val played = now.options.read(chosen::get)
+        val understood = now.options.written(played)
+        val (known, missing) = now.offered(played).partition { it.key in chosen }
 
         return WayPlayed(
             known.filter { played[it] != it.default }.map { it.chosenIn(played) },
             missing.map { it.label },
-            chosen.filterNot { (key, choice) -> options[key]?.choices.orEmpty().any { it.toString() == choice } },
+            chosen.filter { (key, choice) -> understood[key] != choice },
         )
     }
 }
@@ -70,7 +72,7 @@ fun List<PastGame>.shownBy(filter: HistoryFilter): List<PastGame> = filter { (fi
 
 /** These past games of one game, by each way they were played, with the best score first, as good as the [games] say. */
 fun List<PastGame>.bestByWay(games: List<Game<*>>): Map<WayPlayed?, List<PastGame>> =
-    groupBy { it.way(games) }.mapValues { (_, alike) -> alike.sortedByDescending { it.merit(games) ?: Double.NEGATIVE_INFINITY } }
+    groupBy { it.way(games) }.mapValues { (_, alike) -> alike.map { it to it.merit(games) }.sortedByDescending { (_, merit) -> merit }.map { (past, _) -> past } }
 
 /** The one that goes by this [name], or did before. */
 internal fun List<Game<*>>.called(name: String): Game<*>? = firstOrNull { name == it.name || name == it.formerName }
