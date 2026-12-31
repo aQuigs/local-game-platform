@@ -90,10 +90,6 @@ those are painted with is up to whatever draws them: the gradients are the page'
         <path fill="#f2b632" d="M33 45H67a5 5 0 0 1 5 5V71a5 5 0 0 1 -5 5H33a5 5 0 0 1 -5 -5V50a5 5 0 0 1 5 -5Z"/>
     </symbol>
 
-    <symbol id="TAG_↩" viewBox="0 0 100 100" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-        <path fill="none" stroke="#f6ab2f" d="M42 25L27 40L42 55M28 40H57a15 15 0 0 1 0 30H33"/>
-    </symbol>
-
     <symbol id="PENNY" viewBox="0 0 100 100" stroke-width="4">
         <path fill="#a8500f" stroke="#33170a" d="M4 53A46 45 0 0 0 96 53V47A46 45 0 0 0 4 47Z"/>
         <path fill="#e59a1f" stroke="#33170a" d="M4 46A46 43 0 1 0 96 46A46 43 0 1 0 4 46Z"/>

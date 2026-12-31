@@ -943,7 +943,7 @@ class KickbackTest {
         fun seen(theirs: Progress) = game("5H", "6H", progress = listOf(Progress(), theirs)).goalsSeen(of = b, by = a)
 
         assertEquals(listOf("✓", "🔒", "", "", ""), seen(onThird).signs())
-        assertEquals("one is on a goal that it has lost, with another ahead", listOf("✓", "🔒", "↩", "↩", ""), seen(lostTwo).signs())
+        assertEquals("done once, though lost since", listOf("✓", "🔒", "✓", "✓", ""), seen(lostTwo).signs())
         assertEquals("all but the current one", setOf(0, 1, 3, 4), seen(onThird).faded)
         assertEquals("only what has just changed is lit", emptyMap<Int, Glow>(), seen(onThird).glow)
     }

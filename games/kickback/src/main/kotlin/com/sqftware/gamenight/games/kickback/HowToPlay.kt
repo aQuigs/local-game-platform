@@ -84,7 +84,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
         "Once you've done a goal again, it's locked, and you can't lose it. " +
             (if (rules[lockOption]) "Finishing a goal also locks the one you finished before it, so you never lose two in a row. " else "") +
-            "You can't be knocked back while your last finished goal is locked, or before you've finished any. A check marks a finished goal, and an arrow one to do again.",
+            "You can't be knocked back while your last finished goal is locked, or before you've finished any. A check marks a goal you've done once, even if you've lost it since.",
         title = "Locked goals",
         shows = locking(rules),
     ),
