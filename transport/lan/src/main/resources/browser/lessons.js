@@ -3,7 +3,7 @@ import { h, style } from './dom.js';
 import { stillToy } from './draw.js';
 import { stillOf } from './example.js';
 import { keyOf } from './offer.js';
-import { drawPiece, lookOf } from './pieces.js';
+import { drawPiece, lookOf, marks } from './pieces.js';
 import { slanted } from './slant.js';
 
 // All as in the app's Lessons.kt
@@ -117,7 +117,7 @@ function laid({ deck = '', ...table }, players, goes = [], takes = [], drawings 
         // A page draws only one toy of a kind, so each has a window to itself
         ...(toys.length ? [stillToy({ view: { ...table, deck, piles: toys }, players: seated(players, toys), drawings })] : []),
         ...(cells.length ? [unfound(boardOf({ ...table, piles: cells }, players, goes, takes))] : []),
-        ...loose.map((pile) => unfound(h('span', { class: 'pieces', style: style({ step: stepOf(pile) }) }, pile.pieces.length ? pile.pieces.map((_, position) => drawPiece(pile, position, pile.glow?.[position]?.toLowerCase())) : h('div', { class: 'card empty' })))),
+        ...loose.map((pile) => unfound(h('span', { class: 'pieces', style: style({ step: stepOf(pile) }) }, pile.pieces.length ? pile.pieces.map((_, position) => h('span', { class: 'slot' }, drawPiece(pile, position, pile.glow?.[position]?.toLowerCase()), marks(pile, position))) : h('div', { class: 'card empty' })))),
     ];
 }
 

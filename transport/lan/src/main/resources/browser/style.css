@@ -223,7 +223,9 @@ a { color: var(--gold); }
 .drawn, .drawn .pieces { display: flex; align-items: center; }
 .drawn { --card: min(var(--each), 46px); gap: 8px; color: var(--cream); overflow-wrap: normal; }
 .drawn .card { flex: none; }
-.drawn .card + .card { margin: 0 0 0 calc(var(--card) * (var(--step) - 1)); }
+/* As wide as what is in it */
+.drawn .pieces > .slot { flex: none; width: auto; min-width: 0; }
+.drawn .card + .card, .drawn .pieces > .slot + .slot { margin: 0 0 0 calc(var(--card) * (var(--step) - 1)); }
 .shows .drawn .board { --card: var(--square, min(var(--each), 40px)); flex: none; }
 .shows .drawn .board.unframed { margin: var(--past, 0); border: 0; border-radius: 0; box-shadow: none; }
 .drawn .part { margin: 0; }
@@ -1955,8 +1957,10 @@ body > svg { position: absolute; width: 0; height: 0; }
 /* A word is written as wide as its card, and hangs from its foot */
 .tag.word { inset: auto auto 0 calc(var(--card) / 2); translate: -50% 70%; font-size: min(calc(var(--card) * .34), calc(var(--card) * 1.75 / (var(--letters) + 1))); white-space: nowrap; }
 .slot:has(> .picked) > .tag.word { translate: -50% calc(70% - 12px); }
-.slot:has(> .card.dim) > .tag.word { opacity: .5; }
 .slot:has(> .tag.word) { margin-bottom: calc(var(--card) * .22); }
+/* A sign is in the middle of its foot, as in the app's SignTag */
+.tag.sign { inset: auto auto -.22em calc(var(--card) / 2 - .5em); width: 1em; height: 1em; padding: 0; border-color: var(--cream); border-radius: 50%; }
+.tag.sign svg { display: block; width: 100%; height: 100%; }
 /* Which place along the row each is. What lies beside that row is level with its foot */
 .group:has(> :is(.numbered, .headed)) { align-items: flex-end; }
 /* As large as they fit in a row, where nothing lies in the middle of the table */
@@ -2244,8 +2248,8 @@ symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
 .tile b.long { scale: .86 1; }
 .tile svg { position: absolute; inset: 8% 18% 42%; width: 64%; height: 50%; fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; }
 .tile i { position: absolute; left: 26%; top: calc(74% - var(--card) * .24); width: 48%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(#e6dbbb, #f2ead2); box-shadow: 0 0 0 max(.5px, calc(var(--card) * .015)) #cdbf98, inset 0 calc(var(--card) * .03) calc(var(--card) * .04) #a99b74b0; }
-:is(.cards > .slot:is(.moved, .won, .threatened), .cell.loose.threatened > .slot) > .card::after, .drawn .card:is(.moved, .won)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ffe9a8; mix-blend-mode: darken; }
-:is(.cards > .slot.threatened, .cell.loose.threatened > .slot) > .card::after { background: #ffbdb5; }
+:is(.cards > .slot:is(.moved, .won, .threatened), .cell.loose.threatened > .slot) > .card::after, .drawn .card:is(.moved, .won, .threatened)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ffe9a8; mix-blend-mode: darken; }
+:is(.cards > .slot.threatened, .cell.loose.threatened > .slot) > .card::after, .drawn .card.threatened::after { background: #ffbdb5; }
 .cards > .slot.moved > .card.scanned.facedown::after { content: none; }
 .sets { position: relative; flex: 1 1 0; width: 100%; max-width: 1000px; min-height: 140px; margin: 0 auto; }
 .sets > * { position: absolute; }

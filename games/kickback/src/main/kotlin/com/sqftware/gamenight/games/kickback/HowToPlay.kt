@@ -84,7 +84,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOfNotNull(
     Lesson(
         "Once you've done a goal again, it's locked, and you can't lose it. " +
             (if (rules[lockOption]) "Finishing a goal also locks the one you finished before it, so you never lose two in a row. " else "") +
-            "You can't be knocked back while your last finished goal is locked, or before you've finished any.",
+            "You can't be knocked back while your last finished goal is locked, or before you've finished any. A check marks a finished goal, and an arrow one to do again.",
         title = "Locked goals",
         shows = locking(rules),
     ),
@@ -133,7 +133,7 @@ private fun kicker(rules: Rules) = Illustration(
     listOf(
         Scene(lane(rules, Goal.STRAIGHT, Goal.FLUSH, last = Goal.KICKER).alone(rules), "Another player is on a flush"),
         Scene(fan(flush.take(rules.long)), "You play one"),
-        Scene(lane(rules, Goal.TWO_PAIR, Goal.KICKER, last = Goal.FLUSH).finishing(rules[lockOption]).alone(rules), "You finish Kicker"),
+        Scene(lane(rules, Goal.TWO_PAIR, Goal.KICKER, last = Goal.FLUSH).finishing(rules[lockOption]).alone(rules, moved = 1), "You finish Kicker"),
     ),
     "Another player is on a flush, and you are on Kicker. You play a flush, and finish Kicker.",
     inOrder = true,
@@ -143,7 +143,7 @@ private fun jumpAhead(rules: Rules) = Illustration(
     listOf(
         Scene(lane(rules, Goal.JUMP_AHEAD, last = Goal.FLUSH).alone(rules), "Your final goal is a flush"),
         Scene(fan(flush.take(rules.long)), "You play one"),
-        Scene(lane(rules, Goal.JUMP_AHEAD, last = Goal.FLUSH).finishing(rules[lockOption]).alone(rules), "You finish Jump Ahead"),
+        Scene(lane(rules, Goal.JUMP_AHEAD, last = Goal.FLUSH).finishing(rules[lockOption]).alone(rules, moved = 1), "You finish Jump Ahead"),
     ),
     "You are on Jump Ahead, and your final goal is a flush. You play a flush, and finish Jump Ahead. The flush is still to be done.",
     inOrder = true,
@@ -154,13 +154,13 @@ private fun theirs(rules: Rules) = Progress(Goal.entries.take(rules.toFinish)).f
 /** On a straight with a flush after it, however few goals there are. */
 private fun onTwo(rules: Rules) = Progress(Goal.entries.drop(1).take(rules.toFinish)).finishing(rules[lockOption])
 
-private fun Progress.alone(rules: Rules, setBack: Int = 0) = TableView(listOf(laid(PileId("goals"), rules.long, setBack)))
+private fun Progress.alone(rules: Rules, moved: Int = 0) = TableView(listOf(laid(PileId("goals"), rules.long, moved)))
 
 private fun knockingBack(rules: Rules) = Illustration(
     listOf(
         Scene(fan(cards("5H 6C 7D 8S 9H").take(rules.long)), "You play a straight"),
         Scene(theirs(rules).alone(rules), "Another player was on it"),
-        Scene(theirs(rules).knockedBack().alone(rules, setBack = 1), "They go back a goal"),
+        Scene(theirs(rules).knockedBack().alone(rules, moved = -1), "They go back a goal"),
     ),
     "You play a straight. Another player has finished two pair and three of a kind, and is on the straight. Now they have only finished two pair, and have to do three of a kind again.",
     inOrder = true,
@@ -170,7 +170,7 @@ private fun finishingSeveral(rules: Rules) = Illustration(
     listOf(
         Scene(fan(cards("5H 6H 7H 8H 9H").take(rules.long)), "A straight that is a flush too"),
         Scene(onTwo(rules).alone(rules), "You're on the straight, then the flush"),
-        Scene(onTwo(rules).finishing(rules[lockOption]).finishing(rules[lockOption]).alone(rules), "You finish both"),
+        Scene(onTwo(rules).finishing(rules[lockOption]).finishing(rules[lockOption]).alone(rules, moved = 2), "You finish both"),
     ),
     "You are on the straight, and the flush comes after it. You play a straight that is all hearts, and finish both goals.",
     inOrder = true,
@@ -182,7 +182,7 @@ private fun locking(rules: Rules): Illustration {
 
     return Illustration(
         listOf(Scene(theirs(rules).alone(rules), "Three of a kind locks two pair")).filter { locksBefore } +
-            listOf(Scene(back.alone(rules), "Three of a kind again"), Scene(back.finishing(locksBefore).alone(rules), "Now it's locked")),
+            listOf(Scene(back.alone(rules), "Three of a kind again"), Scene(back.finishing(locksBefore).alone(rules, moved = 1), "Now it's locked")),
         (if (locksBefore) "Finishing three of a kind puts a lock on two pair. " else "") + "They have to do three of a kind again. Once they have, it has a lock on it.",
         inOrder = true,
     )

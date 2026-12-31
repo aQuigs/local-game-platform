@@ -3,7 +3,7 @@ import { contraptionOn, contraptionOver } from './contraption.js';
 import { DEEDS } from './deeds.js';
 import { FIREWORKS } from './fireworks.js';
 import { ALL_FACE, BACKS, PAGES, PRINTS, SHEETS, SHUFFLED, TOKENS } from './prints.js';
-import { h } from './dom.js';
+import { h, style } from './dom.js';
 import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
 import { centered } from './paper.js';
@@ -423,6 +423,19 @@ function drawOnBoard(pile, position, looks, made, picture, onclick = undefined) 
 }
 
 const carved = (name) => h('svg', { viewBox: '0 0 100 100' }, h('use', { href: `#${name}` }));
+
+/** What is told of the piece at this `position`, to lie over it: how many counters are on it, and its tag, drawn if it is a sign that there is a picture of. */
+export function marks({ kind, counters, tags }, position) {
+    const { text, dye } = tags?.[position] ?? {};
+    const sign = text && document.getElementById(`TAG_${text}`);
+    // As the app's `Tag.isWord`
+    const looks = sign ? 'sign' : text?.length > 3 ? 'word' : '';
+
+    return [
+        counters?.[position] && h('span', { class: `counters ${kind === 'TOKEN' ? 'over' : ''}` }, `${counters[position]}`),
+        text && h('span', { class: `tag ${dye ?? ''} ${looks}`, ...(sign && { role: 'img', 'aria-label': text }), style: style({ ...(dye && { dye: `var(--${dye.toLowerCase()})` }), letters: text.length }) }, sign ? carved(sign.id) : text),
+    ];
+}
 
 function drawChecker(pile, position, looks = '') {
     const { crowned } = pile.pieces[position];

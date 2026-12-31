@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +42,8 @@ import com.sqftware.gamenight.platform.shown
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Tag
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.Picture
+import com.sqftware.gamenight.ui.pieces.boardPictures
 import com.sqftware.gamenight.ui.pieces.inkOn
 import com.sqftware.gamenight.ui.pieces.look
 import com.sqftware.gamenight.ui.pieces.paint
@@ -66,6 +70,9 @@ private const val ROUND = 0.7f
 /** How large a word on a card is written, for how wide a letter of it may be, in card widths, and how much of its height is on the card. */
 private const val WORD = 1.75f
 private const val WORD_ON_CARD = 0.3f
+
+/** How much of a sign hangs under its card. */
+private const val SIGN_UNDER = 0.22f
 
 /** The room that a word takes under its card, and that which place it is in takes over it, in card widths, and how large that is written. */
 internal const val WORD_ROOM = 0.22f
@@ -143,12 +150,14 @@ fun FootTally(tally: String, card: Dp, modifier: Modifier) {
 
 /**
  * What everyone has been told of a [card] so wide that lies [over], in its lower left corner, which no card beside it covers and which says nothing that its upper one does not,
- * or for a word all along its foot, mostly under it.
+ * or for a word all along its foot, mostly under it. A sign is drawn in the middle of its foot, since fonts differ in what they make of one.
  */
 @Composable
 fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
     val fill = tag.dye?.paint ?: PlainTag
     val large = lettering(card)
+    boardPictures["TAG_${tag.text}"]?.let { return SignTag(it, tag.text, fill, large, over, modifier) }
+
     val type = if (tag.isWord) min(large, card * WORD / (tag.text.length + 1)) else large
     val (corner, lies) = if (tag.isWord) Alignment.BottomCenter to Modifier.offset(y = type * LINE * (1 - WORD_ON_CARD)).wrapContentWidth(unbounded = true) else Alignment.BottomStart to Modifier.offset(-Gap / 2, Gap / 2)
     val shape = RoundedCornerShape(type * ROUND)
@@ -165,6 +174,11 @@ fun CardTag(tag: Tag, card: Dp, over: Modifier, modifier: Modifier) {
             softWrap = false,
         )
     }
+}
+
+@Composable
+private fun SignTag(sign: Picture, said: String, fill: Color, width: Dp, over: Modifier, modifier: Modifier) = Box(over, Alignment.BottomCenter) {
+    Picture(sign, Modifier.offset(y = width * SIGN_UNDER).then(modifier).size(width).background(fill, CircleShape).border(1.dp, LocalTableColors.current.cardFace, CircleShape).semantics { contentDescription = said }, inkOn(fill))
 }
 
 /** What is written over a pile of cards so wide, which may be wider than they are. */
