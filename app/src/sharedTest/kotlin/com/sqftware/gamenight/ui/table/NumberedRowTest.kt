@@ -88,7 +88,7 @@ class NumberedRowTest {
 
     @Test
     fun aSignLiesInTheMiddleOfTheFootOfItsCardAndClearOfTheRowUnderIt() {
-        val signs = mapOf(0 to Tag("✓", Dye.GREEN), 1 to Tag("🔒"))
+        val signs = mapOf(0 to Tag("🔓"), 1 to Tag("🔒", Dye.YELLOW))
         play(WrittenLink(ann, TableView(listOf(row, offer).map { PileView(it, it.name, PileLayout.ROW, cards, PilePlace.InMiddle, deck = Deck.GOALS, tags = signs) })))
 
         for ((position, sign) in signs) {
