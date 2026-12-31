@@ -19,6 +19,10 @@ import platform.UIKit.UIView
 @Composable
 fun screenHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
 
+/** Whether the screen can lie between its players, as a phone's can. */
+@Composable
+fun liesFlat(): Boolean = true
+
 /** Whether the app may show notices, which is all that it has to ask about: for the rest, an iPhone asks its player by itself as soon as the app does it. */
 @Composable
 fun askingThePlayer(onAnswer: (Boolean) -> Unit): (permission: String) -> Unit = { Notices.ask(onAnswer) }

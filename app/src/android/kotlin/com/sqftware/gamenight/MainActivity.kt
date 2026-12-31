@@ -1,5 +1,6 @@
 package com.sqftware.gamenight
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.media.AudioManager
@@ -61,6 +62,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private lateinit var cues: DeviceCues
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        base.asSeenFromFartherAway()?.let(::applyOverrideConfiguration)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The table is dark cloth in light and dark mode alike, so the system bars always need light icons

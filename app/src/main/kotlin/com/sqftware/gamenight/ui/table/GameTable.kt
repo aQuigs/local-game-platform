@@ -89,6 +89,7 @@ import com.sqftware.gamenight.ui.MarkSize
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
+import com.sqftware.gamenight.ui.phone.liesFlat
 import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.phone.screenHeight
 import com.sqftware.gamenight.ui.pieces.ColorsMark
@@ -236,7 +237,8 @@ private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () 
     val line = Modifier.zIndex(1f).reaching(Out)
 
     if (isUpright) {
-        Column(line.padding(start = Gap).width(MarkSize), Arrangement.spacedBy(Gap)) {
+        // Down the side there is room for each to be touched as largely as any button, however small it is drawn
+        Column(line.padding(start = Gap).width(MarkSize), Arrangement.spacedBy(48.dp - MarkSize)) {
             if (isEmpty) return@Column
 
             menu()
@@ -269,7 +271,7 @@ private fun OpenTable(
     onTurn: (String) -> Unit,
 ) {
     val drawn = LocalFlight.current.drawn
-    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = screenHeight() >= TallPhone, turns)
+    val plan = TablePlan(ui.view, ui.seats, order, racks, drawn.played, seesWhole, ui.handled, ui.isAhead, isTall = screenHeight() >= TallPhone, turns, liesFlat())
     var tried by remember { mutableStateOf<Tried?>(null) }
     val touches = rememberTouches(ui) { seat, move ->
         // Not what is picked once the move is answered, which may be the next already. One only set aside has yet to leave

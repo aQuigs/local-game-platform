@@ -95,8 +95,9 @@ private fun SmallPhone(phone: DpSize, most: Float, described: String, over: @Com
                 // Its rail is its own, wherever the window's edges are
                 table(Modifier.clearAndSetSemantics { contentDescription = described }.fillMaxSize().consumeWindowInsets(WindowInsets.safeDrawing))
             }
-            over()
         }
+        // Which may be wider than a phone scaled down to a low screen
+        over()
     }
 }
 
