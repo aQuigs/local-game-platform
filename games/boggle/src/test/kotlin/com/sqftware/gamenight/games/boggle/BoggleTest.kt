@@ -16,6 +16,7 @@ import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.letterDice
 import com.sqftware.gamenight.table.line
+import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.nextRound
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.results
@@ -149,9 +150,26 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
 
         assertEquals("STA isn't a word: 5 seconds lost", Boggle.view(tried, ann).notice?.text)
         assertEquals(listOf(5.seconds, Duration.ZERO), listOf(ann, bea).map { Boggle.lost(tried, it) })
-        assertEquals("with the word taken off and tried again", 5.seconds, Boggle.lost(tried.say(ann, Boggle.remove(1)).write(ann, "STA"), ann))
+        assertEquals(listOf("STA isn't a word", 5.seconds), tried.write(ann, "STA").let { listOf(Boggle.view(it, ann).notice?.text, Boggle.lost(it, ann)) })
         assertEquals(10.seconds, Boggle.lost(tried.write(ann, "TAS"), ann))
-        assertEquals("it stays on the list, as not only real words do", listOf("STA", "STAR"), tried.readOut().finds?.map { it.word })
+        assertEquals("it is read out, as not only real words are", listOf("STA", "STAR"), tried.readOut().finds?.map { it.word })
+    }
+
+    @Test
+    fun whatIsKnownToBeNoWordStaysOnTheListAndIsToldOfNoMore() {
+        val tried = shaken(rules = Rules.DEFAULT.with(Boggle.secondsOption, 5)).write(ann, "STA", "TIN")
+        assertEquals(listOf(Boggle.remove(1), Boggle.write, imDone), Boggle.legalMoves(tried, ann))
+
+        val removed = tried.say(ann, Boggle.remove(1))
+        assertEquals(listOf(Written("STA", isCrossed = true)), removed.paper(ann))
+        assertNull(Boggle.view(removed, ann).notice)
+    }
+
+    @Test
+    fun whoeverWatchesIsNotToldThatEveryoneMadeUpTheSameWord() {
+        val told = shaken(rules = Rules.DEFAULT.with(Boggle.realOption, true)).write(ann, "STA").write(bea, "STA")
+
+        assertNull(Boggle.matchFrom(told, players = 2).watching.view.notice)
     }
 
     @Test
@@ -166,6 +184,7 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
 
         assertEquals(Duration.ZERO, Boggle.timer(out.write(bea, "TAR").say(bea, imDone)))
         assertEquals(Duration.ZERO, Boggle.timer(Boggle.timeUpFor(out, bea)))
+        assertEquals("with the time of everyone else starting over", listOf(Boggle.remove(0), Boggle.write, imDone), Boggle.legalMoves(Boggle.resumed(out), ann))
     }
 
     @Test

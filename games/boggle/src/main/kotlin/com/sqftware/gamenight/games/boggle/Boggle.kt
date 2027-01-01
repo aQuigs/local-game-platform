@@ -70,8 +70,10 @@ data class BoggleState(
     val found: Map<Seat, List<String>> = emptyMap(),
     /** Who need not have until time is up. */
     val done: Set<Seat> = emptySet(),
-    /** What each wrote that is no word, where the rules have it told at once. */
-    val slips: Map<Seat, Set<String>> = emptyMap(),
+    /** What each wrote that is no word, every time it did, where the rules have it told at once. */
+    val slips: Map<Seat, List<String>> = emptyMap(),
+    /** Those who did nothing since the last of theirs. */
+    val slipping: Set<Seat> = emptySet(),
     /** Whose time was up before the others', for what their slips cost them of it. */
     val out: Set<Seat> = emptySet(),
     /** Once time is up, all that was found, in the order it is read out. */
@@ -155,7 +157,7 @@ object Boggle : Game<BoggleState> {
     override fun start(players: Int, rules: Rules, seed: Long) = BoggleState(rules, seats(players).associate { setOf(it) to 0 }, seed, shaker = Seat(seed.mod(players)))
 
     override fun choices(state: BoggleState, seat: Seat): List<Choice<BoggleState>> = when {
-        state.isEveryoneDone -> emptyList()
+        state.isEveryoneDone || seat in state.out -> emptyList()
         state.isLooking -> state.looking(seat)
         state.finds != null -> listOf((if (state.isWon) finish else nextRound).together { state.goingOn() })
         seat != state.shaker -> emptyList()
@@ -185,11 +187,14 @@ object Boggle : Game<BoggleState> {
 
     override fun showsTimerTo(state: BoggleState, seat: Seat) = seat !in state.out
 
-    override fun lost(state: BoggleState, seat: Seat) = if (state.isLooking) state.rules[secondsOption].seconds * state.slips[seat].orEmpty().size else Duration.ZERO
+    override fun lost(state: BoggleState, seat: Seat) = state.rules[secondsOption].seconds * state.slips[seat].orEmpty().distinct().size
 
-    override fun timeUp(state: BoggleState) = state.run { copy(found = found.mapValues { (seat, _) -> kept(seat) }, done = emptySet(), out = emptySet()) }.run { copy(finds = finds(), missed = missed()) }
+    override fun timeUp(state: BoggleState) = state.copy(done = emptySet(), slipping = emptySet(), out = emptySet(), finds = state.finds(), missed = state.missed())
 
     override fun timeUpFor(state: BoggleState, seat: Seat) = state.copy(out = state.out + seat)
+
+    /** As the time of the others starts over, so does that of whoever had none left, or it is up again at once where it only stood still. */
+    override fun resumed(state: BoggleState) = state.copy(out = emptySet())
 
     override fun view(state: BoggleState, seat: Seat): TableView {
         val shown = state.reading?.strip(state.isJudged, state.rules) ?: state.missed?.let { Phrase(it, if (state.isAlone) "You missed this one" else "Everyone missed this one", Paper.BLUE) }
@@ -198,7 +203,7 @@ object Boggle : Game<BoggleState> {
         return TableView(
             listOfNotNull(
                 PileView(tray, "Tray", PileLayout.ROW, state.tray.ifEmpty { DICE.map { null } }, kind = PieceKind.LETTER_DIE, rolls = DICE.map { state.shakes }, tally = shown?.words.orEmpty()),
-                PileView(paper, "Words", PileLayout.ROW, state.found[seat].orEmpty().map { Written(it, isCrossed = it in crossed) }, kind = PieceKind.PAPER),
+                PileView(paper, "Words", PileLayout.ROW, state.paper(seat).map { Written(it, isCrossed = it in crossed) }, kind = PieceKind.PAPER),
                 shown?.let { PileView(readOut, "Word", PileLayout.ROW, listOf(it), kind = PieceKind.STRIP) },
             ),
             if (state.isLooking) state.told(seat) else state.told(),
@@ -207,8 +212,8 @@ object Boggle : Game<BoggleState> {
         )
     }
 
-    /** Without the papers, which every seat is shown its own of under the same name. */
-    override fun watched(state: BoggleState, alike: TableView) = alike.copy(piles = alike.piles.filter { it.id != paper })
+    /** Without the papers, which every seat is shown its own of under the same name, and what is said of what is on them. */
+    override fun watched(state: BoggleState, alike: TableView) = alike.copy(piles = alike.piles.filter { it.id != paper }, notice = alike.notice.takeUnless { state.isLooking })
 
     override fun outcome(state: BoggleState): Outcome? = if (state.isOver) state.scores.outcome() else null
 
@@ -252,26 +257,31 @@ object Boggle : Game<BoggleState> {
 
     private val Rules.tellAtOnce get() = this[realOption] || this[secondsOption] > 0
 
-    /** What [seat] has on its list that stays there, without what it is only shown to be no word. */
-    private fun BoggleState.kept(seat: Seat) = found[seat].orEmpty().filterNot { rules[realOption] && it in slips[seat].orEmpty() }
+    /** What [seat] has on its list, and the slip it is told of, which may be there only for as long. */
+    private fun BoggleState.paper(seat: Seat) = (found[seat].orEmpty() + listOfNotNull(slipOf(seat))).distinct()
+
+    private fun BoggleState.slipOf(seat: Seat) = if (seat in slipping) slips.getValue(seat).last() else null
 
     /** All that [seat] wrote that is no word, once time is up. */
-    private fun BoggleState.madeUp(seat: Seat) = slips[seat].orEmpty() + finds.orEmpty().filter { seat in it.by && !it.isReal }.map { it.word }
+    private fun BoggleState.madeUp(seat: Seat) = slips[seat].orEmpty().toSet() + finds.orEmpty().filter { seat in it.by && !it.isReal }.map { it.word }
 
     /** Words are found faster than a line answers, so each move has a prompt and stands whatever else its player has done since, but for one that would now take off another word. */
     private fun BoggleState.looking(seat: Seat): List<Choice<BoggleState>> =
-        if (seat in out) emptyList()
-        else found[seat].orEmpty().mapIndexed { at, word -> remove(at).then(prompt = word) { removing(seat, word) } } +
+        found[seat].orEmpty().mapIndexedNotNull { at, word -> if (word in slips[seat].orEmpty()) null else remove(at).then(prompt = word) { removing(seat, word) } } +
             write.then(prompt = round) { writing(seat, it.text) } +
-            listOfNotNull(if (seat in done) null else imDone.then(prompt = round) { copy(done = done + seat) })
+            listOfNotNull(if (seat in done) null else imDone.then(prompt = round) { copy(done = done + seat, slipping = slipping - seat) })
 
     private fun BoggleState.writing(seat: Seat, word: String): BoggleState {
         val isSlip = rules.tellAtOnce && !isReal(word, LetterGrid(tray))
 
-        return copy(found = found + (seat to (kept(seat) + word).distinct()), slips = if (isSlip) slips + (seat to slips[seat].orEmpty() + word) else slips)
+        return copy(
+            found = if (isSlip && rules[realOption]) found else found + (seat to (found[seat].orEmpty() + word).distinct()),
+            slips = if (isSlip) slips + (seat to slips[seat].orEmpty() + word) else slips,
+            slipping = if (isSlip) slipping + seat else slipping - seat,
+        )
     }
 
-    private fun BoggleState.removing(seat: Seat, word: String) = copy(found = found + (seat to found.getValue(seat) - word))
+    private fun BoggleState.removing(seat: Seat, word: String) = copy(found = found + (seat to found.getValue(seat) - word), slipping = slipping - seat)
 
     private fun BoggleState.counted() = scores.adding { points(it.single()) }
 
@@ -290,11 +300,9 @@ object Boggle : Game<BoggleState> {
     private fun isReal(word: String, grid: LetterGrid) = word in WordList && grid.path(word) != null
 
     private fun BoggleState.missed(): String? {
-        val grid = LetterGrid(tray)
         val known = found.values.flatten()
-        val words = WordList.madeOf(tray.flatMapTo(mutableSetOf()) { it.letters.toList() })
 
-        return words.filter { it.length >= write.least && it !in known }.sortedByDescending { it.length }.firstOrNull { grid.path(it) != null }
+        return LetterGrid(tray).words(write.least).firstOrNull { it !in known }
     }
 
     /** What [seat] has scored this round, from what has been read out of it so far. */
@@ -318,11 +326,15 @@ object Boggle : Game<BoggleState> {
     }
 
     /** What [seat] alone is told while it looks for words. */
-    private fun BoggleState.told(seat: Seat): Notice? {
-        if (seat in out) return Notice("Your time is up", sound = Sound.TIME_UP)
-        val slip = found[seat]?.lastOrNull()?.takeIf { it in slips[seat].orEmpty() } ?: return null
+    private fun BoggleState.told(seat: Seat): Notice? = when {
+        // It is about to be up for all
+        isEveryoneDone -> null
+        seat in out -> Notice("Your time is up", sound = Sound.TIME_UP)
+        else -> slipOf(seat)?.let { slip ->
+            val cost = if (rules[secondsOption] > 0 && slips.getValue(seat).count { it == slip } == 1) ": ${rules[secondsOption]} seconds lost" else ""
 
-        return Notice("$slip isn't ${if (slip in WordList) "in the tray" else "a word"}" + rules[secondsOption].let { if (it == 0) "" else ": $it seconds lost" }, sound = Sound.KNOCK)
+            Notice("$slip isn't ${if (slip in WordList) "in the tray" else "a word"}$cost", sound = Sound.KNOCK)
+        }
     }
 
     private fun BoggleState.best(): String {

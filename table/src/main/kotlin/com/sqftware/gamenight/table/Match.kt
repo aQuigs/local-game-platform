@@ -238,7 +238,7 @@ class Match<S> private constructor(
     fun timeUp(): Match<S> =
         then(if (ready.isEmpty()) game.timeUp(state) else together.first().run { effect(move) }, isTimeUp = true, refusals = refusals)
 
-    /** The match once the time of [seat] is up, which [lost] some of it. */
+    /** The match once the time of [seat] is up, which [lost][timeLost] some of it. */
     fun timeUpFor(seat: Seat): Match<S> = then(game.timeUpFor(state, seat), refusals = refusals)
 
     /** The match as it goes on after it was cut short or held, as [Game.resumed], or null where that is as it was. */

@@ -294,7 +294,7 @@ interface Game<S> {
     /** [state] once the time of a [timer] is up. */
     fun timeUp(state: S): S = state
 
-    /** [state] once the time of [seat] is up before the others', for all that it [lost] of it. */
+    /** [state] once the time of [seat] is up before the others', for all that it [lost][timeLost] of it. That seat can do nothing more until theirs is too. */
     fun timeUpFor(state: S, seat: Seat): S = state
 
     /**

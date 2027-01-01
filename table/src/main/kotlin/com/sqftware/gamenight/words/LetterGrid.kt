@@ -15,6 +15,10 @@ class LetterGrid(dice: List<Piece?>) {
     /** A way to spell [word], if there is any. */
     fun path(word: String): List<Int>? = letters.spelling(word) { so, die -> so.isEmpty() || touch(so.last(), die) }
 
+    /** Every word they spell of at least so many letters, from the longest down. */
+    fun words(least: Int): Sequence<String> =
+        WordList.madeOf(letters.flatMapTo(mutableSetOf()) { it.toList() }).filter { it.length >= least }.sortedByDescending { it.length }.asSequence().filter { path(it) != null }
+
     /** Where [path] goes once [die] is touched: on to it, back to it, back from it if it was the last, or all anew. */
     fun touched(path: List<Int>, die: Int): List<Int> = when {
         path.lastOrNull() == die -> path.dropLast(1)

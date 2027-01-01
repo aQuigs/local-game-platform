@@ -996,6 +996,8 @@ abstract class GameContract<S>(private val game: Game<S>) {
             val early = match.able.firstOrNull { match.lost(it).isPositive() && random.nextInt(20) == 0 }
             if (early != null) {
                 goOn { timeUpFor(early) }
+                // The host takes no more moves from it
+                assertFalse("$description: $early can still move at version ${match.version}, once its time is up", early in match.able)
                 yield(match)
                 continue
             }

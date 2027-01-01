@@ -171,7 +171,7 @@ internal class HostedMatch(
         override val log = changes.lines
         override val snapshots = state.map { now ->
             val (match, hold) = now
-            val seen = now.seenBy(seat).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { endOf(match, it, seat) }) })
+            val seen = now.seenBy(seat).copy(timer = match.timer?.takeIf { match.showsTimer(seat) }?.let { Timer(it, synchronized(lock) { endOf(match, seat) }) })
 
             match.isRace to seen.held(hold)
         }.distinctUntilChanged { (_, old), (isRace, new) -> isNoNews(old, new, isRace) }.map { it.second }.onEach { if (seat != null) sent.update { all -> all + (seat to it.version) } }
@@ -206,7 +206,6 @@ internal class HostedMatch(
             reconsider()
             lastMoves.shows(state.value::seenBy)
             runTimer()
-            runLost()
             goOnward()
         }
     }
@@ -260,7 +259,6 @@ internal class HostedMatch(
             // Has to be shown that it goes on
             starter = null
             runTimer(isBack = true)
-            runLost()
             goOnward(isBack = true)
         } else if (hold.goesOn != null) {
             goOnAfter(COUNTDOWN) {
@@ -293,7 +291,7 @@ internal class HostedMatch(
             holding != null -> Unit
             // As a second tap before the first is played would be, unless a move stands alone, which is played again only if it is still offered then
             !match.accepts(seat, move, seen) || held.any { it.seat == seat && !match.standsAlone(seat, move) } -> Unit
-            match.timer?.let { match.lost(seat).isPositive() && madeAt(seat, move, after) > endOf(match, it, seat) } == true -> Unit
+            match.lost(seat).isPositive() && madeAt(seat, move, after) > endOf(match, seat) -> Unit
             match.isRace -> hold(seat, move, seen, after)
             // Played once the time is up, if it still can be then
             late != null -> late.keep(seat, move, seen)
@@ -432,8 +430,9 @@ internal class HostedMatch(
         if (next.timerSince == next.version) {
             starter = (step as? Step.Made)?.seat?.takeIf { !before.isRace && before.snapshot(it).moves == next.snapshot(it).moves }
             runTimer()
+        } else {
+            runLost(before)
         }
-        runLost(before.takeIf { next.timerSince != next.version })
         goOnward()
         overdue?.takeIf { it.since != if (it.isPause) next.version else next.timerSince }?.let { done ->
             overdue = null
@@ -461,24 +460,25 @@ internal class HostedMatch(
         }
 
         goOnAfter(if (isBack) lasts - shown[match.timerSince].elapsedNow() else lasts) { end(isLate = false) }
+        runLost()
     }
 
-    /** When the time of [match], which [lasts] so long, is up for [seat]. */
-    private fun endOf(match: Match<*>, lasts: Duration, seat: Seat?): ComparableTimeMark = shown[match.timerSince] + lasts - (seat?.let(match::lost) ?: Duration.ZERO)
+    /** When the time of [match], which has some, is up for [seat]. */
+    private fun endOf(match: Match<*>, seat: Seat?): ComparableTimeMark = shown[match.timerSince] + checkNotNull(match.timer) - (seat?.let(match::lost) ?: Duration.ZERO)
 
     /** Ends the time of each seat that lost some of it once it is up for that seat, or only of those that have lost more since [before]. */
     private fun runLost(before: Match<*>? = null) {
         val match = playing
-        val lasts = match.timer?.takeIf { holding == null } ?: return
+        val since = match.timerSince
+        if (holding != null) return
 
         for (seat in match.able) {
             val lost = match.lost(seat).takeIf { it.isPositive() && it != before?.lost(seat) } ?: continue
-            val end = endOf(match, lasts, seat)
+            val end = endOf(match, seat)
+            fun isDue() = playing.timerSince == since && playing.lost(seat) == lost && seat in playing.able
 
             goOnAfter(-end.elapsedNow()) {
-                afterHearing(setOf(seat), end, match.timerSince) {
-                    if (playing.timerSince == match.timerSince && playing.lost(seat) == lost && seat in playing.able) take(Step.TimeUpFor(seat))
-                }
+                if (isDue()) afterHearing(setOf(seat), end, since) { if (isDue()) take(Step.TimeUpFor(seat)) }
             }
         }
     }

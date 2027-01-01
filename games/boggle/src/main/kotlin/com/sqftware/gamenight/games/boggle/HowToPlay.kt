@@ -36,15 +36,15 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
     ),
     Lesson(
         "Drag across the letters to write a word down, or tap them one by one. Nobody else sees your list. To take a word off it, tap the word, then Remove. " +
-            (if (rules[Boggle.realOption]) "Only real words stay on it: one that isn't is crossed off as you write it. " else "") +
-            rules[Boggle.secondsOption].let { if (it == 0) "" else "Each one that isn't a word takes $it seconds off your own time, so yours is up before everyone else's. " } +
+            (if (rules[Boggle.realOption]) "Only real words stay on it. " else "") +
+            rules[Boggle.secondsOption].let { if (it == 0) "" else "One that isn't a word is crossed off at once and takes $it seconds off your own time, so yours is up before everyone else's. " } +
             "If everyone's done, time is up early.",
         title = "Writing them down",
     ),
     Lesson(
         "When time is up, every word is read out, with who found it. One that more than one player found is crossed off${if (rules[Boggle.realOption]) "" else ", and so is one that isn't a word"}. " +
             "The rest score: 1 point for three or four letters, 2 for five, 3 for six, 5 for seven, and 11 for eight or more." +
-            (if (rules[Boggle.realOption]) 0 else rules[Boggle.penaltyOption]).let { if (it == 0) "" else " A word that isn't one costs everyone who wrote it ${Boggle.told(it)}." },
+            (if (Boggle.penaltyOption.onlyWith(rules)) rules[Boggle.penaltyOption] else 0).let { if (it == 0) "" else " A word that isn't one costs everyone who wrote it ${Boggle.told(it)}." },
         title = "Points",
         shows = lists,
     ),
