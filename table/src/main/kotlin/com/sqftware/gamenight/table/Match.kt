@@ -237,6 +237,9 @@ class Match<S> private constructor(
     /** As [Game.showsTimer], and [Game.showsTimerTo] where it is shown to a [seat]. */
     fun showsTimer(seat: Seat? = null): Boolean = ready.isEmpty() && game.showsTimer(state) && (seat == null || game.showsTimerTo(state, seat))
 
+    /** How much sooner the [timer] is up for [seat] than it says, as [Game.timeLost]. */
+    fun timeLost(seat: Seat): Duration = if (timer == null || ready.isNotEmpty()) Duration.ZERO else game.timeLost(state, seat)
+
     private val timerFrom: Any? = game.timerFrom(state)
 
     /** The version it runs from. */
@@ -245,6 +248,9 @@ class Match<S> private constructor(
     /** The match once that time is up. */
     fun timeUp(): Match<S> =
         then(if (ready.isEmpty()) game.timeUp(state) else together.first().run { effect(move) }, isTimeUp = true, refusals = refusals)
+
+    /** The match once the time of [seat] is up, which [lost][timeLost] some of it. */
+    fun timeUpFor(seat: Seat): Match<S> = then(game.timeUpFor(state, seat), refusals = refusals)
 
     /** The match as it goes on after it was cut short or held, as [Game.resumed], or null where that is as it was. */
     fun resumed(): Match<S>? = game.resumed(state).takeIf { it != state }?.let { then(it) }

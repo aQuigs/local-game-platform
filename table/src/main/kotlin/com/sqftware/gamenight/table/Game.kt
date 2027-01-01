@@ -282,6 +282,9 @@ interface Game<S> {
     /** Whether [seat] sees it too, where [showsTimer] says seats do: one done before the others may not. */
     fun showsTimerTo(state: S, seat: Seat): Boolean = true
 
+    /** How much of the time of a [timer] [seat] has lost, as by a mistake: for that seat alone it is up so much sooner, as [timeUpFor] has it. */
+    fun timeLost(state: S, seat: Seat): Duration = Duration.ZERO
+
     /**
      * Whether seats would gain by studying the table while time stands still, as letters to find words in, so that it is [covered][Snapshot.isCovered] then.
      * True from when those can be seen, even before any time runs, as a screen that loses its line hears of no change. Not where only hands are quick, as with
@@ -297,6 +300,9 @@ interface Game<S> {
 
     /** [state] once the time of a [timer] is up. */
     fun timeUp(state: S): S = state
+
+    /** [state] once the time of [seat] is up before the others', for all that it [lost][timeLost] of it. That seat can do nothing more until theirs is too. */
+    fun timeUpFor(state: S, seat: Seat): S = state
 
     /**
      * The first version of the moves and views on a line, as the platform's `TABLE_WIRE` counts them, with everything in it that this

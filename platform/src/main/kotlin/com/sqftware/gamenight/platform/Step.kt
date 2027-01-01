@@ -46,6 +46,15 @@ internal sealed interface Step {
 
         override fun toString() = "Time up"
     }
+
+    /** As [Match.timeUpFor]. */
+    @Serializable
+    @SerialName("timeUpFor")
+    data class TimeUpFor(val seat: Seat) : Step {
+        override fun from(match: Match<*>) = match.timeUpFor(seat)
+
+        override fun toString() = "Time up for $seat"
+    }
 }
 
 /** As [Step.from], whatever [match] was when it was made. */
