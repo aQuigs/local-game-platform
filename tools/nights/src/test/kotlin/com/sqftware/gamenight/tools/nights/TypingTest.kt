@@ -1,15 +1,8 @@
 package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.games.scattergories.Scattergories
-import com.sqftware.gamenight.platform.FarLine
-import com.sqftware.gamenight.platform.Pace
-import com.sqftware.gamenight.platform.Room
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.platform.Telling
-import com.sqftware.gamenight.platform.hostLink
-import com.sqftware.gamenight.platform.join
-import com.sqftware.gamenight.platform.link
-import com.sqftware.gamenight.platform.place
 import com.sqftware.gamenight.table.Draft
 import com.sqftware.gamenight.table.Form
 import com.sqftware.gamenight.table.Move
@@ -19,12 +12,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.testTimeSource
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -32,7 +22,6 @@ private val KEY = 125.milliseconds
 private const val WORD = "BLUEBERRY CHEESECAKE"
 
 /** That all a player types in time counts, wherever they play from: a round of Scattergories with Ann, who hosts, and Bea, who is so far away, each on a screen that sends as the app's does. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class TypingTest {
     private class Typist(private val link: SeatLink, scope: CoroutineScope) {
         private var now: Snapshot? = null
@@ -85,18 +74,11 @@ class TypingTest {
     }
 
     /** A round played by both on lines of every length. */
-    private fun rounds(play: suspend CoroutineScope.(ann: Typist, bea: Typist, about: String) -> Unit) {
-        for (lag in listOf(0, 200, 500, 1_000)) {
-            runTest {
-                val room = Room(Scattergories, host = "Ann", clock = testTimeSource, pace = Pace { pause, next -> backgroundScope.launch { delay(pause); next() } })
-                val bea = backgroundScope.join(room, "Bea", through = { FarLine(it, backgroundScope, lag.milliseconds) }, clock = testTimeSource).also { it.place() }
-                room.deal()
+    private fun rounds(play: suspend CoroutineScope.(ann: Typist, bea: Typist, about: String) -> Unit) = onEveryLine(Scattergories) { links, about ->
+        // Nobody rolls, so the die does by itself
+        val (ann, bea) = links.map { Typist(it, backgroundScope) }.onEach { it.starts() }
 
-                // Nobody rolls, so the die does by itself
-                val typists = listOf(room.hostLink(), bea.link()).map { Typist(it, backgroundScope) }.onEach { it.starts() }
-                play(typists[0], typists[1], "$lag ms away")
-            }
-        }
+        play(ann, bea, about)
     }
 
     @Test
