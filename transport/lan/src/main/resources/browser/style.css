@@ -763,7 +763,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .board.laid:has(.meshed) { --room: calc((100dvh - 245px) / var(--rows)); }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.board:not(.printed, .pits, .poster, .triangular, .around), .studio, .paper, .desk, .clues-card, .live, .all-strips) {
+    .table:has(.board:not(.printed, .poster, .triangular, .around), .studio, .paper, .springtray, .desk, .clues-card, .live, .all-strips) {
         display: grid;
         grid: auto auto 1fr / auto minmax(0, 1fr);
         gap: 6px 16px;
@@ -778,9 +778,10 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     .table .board.laid:has(.meshed) { --room: calc((100dvh - 74px) / var(--rows)); }
     .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper, .box, .studio) { --rest: 64px; --least: 0px; --room: calc((100dvh - var(--rest)) / var(--rows)); }
     .table .board.box { --flank: 340px; }
+    .table .board.pits { --flank: 340px; --least: 0px; --room: calc((100dvh - 84px) / var(--rows)); }
     .table .board.long { --flank: 400px; --least: 0px; --room: calc((100dvh - 130px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
-    .table:has(.shared .desk, .clues-card, .live, .all-strips, .map) { grid-template-columns: 56% minmax(0, 1fr); }
+    .table:has(.shared .desk, .springtray, .clues-card, .live, .all-strips, .map) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .laid-on) { grid-template-columns: 64% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
     .table:has(.desk, .clues-card, .live, .all-strips, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
