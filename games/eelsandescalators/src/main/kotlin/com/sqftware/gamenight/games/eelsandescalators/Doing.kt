@@ -41,10 +41,13 @@ internal class Doing(var table: EelsState, answers: List<Answer?>) {
     }
 
     /** What [seat] answers, even where there is only one thing to say. Nobody waits long for anyone out of their turn. */
-    suspend fun ask(seat: Seat, says: String, acts: List<Act>, isLong: Boolean = false): Act = askAny(mapOf(seat to Ask(says, acts)), isLong, hurries = seat != table.active).act
+    suspend fun ask(seat: Seat, says: String, acts: List<Act>, isLong: Boolean = false): Act =
+        answer(Question(mapOf(seat to Ask(says, acts)), hurries = seat != table.active, isLong = isLong, alone = seat)).act
 
     /** What the first of those asked answers. */
-    suspend fun askAny(asks: Map<Seat, Ask>, isLong: Boolean = false, hurries: Boolean = true): Answer = checkNotNull(questions.ask { Question(asks, hurries = hurries, isLong = isLong) })
+    suspend fun askAny(asks: Map<Seat, Ask>): Answer = answer(Question(asks, hurries = true))
+
+    private suspend fun answer(question: Question): Answer = checkNotNull(questions.ask { question })
 
     /**
      * Gives each of [seats] a moment in which to say to wait, and then to play one of its [cards] if it likes. All have it, whatever they hold, or who can do something

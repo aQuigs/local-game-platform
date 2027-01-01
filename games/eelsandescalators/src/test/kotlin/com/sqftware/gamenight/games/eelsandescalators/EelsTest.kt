@@ -5,6 +5,8 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.settled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -286,6 +288,16 @@ class EelsTest {
         fun EelsState.prompts(seat: Seat) = EelsAndEscalators.choices(this, seat).map { it.prompt }.toSet()
 
         assertEquals(asked.prompts(c), asked.act(b, OKAY).prompts(c))
+    }
+
+    @Test
+    fun `those asked the same one after another have all of the time each`() {
+        val first = table(14, 0, 9, rolled = Throw(Face.ONE, Face.ONE), laid = listOf(anotherEel), packs = listOf(Card.EELS_FOR_THE_REST)).goes(a, 16)
+        val second = first.act(b, NO)
+
+        assertEquals(listOf(setOf(b), setOf(c)), listOf(first, second).map { it.waitsFor })
+        assertNotNull(EelsAndEscalators.timer(second))
+        assertNotEquals(EelsAndEscalators.timerFrom(first), EelsAndEscalators.timerFrom(second))
     }
 
     @Test

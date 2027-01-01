@@ -65,10 +65,10 @@ data class Ask(val says: String, val acts: List<Act>) {
 /**
  * What seats are asked at once, whoever answers first. Play [waits for][waitsFor] some of them, and where it is for none, this is only a moment in which what happened
  * is seen, which then passes by itself unless someone answers before. Where it [hurries], whoever takes too long answers by their [silence][Ask.silence], and has longer where
- * there is [much to weigh][isLong].
+ * there is [much to weigh][isLong]. One that is for a seat [alone] has a time of its own, even where the next is asked the same.
  */
 @Serializable
-data class Question(val asks: Map<Seat, Ask> = emptyMap(), val waitsFor: Set<Seat> = asks.keys, val hurries: Boolean = false, val isLong: Boolean = false)
+data class Question(val asks: Map<Seat, Ask> = emptyMap(), val waitsFor: Set<Seat> = asks.keys, val hurries: Boolean = false, val isLong: Boolean = false, val alone: Seat? = null)
 
 /** That what [act] sets off has got as far as [question], having begun [from] a table and heard these [answers] since, null for what was only to be seen. */
 @Serializable

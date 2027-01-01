@@ -18,7 +18,7 @@ internal val EelsState.isOpen: Boolean get() = when {
 }
 
 /** What a move answers, to go stale with it: all that has been done, or what someone is asked and about which card, whoever else has answered that. */
-internal val EelsState.prompt: Any? get() = if (asked == null) acts else listOf(acts, asked.question.asks.values.firstOrNull()?.says, shown, rolls)
+internal val EelsState.prompt: Any? get() = if (asked == null) acts else asked.question.run { listOf(acts, alone, asks.values.firstOrNull()?.says, shown, rolls) }
 
 /** All that [seat] may do now, or answer where anyone is asked. */
 internal fun EelsState.may(seat: Seat): List<Act> = if (asked != null) asked.question.asks[seat]?.acts.orEmpty() else acts(seat)

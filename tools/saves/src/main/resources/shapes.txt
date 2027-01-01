@@ -451,7 +451,7 @@ games.eelsandescalators.Laid ride:games.eelsandescalators.Ride entry:kotlin.Int 
 games.eelsandescalators.Pack BIKINI_BOTTOM ESCALATORS EELS
 games.eelsandescalators.Phase BEFORE ROLLED AFTER
 games.eelsandescalators.Player space:kotlin.Int= hand:list<games.eelsandescalators.Copy>= sailor:games.eelsandescalators.Sailor?= hasUsed:kotlin.Boolean= drawsEach:kotlin.Boolean= isOut:kotlin.Boolean= misses:kotlin.Int= again:kotlin.Int= extra:kotlin.Int= climbs:kotlin.Int= hasClimbed:kotlin.Boolean=
-games.eelsandescalators.Question asks:map<table.Seat,games.eelsandescalators.Ask>= waitsFor:list<table.Seat>= hurries:kotlin.Boolean= isLong:kotlin.Boolean=
+games.eelsandescalators.Question asks:map<table.Seat,games.eelsandescalators.Ask>= waitsFor:list<table.Seat>= hurries:kotlin.Boolean= isLong:kotlin.Boolean= alone:table.Seat?=
 games.eelsandescalators.Ride FIRST_ESCALATOR SECOND_ESCALATOR THIRD_ESCALATOR FIRST_EEL SECOND_EEL THIRD_EEL FOURTH_EEL YOU_LOSE LONG_EEL
 games.eelsandescalators.Sailor SPONGEBOB PATRICK SQUIDWARD KRABS SANDY PLANKTON GARY PEARL LARRY PUFF JELLYFISH
 games.eelsandescalators.Throw green:games.eelsandescalators.Face orange:games.eelsandescalators.Face
