@@ -29,6 +29,7 @@ import com.sqftware.gamenight.table.Square
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.other
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.play
@@ -206,6 +207,19 @@ class BattleshipTest : GameContract<BattleshipState>(Battleship) {
 
         assertEquals(Battleship.view(playing(), bob), Battleship.view(aimed, bob))
         assertTrue(Battleship.view(aimed, ann).piles.single { it.id == hole(at("A1"), ann) }.faded.isNotEmpty())
+    }
+
+    @Test
+    fun whoeverWatchesSeesEveryAnsweredShotButNoShipUntilTheEnd() {
+        fun BattleshipState.watched() = Battleship.matchFrom(this, 2).watching.view.piles.filter { it.pieces.isNotEmpty() }.map { it.id.name }.toSet()
+        val start = playing()
+
+        assertEquals(setOf("pegs"), start.watched())
+        assertEquals("nothing of a shot until it is fired", start.watched(), start.aim("J10").watched())
+        assertEquals(setOf("pegs", "J10"), start.fire("J10").watched())
+
+        val over = start.copy(winners = setOf(ann)).watched()
+        assertTrue("$over", over.containsAll(Ship.entries.flatMap { listOf(it.word, "their ${it.word}") }))
     }
 
     @Test

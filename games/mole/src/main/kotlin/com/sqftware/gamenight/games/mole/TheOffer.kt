@@ -40,7 +40,7 @@ internal data class TheOffer(val left: List<Seat>, override val cost: Int = WORT
 
     override fun timeUp(random: Random) = copy(cost = cost - CHEAPER)
 
-    override fun piles(seat: Seat) = listOf(Panel(PanelMake.SUM, cost.dollars, lead = if (isOver) "It cost" else "It costs").at(bare(0, TOP + 14, WIDE, 20), PileId("price")))
+    override fun piles(seat: Seat?) = listOf(Panel(PanelMake.SUM, cost.dollars, lead = if (isOver) "It cost" else "It costs").at(bare(0, TOP + 14, WIDE, 20), PileId("price")))
 
     override fun questions(left: List<Seat>) = listOfNotNull(safe?.let { taker -> Question.yesOrNo("Did the Mole take the offer?", left) { it == taker } })
 }

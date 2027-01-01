@@ -109,15 +109,15 @@ data class MillionaireState(
     fun money(seat: Seat): Int = leftWith(seat) ?: Millionaire.sumOf(if (phase < Phase.JUDGED) asked else asked + 1)
 
     /** Whether [seat] has used [lifeline] for the question at hand. */
-    fun hasHelp(seat: Seat, lifeline: Lifeline) = used[seat to lifeline] == asked
+    fun hasHelp(seat: Seat?, lifeline: Lifeline) = used[seat to lifeline] == asked
 
     /** Whom [seat] has called for it. Where there is only one to call, nobody is picked. */
-    fun friend(seat: Seat): Seat? = if (hasHelp(seat, Lifeline.PHONE)) friends[seat] ?: (seats - seat).singleOrNull() else null
+    fun friend(seat: Seat?): Seat? = if (hasHelp(seat, Lifeline.PHONE)) friends[seat] ?: (seats - seat).singleOrNull() else null
 
-    fun isDialing(seat: Seat) = hasHelp(seat, Lifeline.PHONE) && friend(seat) == null
+    fun isDialing(seat: Seat?) = hasHelp(seat, Lifeline.PHONE) && friend(seat) == null
 
     /** Those of the answers that 50:50 has left [seat]. */
-    fun answers(seat: Seat): List<Int> = question.answers.indices.filter { !hasHelp(seat, Lifeline.HALVES) || it == question.right || it == question.decoy }
+    fun answers(seat: Seat?): List<Int> = question.answers.indices.filter { !hasHelp(seat, Lifeline.HALVES) || it == question.right || it == question.decoy }
 }
 
 /**
@@ -140,8 +140,6 @@ object Millionaire : Stocked<MillionaireState> {
     override val wire = 66
     override val hasHands = true
     override val takesTurns = false
-    // Each locks in an answer on panels of their own, which every seat is shown under the same names
-    override val isWatched = false
 
     /** What each right answer comes to, and after how many of them that can't be lost again. */
     internal val sums = listOf(100, 200, 300, 500, 1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000, 125_000, 250_000, 500_000, 1_000_000)
@@ -257,6 +255,8 @@ object Millionaire : Stocked<MillionaireState> {
     override fun showsAtOnce(move: Move, view: TableView) = false
 
     override fun view(state: MillionaireState, seat: Seat): TableView = state.view(seat)
+
+    override fun watched(state: MillionaireState, alike: TableView): TableView = state.view(seat = null)
 
     internal fun sumOf(rights: Int): Int = if (rights == 0) 0 else sums[rights - 1]
 

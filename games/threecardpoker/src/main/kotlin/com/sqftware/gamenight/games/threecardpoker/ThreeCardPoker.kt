@@ -176,6 +176,8 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
         whole.copy(piles = cards + bets, ask = if (isPlaying || hasEnough(stakes, seat)) whole.ask else "Keep ${stakes.on(seat, Bet.ANTE).grouped} for Play")
     }
 
+    override fun watched(state: ThreeCardPokerState, alike: TableView) = alike.copy(piles = state.laidFor(seat = null, alike.piles, at = ownCell))
+
     override fun facts(state: ThreeCardPokerState, seat: Seat): List<Fact> = with(state) {
         val shown = if (isShown) dealtIn.mapNotNull { seat -> kindOf(seat)?.takeIf { it > Kind.HIGH_CARD }?.let { Fact(it.label, seats = setOf(seat)) } } else emptyList()
         val folded = if (isPlaying && !table[dealer].isEmpty()) (bettors - dealtIn.toSet()).map { Fact("Folded", seats = setOf(it)) } else emptyList()

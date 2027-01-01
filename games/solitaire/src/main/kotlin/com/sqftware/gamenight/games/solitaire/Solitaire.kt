@@ -39,6 +39,7 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.watchedApart
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -85,8 +86,6 @@ object Solitaire : Game<SolitaireState> {
     override val deals = true
     override val takesTurns = false
     override val isReplayed = false
-    // Each plays a board of their own, which every seat is shown under the same names
-    override val isWatched = false
 
     /** How many cards long a column is at the least. It has all the height there is. */
     private const val LENGTH = 3
@@ -201,7 +200,9 @@ object Solitaire : Game<SolitaireState> {
         return TableView(top + homes + columns, state.notice(hand), state.facts(), acesLow = true)
     }
 
-    private fun SolitaireState.notice(hand: Hand): Notice? = outcome(this)?.let { lastWord(it.places.first()) } ?: when {
+    override fun watched(state: SolitaireState, alike: TableView) = watchedApart(alike, said = state.lastWord() ?: state.said?.notice)
+
+    private fun SolitaireState.notice(hand: Hand): Notice? = lastWord() ?: when {
         hand.watched != null -> lookingAt(hand.watched)
         hand.isResigning -> Notice("Resign the game?")
         else -> said?.notice
@@ -209,7 +210,8 @@ object Solitaire : Game<SolitaireState> {
 
     private fun SolitaireState.saying(notice: Notice) = copy(said = Said(notice, until = seconds + SAID_FOR))
 
-    private fun SolitaireState.lastWord(winners: Set<Seat>): Notice {
+    private fun SolitaireState.lastWord(): Notice? {
+        val winners = outcome(this)?.places?.first() ?: return null
         val best = hands[winners.first().index]
 
         return when {

@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.watchedApart
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration
@@ -80,8 +81,6 @@ object Perfection : Game<PerfectionState> {
     override val hasHands = true
     override val takesTurns = false
     override val isReplayed = false
-    // Each fits pieces into a tray of their own, which every seat is shown under the same names
-    override val isWatched = false
     override val movesStandAlone = true
     override val wire = 78
 
@@ -163,6 +162,8 @@ object Perfection : Game<PerfectionState> {
             ticks = 1_000.takeIf { timer(state) != null && showsTimerTo(state, seat) },
         )
     }
+
+    override fun watched(state: PerfectionState, alike: TableView) = watchedApart(alike, state.said())
 
     /** How many seconds [seat]'s dial stands at while it doesn't turn. A game cut short can leave [took] longer than the timer. */
     private fun PerfectionState.read(seat: Seat) = (took[seat] ?: if (phase == Phase.POPPED) time else Duration.ZERO).coerceAtMost(time).inWholeSeconds

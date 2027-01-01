@@ -77,8 +77,6 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
     override val inPlay get() = recorded
     override val glimpse = MidGame(18, deal = 2, seats = 1)
-    // Each bets on an end of the table of their own, which every seat is shown under the same names
-    override val isWatched = false
     // The first to tell of what each seat has in all
     override val wire = 99
 
@@ -103,6 +101,7 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     internal fun pileOf(bet: Bet) = PileId(bet.name.lowercase())
 
     private val spots = listOf(Bet.CARD, Bet.TIE).associateBy(::pileOf)
+    private val betPiles = Bet.entries.map(::pileOf)
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -169,6 +168,9 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
 
         whole.copy(piles = laidFor(seat, whole.piles, at = ownCell) + bets)
     }
+
+    /** Each bets on an end of the table of their own, under names that all share, and is seen to by their cards. */
+    override fun watched(state: CasinoWarState, alike: TableView) = alike.copy(piles = state.laidFor(seat = null, alike.piles.filter { it.id !in betPiles }, at = ownCell))
 
     override fun notice(state: CasinoWarState, seat: Seat): Notice? = with(state) {
         lastWord(seat) ?: when {

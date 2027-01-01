@@ -182,29 +182,40 @@ object Battleship : Game<BattleshipState> {
         }
     }
 
+    /** From the first seat's side, with every shot that was answered, and no ships until the end. */
+    override fun watched(state: BattleshipState, alike: TableView): TableView = Seat(0).let { side ->
+        if (state.isReady) {
+            alike.copy(piles = state.atSea(side, hidesFleet = state.winners.isEmpty()), notice = state.said ?: state.volleys.lastOrNull()?.let { state.answer(it.seat) })
+        } else {
+            alike.copy(piles = water(side), notice = Notice("The fleets are being hidden"))
+        }
+    }
+
     private fun model(id: PileId, label: String, piece: Piece?, place: PilePlace.Cell, faded: Boolean = false, glows: Boolean = false) =
         PileView(id, label, PileLayout.STACK, listOfNotNull(piece), place, kind = PieceKind.MODEL, faded = if (faded) setOf(0) else emptySet(), glow = if (glows) mapOf(0 to Glow.MOVED) else emptyMap())
 
     /** The tray from above, with [seat]'s ships on it and under it. */
     private fun BattleshipState.ashore(seat: Seat): List<PileView> {
-        val squares = grid.squares.map { model(tray(it, seat), it.called, null, Case.square(it)) }
         val ships = Ship.entries.map { ship ->
             val lying = fleets[seat.index][ship]
 
             model(pile(ship, seat), ship.word, Case.model(ship, lying?.isDown == true, isAbove = true), lying?.let { Case.placed(ship, it) } ?: Case.waiting(ship))
         }
 
-        return squares + ships
+        return water(seat) + ships
     }
 
-    /** The whole set, with [seat]'s shots in the lid and the other's in its tray. */
-    private fun BattleshipState.atSea(seat: Seat): List<PileView> {
+    /** The tray from above with nothing on it. */
+    private fun water(seat: Seat): List<PileView> = grid.squares.map { model(tray(it, seat), it.called, null, Case.square(it)) }
+
+    /** The whole set, with [seat]'s shots in the lid and the other's in its tray. Where it [hidesFleet], it holds only what both players know, which is not where a ship went down. */
+    private fun BattleshipState.atSea(seat: Seat, hidesFleet: Boolean = false): List<PileView> {
         val theirs = fleets[seat.other.index].squares
         val mine = fleets[seat.index]
-        val sunk = sunk(seat)
+        val sunk = if (hidesFleet) emptyList() else sunk(seat)
         val last = volleys.lastOrNull().takeIf { !isFiring }
         val shot = shots(seat).toSet()
-        val aiming = if (seat == turn) aimed.toSet() else emptySet()
+        val aiming = if (seat == turn && !hidesFleet) aimed.toSet() else emptySet()
         val holes = grid.squares.map { square ->
             // Nothing about a peg not yet answered tells what is under it
             val peg = when {
@@ -223,14 +234,14 @@ object Battleship : Game<BattleshipState> {
         val pegs = shots(seat.other).filter { it !in wrecks }.map { square ->
             val isHit = square in onDeck
 
-            model(tray(square, seat), square.called, if (isHit) Case.redAslant else Case.whiteAslant, Case.peg(square, isHit), glows = last?.seat == seat.other && square in last.at)
+            model(tray(square, seat), square.called, if (isHit) Case.redAslant else Case.whiteAslant, Case.peg(square, isOnDeck = isHit && !hidesFleet), glows = last?.seat == seat.other && square in last.at)
         }
         val sank = if (last?.seat == seat) lastSunk else emptyList()
         val crosses = sunk(seat.other).map { model(PileId("sunk ${it.word}", seat), it.word, Case.cross, Case.chart(it), glows = it in sank) }
         val shown = if (winners.isEmpty()) emptyList() else fleets[seat.other.index].map { (ship, lying) -> model(PileId("their ${ship.word}", seat), ship.word, Case.model(ship, lying.isDown, isAbove = true), Case.found(ship, lying)) }
         val bin = model(pegs(seat), "White pegs", Case.whiteAslant, Case.bin)
 
-        return shown + holes + ships + pegs + crosses + bin
+        return shown + holes + (if (hidesFleet) emptyList() else ships) + pegs + crosses + bin
     }
 
     /** The ships the last volley sank: no square is shot twice, so those it hit that are sunk. */

@@ -68,7 +68,7 @@ internal data class InOrder(val mistake: Int, val hands: Map<Seat, List<Int>>, v
 
     override fun secret(seat: Seat) = hands[seat]?.let { "Put down ${it.joinToString(" and ")}" } ?: "You have none left"
 
-    override fun piles(seat: Seat) = (down.size + inHand.size).let { many ->
+    override fun piles(seat: Seat?) = (down.size + inHand.size).let { many ->
         laid(many, across = (many + 1) / 2) { index, place ->
             val each = down.getOrNull(index)
             val make = if (each == null) PanelMake.DARK_SCREEN else if (each.isPassed) PanelMake.RED_SCREEN else PanelMake.GREEN_SCREEN

@@ -242,11 +242,6 @@ class CatalogTest {
     }
 
     @Test
-    fun theGamesNobodyWatchesAreNamedHere() {
-        assertEquals(setOf(Bananagrams, Boggle, CasinoWar, Fs, Millionaire, Monopoly, PegGame, Perfection, Scoundrel, ShadowTheater, Solitaire, TheMole), Catalog.filterNot { it.isWatched }.toSet())
-    }
-
-    @Test
     fun theGamesWhoseLastMoveIsNotReplayedAreNamedHere() {
         val notReplayed = setOf(
             Bananagrams, Boggle, Chardee, Concentration, DoodleBluff, Hippos, HotHoops, Kemps, Labyrinth, Mao, PegGame, Perfection, Pickup, Pictionary, PuppyRacers, RatScrew, Scattergories, Scoundrel, ShadowTheater, Simon, Slapjack, Slots, Snap, Solitaire, Speed, Spoons, TheMole, Twister,

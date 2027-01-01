@@ -12,6 +12,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.sensibleMove
 import kotlin.random.Random
@@ -38,6 +39,14 @@ class ShadowTheaterTest : GameContract<ShadowTheaterState>(ShadowTheater) {
     /** With the act under way, and all three on stage for it. */
     private fun ShadowTheaterState.acting() = until(Phase.ANSWERING).answering(1, 1, 1).until(Phase.ACTING)
     private fun ShadowTheaterState.grabbing(vararg ropes: Int) = ropes.foldIndexed(this) { index, state, at -> state.played(Seat(index), touch(rope(at))) }
+
+    @Test
+    fun whoeverWatchesIsNotToldWhichAnswerIsRight() {
+        val asked = night().until(Phase.ANSWERING)
+        val (one, other) = listOf(asked, asked.copy(questions = asked.questions.map { it.copy(right = 1) })).map { ShadowTheater.watched(it, TableView(emptyList())) }
+
+        assertEquals(one, other)
+    }
 
     @Test
     fun onlyWhoeverMissedIsOnStageAndLosesAStringForFailing() {

@@ -252,6 +252,9 @@ object Scattergories : Stocked<ScattergoriesState> {
 
     override fun view(state: ScattergoriesState, seat: Seat): TableView = state.view(seat)
 
+    /** With what there is to answer, where each seat has a sheet of its own. */
+    override fun watched(state: ScattergoriesState, alike: TableView): TableView = if (state.hasSheets) alike.copy(piles = listOf(state.blank())) else alike
+
     override fun outcome(state: ScattergoriesState): Outcome? = if (state.stage == Stage.OVER) state.placed() else null
 
     override val stats: Stats<ScattergoriesState> = Stats(

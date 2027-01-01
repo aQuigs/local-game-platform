@@ -136,8 +136,8 @@ internal class HostEnd(private val line: Connection, private val world: World) :
             "places" to (real.outcome?.let { Json.parseToJsonElement(it.places.map { tied -> tied.map(Seat::index) }.toString()) } ?: JsonNull),
         )
 
-        // A watcher owns no pile
-        return Expected(fields, hidden(view, seat ?: Seat(-1), isOpen = !deal.hasHands || real.outcome != null))
+        // A watcher owns no pile, but sees all that a player alone does
+        return Expected(fields, hidden(view, seat ?: deal.seats.singleOrNull() ?: Seat(-1), isOpen = !deal.hasHands || real.outcome != null))
     }
 
     /** Whether who [seat] was is known, as it is once they have died: they may then know who everyone is. */
@@ -182,7 +182,7 @@ internal class HostEnd(private val line: Connection, private val world: World) :
         val TOPPED = setOf("stockpile")
 
         /** What the games call the piles everyone sees, less any number they give one, and those that are turned over in play. */
-        val OPEN = setOf("bowl", "target", "fingers", "faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "up", "down", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "goals", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "reserve", "allegiance", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "table", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "answers", "pen", "owned", "treasure deck", "improvements", "heldOut", "boot", "gains", "gold out", "trades", "tower", "cheese", "trap", "chip", "sign", "civilization") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
+        val OPEN = setOf("bowl", "target", "fingers", "faceUp", "paper", "tray", "pile", "winnings", "books", "pairs", "side", "corner", "upcards", "discard", "drawn", "start", "train", "engine", "left", "right", "up", "down", "played", "ahead", "turnedUp", "middle", "laid", "meld", "bid", "goals", "taken", "discs", "blocks", "marks", "die", "color", "board", "purse", "treasury", "reserve", "allegiance", "lost", "deeds", "stones", "marbles", "captured", "missions", "tokens", "vote", "set", "pad", "pond", "yard", "lenses", "tube", "pulled", "desk", "ring", "pool", "table", "papers", "spoons", "spoon", "shown", "build", "kept", "titles", "answers", "pen", "owned", "treasure deck", "improvements", "heldOut", "boot", "gains", "gold out", "trades", "tower", "cheese", "trap", "chip", "sign", "civilization", "list") + setOf("hole", "lower", "upper", "faceDown", "dice", "forehead")
     }
 }
 

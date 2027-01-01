@@ -30,7 +30,7 @@ internal class Step<S>(val deal: Deal<S>, val version: Int, val state: S, val se
 /** One game dealt, and every state the table has been in since, for a test to hold what the phones are told against. */
 internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
     private val steps = ConcurrentHashMap<Int, Step<S>>()
-    private val watchedAt = Checkpointed<TableView> { version, before -> watched(seats.map { seen(version, it) }, before) }
+    private val alikeAt = Checkpointed<TableView> { version, before -> watched(seats.map { seen(version, it) }, before) }
 
     // Each worked out from the version before, as a match does: walking back from each version would take as long as the game so far, for a seat offered the same for long
     private val offeredAt = Checkpointed<Map<Seat, Offered>> { version, before ->
@@ -65,7 +65,7 @@ internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
     @Synchronized
     fun putAway() {
         told.clear()
-        watchedAt.putAway()
+        alikeAt.putAway()
         offeredAt.putAway()
     }
 
@@ -118,7 +118,7 @@ internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> toWatchers(version: Int, make: (Snapshot) -> T): T? = told[version] as T? ?: watching(version)?.let(make)?.also { told[version] = it }
 
-    private fun watchedView(version: Int): TableView = if (seats.size < 2 || !game.isWatched) TableView(emptyList()) else watchedAt.at(version)
+    private fun watchedView(version: Int): TableView = alikeAt.at(version).let { if (seats.size == 1) it else game.watched(steps.getValue(version).state, it) }
 
     private fun bankrolls(state: S) = if (game.category == GameCategory.GAMBLING) game.takings(state)!!.each else emptyList()
 
@@ -176,7 +176,6 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override val serializer: KSerializer<Step<S>> get() = error("A night keeps no states")
     override val hasHands: Boolean get() = game.hasHands
     override val deals: Boolean get() = game.deals
-    override val isWatched: Boolean get() = game.isWatched
     override val isReplayed: Boolean get() = game.isReplayed
     override val movesStandAlone: Boolean get() = game.movesStandAlone
     override val takesTurns: Boolean get() = game.takesTurns
@@ -214,7 +213,7 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override fun showsAtOnce(move: Move, view: TableView) = game.showsAtOnce(move, view)
 
     // Asked once of each match as it is made, so of every state the table is in and of no other: not of what a move makes before its time is
-    // counted, nor of one that lost a race, while a view is not made where those watching are shown none
+    // counted, nor of one that lost a race, while a view is not made until somebody is shown it
     override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able).also { state.deal.reached(state) }
 
     override fun clocked(state: Step<S>, seat: Seat, took: Duration) =
@@ -242,6 +241,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     override fun timeUp(state: Step<S>) = Step(state.deal, state.version + 1, game.timeUp(state.state), seat = null, move = null, before = state)
 
     override fun view(state: Step<S>, seat: Seat): TableView = state.deal.view(state, seat)
+
+    override fun watched(state: Step<S>, alike: TableView) = game.watched(state.state, alike)
 
     override fun outcome(state: Step<S>) = game.outcome(state.state)
     override fun meritOf(score: String) = game.meritOf(score)

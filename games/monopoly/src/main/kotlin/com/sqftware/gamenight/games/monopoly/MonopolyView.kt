@@ -28,8 +28,8 @@ import com.sqftware.gamenight.table.named
 import kotlin.math.abs
 import kotlin.math.max
 
-/** All see the same, but for what only [seat] is asked, and what is laid out for them. */
-internal fun MonopolyState.seenBy(seat: Seat): TableView {
+/** All see the same, whoever watches without a [seat] too, but for what only that seat is asked, and what is laid out for them. */
+internal fun MonopolyState.seenBy(seat: Seat?): TableView {
     val desk = desk?.takeIf { seat == mover || seat == actor }
     val laidOut = when (desk) {
         is Desk.Managing -> toManage(desk)

@@ -33,16 +33,17 @@ private const val TALL = 6
 /** How many lines fit under each other. */
 private const val LINES = 10
 
-/** Until a question is over it tells [seat] no more of the others than who has replied, but for what its own lifelines show. */
-internal fun MillionaireState.view(seat: Seat): TableView = TableView(
+/** Until a question is over it tells [seat], or whoever watches without one, no more of the others than who has replied, but for what its own lifelines show. */
+internal fun MillionaireState.view(seat: Seat?): TableView = TableView(
     listOf(
         Panel(PanelMake.PLAIN, if (isRace) "Fastest Finger" else if (seat in stillIn) "In the hot seat" else "In the audience").at(bare(0, 0, 34, 10), Millionaire.seat),
-        Panel(PanelMake.WINNINGS, money(seat).dollars).at(bare(0, 12, 46, 11), PileId("money"), "Won so far"),
+        Panel(PanelMake.WINNINGS, money(seat ?: leaders.first()).dollars).at(bare(0, 12, 46, 11), PileId("money"), "Won so far"),
         Panel(PanelMake.QUESTION, if (isRace) orders.first().ask else question.ask).at(bare(0, 55, 84, 17), PileId("question")),
     ) + lifelines(seat) + ladder() + answerPanels(seat) + screen(seat) +
         listOfNotNull(Panel(PanelMake.CLOCK).at(bare(35, 0, 11, 11), PileId("clock"), "Clock").takeIf { Millionaire.timer(this) != null }),
     when {
-        phase == Phase.JUDGED && !isOver -> verdict(seat)
+        phase == Phase.JUDGED && !isOver -> if (seat == null) Notice(right) else verdict(seat)
+        seat == null -> notice
         phase == Phase.ANSWERING && seat !in stillIn && seat !in replies -> Notice("What does the audience say?")
         phase == Phase.ANSWERING && seat in replies && replies[seat] == null -> Notice("You're walking away with ${money(seat).dollars}.")
         else -> notice
@@ -51,6 +52,7 @@ internal fun MillionaireState.view(seat: Seat): TableView = TableView(
     seats.map { each -> money(each).short.let { if (isOver || leftWith(each) == null) Fact(it, seats = setOf(each)) else Fact("Out", it, setOf(each)) } } + if (isRace) Fact("Fastest Finger") else Fact("Question", "${asked + 1} of ${sums.size}"),
     board = PrintedBoard.STUDIO,
     ask = when {
+        seat == null -> ""
         isRace -> "Tap them in order"
         seat in leaving -> "Leave with ${money(seat).dollars}?"
         isDialing(seat) -> "Pick a friend"
@@ -67,9 +69,10 @@ private val MillionaireState.isRace: Boolean get() = phase >= Phase.LINING_UP
 /** So that eight of them fit beside each other. */
 private val Int.short: String get() = if (this >= 1_000_000) "$${this / 1_000_000}M" else if (this >= 1_000) "$${this / 1_000}K" else dollars
 
+private val MillionaireState.right: String get() = "It's ${LETTERS[question.right]}."
+
 /** What has become of [seat], once the question has been judged. */
 private fun MillionaireState.verdict(seat: Seat): Notice {
-    val right = "It's ${LETTERS[question.right]}."
     val sum = money(seat)
 
     return when {
@@ -80,7 +83,7 @@ private fun MillionaireState.verdict(seat: Seat): Notice {
     }
 }
 
-private fun MillionaireState.lifelines(seat: Seat): List<PileView> = Lifeline.entries.flatMap { lifeline ->
+private fun MillionaireState.lifelines(seat: Seat?): List<PileView> = Lifeline.entries.flatMap { lifeline ->
     val left = 48 + lifeline.ordinal * 12
     val oval = when (lifeline) {
         Lifeline.HALVES -> Panel(PanelMake.HELP, lifeline.word)
@@ -97,7 +100,7 @@ private fun MillionaireState.ladder(): List<PileView> = sums.mapIndexed { at, su
     Panel(make, sum.dollars, lead = "${at + 1}").at(bare(48, 10 + (sums.lastIndex - at) * 3, 36, 3), PileId("rung$at"))
 }
 
-private fun MillionaireState.answerPanels(seat: Seat): List<PileView> {
+private fun MillionaireState.answerPanels(seat: Seat?): List<PileView> {
     val panels = when (phase) {
         Phase.LINING_UP, Phase.READING -> LETTERS.map { Panel(PanelMake.ANSWER) }
         Phase.RACING -> orders.first().answers.mapIndexed { at, words -> lettered(PanelMake.ANSWER, at, words) }
@@ -118,7 +121,7 @@ private fun MillionaireState.answerPanels(seat: Seat): List<PileView> {
 private fun lettered(make: PanelMake, at: Int, words: String) = Panel(make, words, lead = "${LETTERS[at]}:")
 
 /** How many have replied, with what [seat] is shown for its lifelines, and once a question or a race is over, how each did. */
-private fun MillionaireState.screen(seat: Seat): List<PileView> = when (phase) {
+private fun MillionaireState.screen(seat: Seat?): List<PileView> = when (phase) {
     Phase.READING -> emptyList()
     Phase.ANSWERING, Phase.LOCKED -> {
         // Even beside a chart, or a reply would be heard on every phone but that of whoever asked the audience
@@ -133,7 +136,7 @@ private fun MillionaireState.screen(seat: Seat): List<PileView> = when (phase) {
 }
 
 /** The friend that [seat] has called for this question, and what they say. One who walks away says that they don't know, since nobody should wait for them. */
-private fun MillionaireState.called(seat: Seat): Panel? = friend(seat)?.let { friend ->
+private fun MillionaireState.called(seat: Seat?): Panel? = friend(seat)?.let { friend ->
     val answer = replies[friend]
 
     line(friend.named, if (answer != null) "Says ${LETTERS[answer]}" else if (friend in replies) "Doesn't know" else "Thinking", isLit = answer != null)

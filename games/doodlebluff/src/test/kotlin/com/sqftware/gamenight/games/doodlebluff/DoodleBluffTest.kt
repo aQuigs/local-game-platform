@@ -9,6 +9,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.Snapshot
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.imDone
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.named
@@ -63,6 +64,16 @@ class DoodleBluffTest : GameContract<DoodleState>(DoodleBluff) {
     private fun DoodleState.points() = scores.values.toList()
 
     private fun DoodleState.movers() = seats(scores.size).filter { DoodleBluff.legalMoves(this, it).isNotEmpty() }
+
+    @Test
+    fun whoeverWatchesIsNotToldTheTitleOfADrawing() {
+        for (stage in listOf(Stage.TITLE, Stage.DRAW, Stage.WRITE)) {
+            val dealt = dealt().copy(stage = stage)
+            val (one, other) = listOf(dealt, dealt.copy(prompts = dealt.prompts.reversed())).map { DoodleBluff.watched(it, TableView(emptyList())) }
+
+            assertEquals("$stage", one, other)
+        }
+    }
 
     @Test
     fun everyTitleIsWhatAPlayerCouldHaveTyped() {
