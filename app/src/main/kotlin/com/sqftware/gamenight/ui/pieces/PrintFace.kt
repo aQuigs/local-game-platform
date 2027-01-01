@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +23,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Print
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 private val sheets = mapOf(
@@ -78,7 +78,7 @@ internal fun NoteFace(print: Print, note: List<String>, width: Dp, modifier: Mod
     CardFrame(isBack = false, width, modifier, said = told.joinToString(" "), dimmed = false) {
         PrintFace(print.deck, print)
         Box(Modifier.matchParentSize().padding(top = width * CARD_ASPECT * print.deck.head).background(LocalTableColors.current.cardFace).padding(width * MARGIN), Alignment.Center) {
-            Text(
+            SizedText(
                 told.apart(),
                 color = LocalTableColors.current.cardInk,
                 fontWeight = FontWeight.Bold,

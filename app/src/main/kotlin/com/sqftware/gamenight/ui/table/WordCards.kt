@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +38,7 @@ import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Dye
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.WordCard
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.pieces.Lettering
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 
@@ -85,7 +85,7 @@ private fun CluesCard(card: WordCard, modifier: Modifier) = BoxWithConstraints(m
             card.lines.forEachIndexed { index, (mark, color, word) ->
                 Column(Modifier.weight(1f).alpha(if (card.at < 0 || index == card.at) 1f else 0.35f)) {
                     Heading(mark.shown(), color, width)
-                    Text(
+                    SizedText(
                         word.shown(Move.Write.LONGEST).uppercase(),
                         Modifier.weight(1f).padding(start = width * 0.07f, end = width * 0.04f),
                         style = TextStyle(ClueInk, fontFamily = Lettering, lineHeight = 1.1.em),
@@ -106,7 +106,7 @@ private fun Heading(mark: String, color: Dye, width: Dp) {
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(width * 0.5f, width * 0.075f).border(width * 0.008f, rim, oval).background(fill, oval).padding(horizontal = width * 0.03f), Alignment.Center) {
-            Text(
+            SizedText(
                 mark,
                 style = TextStyle(HeadingInk, fontFamily = Lettering, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic),
                 maxLines = 1,

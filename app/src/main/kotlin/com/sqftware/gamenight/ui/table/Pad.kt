@@ -69,6 +69,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.WordCard
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.pieces.Ink
 import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.pieces.plastic
@@ -239,7 +240,7 @@ internal fun WordCardFace(card: WordCard, modifier: Modifier) = BoxWithConstrain
 
             Row(Modifier.fillMaxWidth(0.8f).then(ring).background(color.print, RoundedCornerShape(4.dp)).padding(width * 0.035f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                 Text(mark.shown(), Modifier.weight(0.16f), style = TextStyle(Ink, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), maxLines = 1)
-                Text(word.shown(), Modifier.weight(0.84f), style = TextStyle(Ink, fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, if (isChosen) 20.sp else 15.sp))
+                SizedText(word.shown(), Modifier.weight(0.84f), style = TextStyle(Ink, fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, if (isChosen) 20.sp else 15.sp))
             }
         }
     }

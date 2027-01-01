@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +48,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.spinBetween
 import com.sqftware.gamenight.table.spunBetween
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.now
 import com.sqftware.gamenight.ui.phone.Shading
 import com.sqftware.gamenight.ui.theme.DiscSet
@@ -284,7 +284,7 @@ private fun Scoreboard(bed: Lane.Bed, scores: List<Int>, modifier: Modifier) {
         for ((side, score) in scores.withIndex()) {
             Column(Modifier.weight(1f)) {
                 DiscSwatch(bed, side, Modifier.fillMaxWidth().aspectRatio(SWATCH_WIDE).background(Plate))
-                Text("$score", Modifier.fillMaxWidth(), maxLines = 1, style = style, textAlign = TextAlign.Center, autoSize = TextAutoSize.StepBased(10.sp, style.fontSize))
+                SizedText("$score", Modifier.fillMaxWidth(), maxLines = 1, style = style, textAlign = TextAlign.Center, autoSize = TextAutoSize.StepBased(10.sp, style.fontSize))
             }
         }
     }

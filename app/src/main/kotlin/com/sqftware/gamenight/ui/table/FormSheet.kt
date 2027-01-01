@@ -54,6 +54,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.clock
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.pieces.FormLook
 import com.sqftware.gamenight.ui.pieces.FormLook.timerFace
 import com.sqftware.gamenight.ui.pieces.left
@@ -209,5 +210,5 @@ private fun Line(number: Int, line: FormLine, text: String, isAt: Boolean, modif
 /** Words as large as fit, at most so [large]. */
 @Composable
 private fun Print(words: String, style: TextStyle, large: Float, modifier: Modifier, lines: Int = 1) = Box(modifier.fillMaxWidth(), Alignment.CenterStart) {
-    if (words.isNotEmpty()) Text(words.run { shown(length) }, style = style, maxLines = lines, autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = large.sp))
+    if (words.isNotEmpty()) SizedText(words.run { shown(length) }, style = style, maxLines = lines, autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = large.sp))
 }
