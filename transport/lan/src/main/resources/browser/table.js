@@ -124,6 +124,14 @@ const PRINT = { DOUBLE_LETTER: 'DL', TRIPLE_LETTER: 'TL', DOUBLE_WORD: 'DW', TRI
 const halves = ({ columns, picture, lower, seam }) => [[1, seam.above + 1, '0%'], [1 + seam.above, seam.under, '100%']].map(([row, rows, end]) =>
     h('div', { 'aria-hidden': 'true', style: `grid-area: ${lower + row} / 1 / span ${rows} / -1; background: url(${picture}) 50% ${end} / ${seam.columns / columns * 100}% ${seam.rows / rows * 100}%` }));
 
+/** A board in two parts to lie beside each other, each with its own of the `cells`, as `cell` draws them: all down to where its print folds, and all under that. */
+const folded = ({ columns, rows: all, picture, fold }, sort, cells, cell) => [['folded', 0, fold], ['under-fold', fold, all]].map(([part, top, foot]) => {
+    const rows = foot - top;
+    const own = cells.filter(({ place: { row } }) => row >= top && row < foot).map((pile) => cell({ ...pile, place: { ...pile.place, row: pile.place.row - top } }));
+
+    return h('div', { class: `board ${sort} ${part}`, style: style({ columns, rows, picture: `url(${picture})`, lies: `0 ${top && '100%'} / 100% ${all / rows * 100}%` }) }, own);
+});
+
 /** Where one of a heap lies in a hollow, which may be a long one, from the middle of it to its edge, as the app's PicturedBoard has it. */
 function strewn(index, { column, row, columns, rows }) {
     const layer = columns + rows > 2 ? 16 : 7;
@@ -597,7 +605,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
                 corners && space(view.board, corners, column, row));
         }
 
-        const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${print.isSteady ? 'steady' : ''} ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE', 'CHOICE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'PRINTED') ? 'poster' : 'squares');
+        const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${print.isSteady ? 'steady' : ''} ${columns > rows ? 'wide' : ''} ${print.fold ? 'cabinet' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE', 'CHOICE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'PRINTED') ? 'poster' : 'squares');
 
         /** What of a pile stands over the pieces of the board, those on their way among them. */
         const overhead = (pile) => h('div', { class: 'overhead', style: `grid-area: ${pile.place.row + 1} / ${pile.place.column + 1} / span ${pile.place.rows} / span ${pile.place.columns}` }, lookOf(pile).over(pile));
@@ -611,6 +619,8 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         const part = !looked && view.closely;
         // Laid a section at a time, with no print for them to lie on, it has all the room there is, and its player moves it about
         const isMap = !act.isExample && !print && cells.some(({ kind }) => kind === 'SECTION');
+
+        if (printed?.fold && isWide.matches && !act.isExample) return folded(printed, sort, cells, cell);
 
         const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isOutlined && lookOf(cells[0]).isInSquare ? 'squared' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.seam ? { print: 'none' } : print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), printed?.seam && halves(print), isOutlined && litPrint(view.board, view.turned ?? 0, ...[isLit, isMoved].map((which) => cells.filter(which).map((pile) => outlineOf(pile)))), cells.map(cell), cells.filter((pile) => lookOf(pile).over).map(overhead));
 

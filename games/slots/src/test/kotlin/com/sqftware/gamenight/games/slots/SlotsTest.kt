@@ -68,6 +68,16 @@ class SlotsTest : GameContract<SlotsState>(Slots) {
         }
     }
 
+    @Test
+    fun everyCabinetFoldsBetweenItsScreenAndItsKeys() {
+        for (choice in Slots.slotOption.choices) {
+            val slot = Slots.slot(Rules.DEFAULT.with(Slots.slotOption, choice))
+            val under = slot.deck.values.map { it.cell } + Cabinet.cells(slot, machines = 6).flatMap { it.toList() }
+
+            assertTrue(slot.name, slot.cabinet.fold in slot.screenCell.run { row + rows }..under.minOf { it.row })
+        }
+    }
+
     /** Once its player has pressed [key], or null if they can't. */
     private fun SlotsState.pressed(key: Key): SlotsState? = with(Slots) { press(key, ann) }.takeIf { it in moves() && key in machine(ann).keys(Int.MAX_VALUE) }?.let { Slots.play(this, ann, it) }
 
