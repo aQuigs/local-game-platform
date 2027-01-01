@@ -63,7 +63,7 @@ fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).ra
  * turn or use a card there is a word for, which may be to give something away. What it buys is mostly among the dearest it can. It resigns only late, so that a game that never would ends, or where there is nothing else to do, and gives up a hand only where it has to.
  * Of letters it spells the longest words it can, mostly only where they leave as few over as may be.
  * It seldom stops the clock, or takes a word it wrote off its paper. With a pen, it mostly draws the line it has aimed.
- * It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
+ * It likes a thing, or takes that back, as often as not. It lays numbered tiles in sets, and then makes the last move there is, which is to be done. With those of Mahjong, it mostly says the first thing it can, or discards the one that goes least with the rest.
  */
 fun Snapshot.sensibleMove(random: Random): Move? {
     val fair = (if (version < 2_000) moves.butToResign else moves) - giveUpHand
@@ -201,6 +201,7 @@ private fun Snapshot.sensible(random: Random): Move? {
                 else -> null
             },
         )
+        is Move.Like -> move.copy(isLiked = random.nextBoolean())
         is Move.Pull -> move.copy(turn = random.nextInt(-50, 51), far = random.nextInt(Move.Pull.ALL / 2, Move.Pull.ALL + 1))
         else -> move?.chosen()
     }

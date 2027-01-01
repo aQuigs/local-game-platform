@@ -191,6 +191,8 @@ object Slots : GamblingGame<SlotsState> {
     // Each picks bubbles on their own machine alone, as fast as they like, so that nobody races
     override val movesStandAlone = true
 
+    override fun isStudied(state: SlotsState) = false
+
     override fun isContested(state: SlotsState) = false
 
     // Always some, since a table without waits on somebody

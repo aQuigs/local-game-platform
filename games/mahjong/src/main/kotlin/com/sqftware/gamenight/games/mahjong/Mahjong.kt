@@ -195,6 +195,8 @@ object Mahjong : Game<MahjongState> {
     /** Never on whoever could call, as that would tell. */
     override fun waitingOn(state: MahjongState, able: Set<Seat>) = (state.stage as? Stage.Thrown)?.let { if (state.wall.isEmpty() || it.called != null) emptySet() else able intersect setOf(it.drawer) } ?: able
 
+    override fun isStudied(state: MahjongState) = true
+
     /** Until it is settled who has a tile, it does not matter who was first. */
     override fun isContested(state: MahjongState) = (state.stage as? Stage.Thrown)?.run { !isFresh && called == null } ?: false
 

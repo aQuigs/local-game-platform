@@ -124,6 +124,14 @@ const PRINT = { DOUBLE_LETTER: 'DL', TRIPLE_LETTER: 'TL', DOUBLE_WORD: 'DW', TRI
 const halves = ({ columns, picture, lower, seam }) => [[1, seam.above + 1, '0%'], [1 + seam.above, seam.under, '100%']].map(([row, rows, end]) =>
     h('div', { 'aria-hidden': 'true', style: `grid-area: ${lower + row} / 1 / span ${rows} / -1; background: url(${picture}) 50% ${end} / ${seam.columns / columns * 100}% ${seam.rows / rows * 100}%` }));
 
+/** A board in two parts to lie beside each other, each with its own of the `cells`, as `cell` draws them: all down to where its print folds, and all under that. */
+const folded = ({ columns, rows: all, picture, fold }, sort, cells, cell) => [['folded', 0, fold], ['under-fold', fold, all]].map(([part, top, foot]) => {
+    const rows = foot - top;
+    const own = cells.filter(({ place: { row } }) => row >= top && row < foot).map((pile) => cell({ ...pile, place: { ...pile.place, row: pile.place.row - top } }));
+
+    return h('div', { class: `board ${sort} ${part}`, style: style({ columns, rows, picture: `url(${picture})`, lies: `0 ${top && '100%'} / 100% ${all / rows * 100}%` }) }, own);
+});
+
 /** Where one of a heap lies in a hollow, which may be a long one, from the middle of it to its edge, as the app's PicturedBoard has it. */
 function strewn(index, { column, row, columns, rows }) {
     const layer = columns + rows > 2 ? 16 : 7;
@@ -277,8 +285,11 @@ function lastBeside(buttons, match) {
     });
 }
 
+/** Whether the table is covered, for nobody to study it for free, as the app's `Snapshot.isCovered`. */
+const isCovered = ({ hold, isStudied }, aside) => isStudied && (aside || hold && !hold.goesOn);
+
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
-export function table({ place, showing, returning, nudges = {}, chat }, offer, { order, isAside, looked, notes, reading: read, told, played: sent, opened, draft }, act) {
+export function table({ place, showing, returning, nudges = {}, chat }, offer, { order, isAside, isLeaving, looked, notes, reading: read, told, played: sent, opened, draft }, act) {
     const named = (words) => namedAmong(place.players, words);
 
     const lettered = initials(place.players);
@@ -597,7 +608,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
                 corners && space(view.board, corners, column, row));
         }
 
-        const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${print.isSteady ? 'steady' : ''} ${columns > rows ? 'wide' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE', 'CHOICE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'PRINTED') ? 'poster' : 'squares');
+        const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${print.isSteady ? 'steady' : ''} ${columns > rows ? 'wide' : ''} ${print.fold ? 'cabinet' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE', 'CHOICE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'PRINTED') ? 'poster' : 'squares');
 
         /** What of a pile stands over the pieces of the board, those on their way among them. */
         const overhead = (pile) => h('div', { class: 'overhead', style: `grid-area: ${pile.place.row + 1} / ${pile.place.column + 1} / span ${pile.place.rows} / span ${pile.place.columns}` }, lookOf(pile).over(pile));
@@ -611,6 +622,8 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         const part = !looked && view.closely;
         // Laid a section at a time, with no print for them to lie on, it has all the room there is, and its player moves it about
         const isMap = !act.isExample && !print && cells.some(({ kind }) => kind === 'SECTION');
+
+        if (printed?.fold && isWide.matches && !act.isExample) return folded(printed, sort, cells, cell);
 
         const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isOutlined && lookOf(cells[0]).isInSquare ? 'squared' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.seam ? { print: 'none' } : print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), printed?.seam && halves(print), isOutlined && litPrint(view.board, view.turned ?? 0, ...[isLit, isMoved].map((which) => cells.filter(which).map((pile) => outlineOf(pile)))), cells.map(cell), cells.filter((pile) => lookOf(pile).over).map(overhead));
 
@@ -851,12 +864,17 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         return score && !others.length && h('small', {}, score);
     }
 
-    /** Who a game that holds is waiting for, or the seconds until it goes on, over a table that is still touched around it. */
+    const covered = isCovered(showing, returning || isLeaving);
+
+    /**
+     * Who a game that holds is waiting for, or the seconds until it goes on, over a table that is still touched around it unless it is covered. As in the app,
+     * a seat's own lost line comes before a hold it knows of only as it was then, and is said here only where the table, which says it too, is covered.
+     */
     function held() {
         const { awaiting = [], goesOn } = showing.hold ?? {};
-        const said = goesOn ? [h('p', {}, 'Going on in'), h('p', { class: 'countdown', ...timed(goesOn) })] : awaiting.length && [h('h1', {}, offlineOf(awaiting.map((seat) => place.players[seat]))), h('p', {}, 'The game goes on once they’re back.')];
+        const said = returning ? covered && h('h1', {}, 'Reconnecting…') : goesOn ? [h('p', {}, 'Going on in'), h('p', { class: 'countdown', ...timed(goesOn) })] : awaiting.length && [h('h1', {}, offlineOf(awaiting.map((seat) => place.players[seat]))), h('p', {}, 'The game goes on once they’re back.')];
 
-        return said && h('div', { class: 'over ending holding' }, h('section', { class: 'sheet' }, said));
+        return said && h('div', { class: 'over ending holding' }, h('section', { class: 'sheet', role: 'status' }, said));
     }
 
     function result() {
@@ -881,7 +899,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
     }
 
     // How a pile that is drawn as one thing is
-    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, (position) => touch(pile, position)), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => strips(pile, (position) => touch(pile, position)), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position), offer.played && (() => act.play(offer.played))), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))), YARD: (pile) => yard(pile, place.players, place.seat, offer.press, act), LENSES: (pile) => lenses(pile, place.seat, offer.presses, act), RING: (pile) => ringBoard(pile, near.seat, offer.shoot, act.play), ALLEY: (pile) => alleyBoard(pile, offer.shoot, act.play), LANE: (pile) => laneBoard(pile, offer.shoot, act.play), POOL_TABLE: (pile) => poolBoard(pile, offer.hold, act.play), POCKET_BOARD: (pile) => pocketedBoard(pile, near.seat, offer.hold, act.play, place.players), ICE_TRAY: (pile) => iceTray(pile, offer.strikes, act), MAT: (pile) => pile === mats[0] && matBoard(mats, place.players, place.seat, showing, offer.spots, act), MONKEYS: (pile) => monkeysBoard(pile, offer.hold, act.play, act.hear), FINGER_SPOTS: (pile) => fingerSpots(pile, place.seat, place.players, showing, offer.spots, act), TISSUE_HOOP: (pile) => tissueHoop(pile, place.seat, place.players, offer.hold, act), FILINGS: (pile) => filingsBoard(pile, { place, showing }, act), BLOCK_TOWER: (pile) => blockTowerBoard(pile, offer.hold, act), CONTRAPTION: (pile) => contraptionBoard(pile, offer.hold, act, showing.match), HOOPS: (pile) => hoopsBoard(pile, near.seat, offer.pull, act, showing.match), TILING: (pile) => tilingBoard(pile, place.seat, offer, act), QUILTING: (pile) => quiltingBoard(pile, place.seat, offer, act), FORM: (pile) => formSheet(pile, draft, showing.timer, offer.fill && act.line), MAZE: (pile) => pile === mazes[0] && mazeBoards(mazes, place.players, place.seat, offer.tilt && ((aside, ahead) => act.play({ ...offer.tilt, ...(aside && { aside }), ...(ahead && { ahead }) }))) };
+    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, (position) => touch(pile, position)), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => strips(pile, (position) => touch(pile, position), offer.likes.filter((like) => keyOf(like.pile) === keyOf(pile.id)), act.play), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position), offer.played && (() => act.play(offer.played))), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))), YARD: (pile) => yard(pile, place.players, place.seat, offer.press, act), LENSES: (pile) => lenses(pile, place.seat, offer.presses, act), RING: (pile) => ringBoard(pile, near.seat, offer.shoot, act.play), ALLEY: (pile) => alleyBoard(pile, offer.shoot, act.play), LANE: (pile) => laneBoard(pile, offer.shoot, act.play), POOL_TABLE: (pile) => poolBoard(pile, offer.hold, act.play), POCKET_BOARD: (pile) => pocketedBoard(pile, near.seat, offer.hold, act.play, place.players), ICE_TRAY: (pile) => iceTray(pile, offer.strikes, act), MAT: (pile) => pile === mats[0] && matBoard(mats, place.players, place.seat, showing, offer.spots, act), MONKEYS: (pile) => monkeysBoard(pile, offer.hold, act.play, act.hear), FINGER_SPOTS: (pile) => fingerSpots(pile, place.seat, place.players, showing, offer.spots, act), TISSUE_HOOP: (pile) => tissueHoop(pile, place.seat, place.players, offer.hold, act), FILINGS: (pile) => filingsBoard(pile, { place, showing }, act), BLOCK_TOWER: (pile) => blockTowerBoard(pile, offer.hold, act), CONTRAPTION: (pile) => contraptionBoard(pile, offer.hold, act, showing.match), HOOPS: (pile) => hoopsBoard(pile, near.seat, offer.pull, act, showing.match), TILING: (pile) => tilingBoard(pile, place.seat, offer, act), QUILTING: (pile) => quiltingBoard(pile, place.seat, offer, act), FORM: (pile) => formSheet(pile, draft, showing.timer, offer.fill && act.line), MAZE: (pile) => pile === mazes[0] && mazeBoards(mazes, place.players, place.seat, offer.tilt && ((aside, ahead) => act.play({ ...offer.tilt, ...(aside && { aside }), ...(ahead && { ahead }) }))) };
     const wholes = view.piles.filter(({ kind, layout, place }) => kind in whole && layout !== 'ASIDE' && place?.type !== 'cell');
     const sheets = wholes.filter(({ kind }) => kind === 'PAD');
     const turns = [near, ...far].map(({ seat }) => seat);
@@ -929,8 +947,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
     const replay = showing.hasLastMove !== undefined && h('button', { class: 'replays', 'aria-label': 'Replay the last move', title: 'Replay the last move', onclick: act.replay, disabled: returning || Boolean(showing.hold) || !showing.hasLastMove });
     const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), replay, place.guide && h('button', { class: 'guides', 'aria-label': 'How to play', onclick: readGuide, disabled: pays && returning }, h('i', {}, 'How to play')), settingsButton(act), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
-        // As in the app, a seat's own lost line comes before a hold it knows of only as it was then
-        !returning && held(),
+        held(),
         showing.places && !isAside && !showing.isReplay && result(),
         showing.isReplay && h('div', { class: 'over replaying', onclick: act.replay }, h('button', { class: 'main', 'aria-label': 'End the replay' }, 'Replay ✕')),
         read === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(place.players, notice)))), act.read),
@@ -945,11 +962,11 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
     const seatRows = Math.ceil(far.length / MOST_ABREAST);
     const farSeats = far.map((seat) => h('div', { class: `seat ${seat === up && !others.length ? 'up' : ''}` }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), !grid.length && group(pilesOf(seat.seat, ['middle']), 'middle')));
 
-    if (looming) return h('div', { class: 'loom' }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
+    if (looming) return h('div', { class: `loom ${covered ? 'veiled' : ''}` }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
 
     const ways = act.isExample ? [] : waysToTurn(view.board);
 
-    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''} ${offer.isPending ? 'pending' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
+    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''} ${offer.isPending ? 'pending' : ''} ${covered ? 'veiled' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
         rim, header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--tall: ${tallOf(lanes.map(partedOf))}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: isInRow ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
             isInRow ? h('div', { class: 'seat-row', 'data-to': placeIn(far) }, farSeats) : farSeats),

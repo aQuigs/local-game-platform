@@ -150,6 +150,8 @@ object Solitaire : Game<SolitaireState> {
     /** Nobody is kept waiting by another, each with cards of their own, until one is done. */
     override fun waitingOn(state: SolitaireState, able: Set<Seat>): Set<Seat> = state.seats.filter { state.hands[it.index].ended == null }.toSet().takeIf { it.size < state.hands.size }.orEmpty()
 
+    override fun isStudied(state: SolitaireState) = true
+
     /** The tick of the clock that everyone plays by. */
     override fun timer(state: SolitaireState) = 1.seconds
 

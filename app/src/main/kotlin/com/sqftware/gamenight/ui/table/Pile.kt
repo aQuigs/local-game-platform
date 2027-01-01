@@ -127,6 +127,9 @@ fun pileTag(id: PileId) = "pile:${id.name}:${id.seat?.index ?: "table"}"
 
 fun pieceTag(id: PileId, position: Int) = "piece:${id.name}:${id.seat?.index ?: "table"}:$position"
 
+/** That of the heart beside it. */
+fun heartTag(id: PileId, position: Int) = "heart:${pieceTag(id, position)}"
+
 fun tagTag(id: PileId, position: Int) = "tag:${pieceTag(id, position)}"
 
 /** What a squared-up [pile] shows: its top piece, over the one that was until that lands. */

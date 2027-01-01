@@ -145,6 +145,8 @@ object Snap : CardGame<SnapState> {
 
     override fun clocked(state: SnapState, seat: Seat, took: Duration) = if (state.called) state.copy(times = state.times.clocking(seat, took)) else state
 
+    override fun isStudied(state: SnapState) = true
+
     /** Once a match has been called, the calls that were beaten to it are still to be timed. */
     override fun isContested(state: SnapState) = state.called || state.matching.isNotEmpty()
 

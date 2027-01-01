@@ -21,13 +21,15 @@ data class Snapshot(
     val results: Results? = null,
     /** The positions in [moves] of those that its seat's screen may show [at once][TableView.atOnce], before the host answers. */
     val atOnce: List<Int> = emptyList(),
-    /** Where it is shown ahead of the host, the places of the pieces that its seat has moved, which the host has yet to confirm. Null for one the host sent. */
+    /** Where it is shown ahead of the host, the places of the pieces that its seat has moved, which the host has yet to confirm. Null for one the host sent, or where that holds back nothing. */
     val unsure: Set<PiecePlace>? = null,
     /** What this seat may set aside for its next turn while it waits, as [Game.premoves]. */
     val premoves: List<Premove> = emptyList(),
     /** The one of them that its player has set aside, which no device but their own is told. */
     val queued: Premove? = null,
     val hold: Hold? = null,
+    /** As [Game.isStudied]. Never once it is over, and an older host never says. */
+    val isStudied: Boolean = false,
     /** How each seat's hand lies that [PileView.isHandled] and has any cards, alike for everyone. */
     val handled: Map<Seat, Handling> = emptyMap(),
     /** The version to show the last move again from, just before it was made, and how far into the match this one comes as that is shown. Null in a game that is not [replayed][Game.isReplayed]. */
@@ -46,15 +48,22 @@ data class Snapshot(
     val isAhead: Boolean get() = unsure != null
 
     /**
+     * Whether the table is covered, for nobody to [study][isStudied] it for free: while it waits for someone to be back, and while its player is [aside], by
+     * a line that is down or to say whether to pause or leave, though time runs on then. Not in the seconds before it goes on, which are to look back at it.
+     */
+    fun isCovered(aside: Boolean): Boolean = isStudied && (aside || hold != null && hold.goesOn == null)
+
+    /**
      * What its seat's screen shows on making [move] against the version numbered [seen], until the host answers: the table as the gesture
      * leaves it, and of what to do only what names no piece, which is not to be made yet, with nothing to set aside, as what [premoves] name
-     * may have moved. Null where the move is not shown at once, or where the host would not take it against [seen], as once it has: its seat
+     * may have moved. One that [goes on][Move.isOngoing] holds back nothing. Null where the move is not shown at once, or where the host would not take it against [seen], as once it has: its seat
      * is then offered moves afresh.
      */
     fun ahead(move: Move, seen: Int): Snapshot? {
         if (seen !in offeredSince..version || moves.indexOfFirst { it.covers(move) } !in atOnce) return null
 
         val made = view.atOnce(move) ?: return null
+        if (move.isOngoing) return copy(view = made.view)
 
         return copy(
             view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList(),
@@ -192,6 +201,8 @@ class Match<S> private constructor(
     /** Whether a seat that cannot move now loses by it, as its time runs out or others race it. Not while a result waits, which goes on without whoever is gone. */
     val isRealTime: Boolean get() = isRace || ready.isEmpty() && timer != null
 
+    private val isStudied: Boolean get() = outcome == null && game.isStudied(state) == true
+
     /** As [Game.isReplayed]. */
     val isReplayed: Boolean get() = game.isReplayed
 
@@ -276,7 +287,7 @@ class Match<S> private constructor(
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
-        return Snapshot(version, views[seat], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat], premoves = premoves[seat])
+        return Snapshot(version, views[seat], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat], premoves = premoves[seat], isStudied = isStudied)
     }
 
     /** [snapshot] for a player with some sense, who where moves are shown tries nothing else. */
@@ -287,7 +298,7 @@ class Match<S> private constructor(
      * What someone at the table without a seat is told, which has no moves. It holds what was shown of the match before, if that was watched,
      * so whoever runs a match for watchers has each one watched as it comes.
      */
-    val watching: Snapshot get() = Snapshot(version, watched, emptyList(), offeredSince = 0, toAct, outcome)
+    val watching: Snapshot get() = Snapshot(version, watched, emptyList(), offeredSince = 0, toAct, outcome, isStudied = isStudied)
 
     private fun view(seat: Seat): TableView {
         val view = shown[seat]

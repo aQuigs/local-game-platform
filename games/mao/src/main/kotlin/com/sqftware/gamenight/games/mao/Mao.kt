@@ -218,6 +218,8 @@ object Mao : CardGame<MaoState> {
     /** Nobody is told whose turn it is, which is for its players to know. */
     override fun waitingOn(state: MaoState, able: Set<Seat>) = if (state.stage == Stage.MAKING) setOf(state.dealer) else emptySet()
 
+    override fun isStudied(state: MaoState) = true
+
     /** Whoever touches a card first has touched it, wherever they are. */
     override fun isContested(state: MaoState) = false
 

@@ -20,12 +20,20 @@ fun TableView.atOnce(move: Move): AtOnce? = when (move) {
     is Move.Point -> handed(move.seat)
     is Move.Press -> stopped(move)
     is Move.Lay -> laid(move)
+    is Move.Like -> liking(move)
     // Its board leans by its player's own hand alone, which would only lag the host's answer if it were shown ahead of that
     is Move.Tilt -> null
     // The finger on the glass is where it went already
     is Move.Touch -> null
     // Its holder's own screen moves what is held, and shows that by itself
     is Move.Hold -> null
+}
+
+private fun TableView.liking(like: Move.Like): AtOnce? {
+    val liked = pile(like.pile)?.liked ?: return null
+    val after = like.after(liked).takeIf { it != liked } ?: return null
+
+    return AtOnce(copy(piles = piles.map { if (it.id == like.pile) it.copy(liked = after) else it }), emptySet())
 }
 
 /** Tweezers go to whoever they are passed to, as one hand gives them to another. Pointing at a seat does nothing else that a gesture shows. */

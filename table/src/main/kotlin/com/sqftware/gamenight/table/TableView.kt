@@ -211,9 +211,9 @@ enum class Shade {
  * it is: it is wide enough to leave some to spare on a phone held upright, or its game's hands grow and shrink all the time. The file of one that [isDrawn]
  * is an SVG. One that [repeats] another has the print of that, so many rows [lower], and more bare table or some print of its own over it. It may be
  * [without] some of the rows of that, which those above and under them close up on, and as much narrower on either side. It has as many [sides] for a seat to look at it
- * from, each a turn on from the one before.
+ * from, each a turn on from the one before. All from its [fold] down may lie beside the rest, on a screen wider than high.
  */
-enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false, val repeats: PrintedBoard? = null, val lower: Int = 0, val without: IntRange = IntRange.EMPTY, val sides: Int = 4) {
+enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean = true, val abreast: Int = 12, val chipsAbreast: Int = 17, val isSteady: Boolean = columns > rows, val isDrawn: Boolean = false, val repeats: PrintedBoard? = null, val lower: Int = 0, val without: IntRange = IntRange.EMPTY, val sides: Int = 4, val fold: Int? = null) {
     MANSION(24, 25),
     STREETS(24, 24),
     WORLD(60, 34),
@@ -336,17 +336,17 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     PARCHEESI(206, 206, isFramed = false, abreast = 17),
 
     /** The cabinet of a slot machine, named over its [SlotScreen], with a deck of keys under that and bare table for small ones of all the machines beside it. */
-    OCEAN_MAGIC(240, 346, isFramed = false),
+    OCEAN_MAGIC(240, 346, isFramed = false, fold = 181),
 
     /** Likewise for Ocean Magic Grand, its logo over a taller screen. */
-    OCEAN_MAGIC_GRAND(240, 441, isFramed = false),
+    OCEAN_MAGIC_GRAND(240, 441, isFramed = false, fold = 276),
 
     /** Likewise for a Cash Machine and a Green Machine, over the [MoneyReels] of each. */
-    CASH_MACHINE(240, 348, isFramed = false),
-    GREEN_MACHINE(240, 340, isFramed = false),
+    CASH_MACHINE(240, 348, isFramed = false, fold = 208),
+    GREEN_MACHINE(240, 340, isFramed = false, fold = 207),
 
     /** Likewise for Triple Red Hot 7s. */
-    TRIPLE_RED_HOT(240, 344, isFramed = false),
+    TRIPLE_RED_HOT(240, 344, isFramed = false, fold = 212),
 
     /** A track around the plan of a [Contraption]. */
     MOUSETRAP(110, 110, isFramed = false, abreast = 10),
@@ -448,6 +448,7 @@ enum class Glow {
  * Its [heading] is a few words over it, which tell its rows from others that are there for something else.
  * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
  * Everyone is then kept in view, so a game says it from start to end, of an empty hand too.
+ * [liked] are the positions of those that its seat [likes][Move.Like], or null where nothing here can be liked now, and [likes] how many like each that anyone does, once that is told.
  */
 @Serializable
 data class PileView(
@@ -482,6 +483,8 @@ data class PileView(
     val isNumbered: Boolean = false,
     val tellsSize: Boolean = false,
     val heading: String = "",
+    val liked: Set<Int>? = null,
+    val likes: Map<Int, Int> = emptyMap(),
 ) {
     /** The pile that all of it came from, as a hand that has changed seats. */
     val cameFrom: PileId? get() = sources.singleOrNull()?.takeIf { place !is PilePlace.Cell }

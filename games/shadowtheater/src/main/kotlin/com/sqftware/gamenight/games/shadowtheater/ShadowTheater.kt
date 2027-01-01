@@ -101,6 +101,8 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     /** Nobody where that would tell whoever is last that the others are done. */
     override fun waitingOn(state: ShadowTheaterState, able: Set<Seat>) = if (state.phase == Phase.ACTING && state.act.isTimeless) emptySet() else able
 
+    override fun isStudied(state: ShadowTheaterState) = true
+
     override fun isContested(state: ShadowTheaterState) = false
 
     override fun clocked(state: ShadowTheaterState, seat: Seat, took: Duration) = state.stepped(seat, took)

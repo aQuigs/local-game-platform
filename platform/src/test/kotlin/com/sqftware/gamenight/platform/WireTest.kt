@@ -104,7 +104,7 @@ class WireTest {
         )
         val waiting = playing.copy(moves = emptyList(), premoves = listOf(Premove(Move.Say("1")), Premove(listOf(Move.Say("1"), Move.Say("2")))))
 
-        for (snapshot in listOf(playing, over, waiting)) {
+        for (snapshot in listOf(playing, over, waiting, playing.copy(isStudied = true))) {
             assertEquals(snapshot, (readFromHost(snapshot.showing(match = 2).written()) as FromHost.Showing).snapshot())
         }
         assertEquals("but for what its own player has set aside", waiting, (readFromHost(waiting.copy(queued = Premove(Move.Say("1"))).showing(match = 2).written()) as FromHost.Showing).snapshot())

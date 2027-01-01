@@ -65,6 +65,8 @@ object Munchkin : Game<Table> {
 
     override fun choices(state: Table, seat: Seat): List<Choice<Table>> = state.choices(seat)
     override fun waitingOn(state: Table, able: Set<Seat>) = state.waitsFor
+    override fun isStudied(state: Table) = state.seconds != null
+
     override fun isContested(state: Table) = state.isContested
 
     /** What is put on a player is turned up for all to read first, or goes to their hand, and what is put into a fight is raced for. */

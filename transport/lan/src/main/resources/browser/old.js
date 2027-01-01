@@ -289,7 +289,7 @@
     function written(items, within, where = '') {
         let [all, own, after] = ['', '', ''];
         const close = () => {
-            if (own) all += `${each(within).map((one) => one + where)} { ${own} } ${after}`;
+            if (own) all += `${each(within).map((one) => one.replace(/(::[\w-]+)?$/, `${where}$1`))} { ${own} } ${after}`;
             [own, after] = ['', ''];
         };
 

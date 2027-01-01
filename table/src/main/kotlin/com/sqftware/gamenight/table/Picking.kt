@@ -84,6 +84,9 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
 
     private val pointed = mutableListOf<Move.PointAt>()
 
+    /** The pieces that can be liked, or no longer be. */
+    val likes = mutableListOf<Move.Like>()
+
     /** Every button that can be pressed. */
     val presses = mutableListOf<Move.Press>()
 
@@ -108,6 +111,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
                 is Move.Score -> scored += move
                 is Move.Point -> points[move.seat] = move
                 is Move.PointAt -> pointed += move
+                is Move.Like -> likes += move
                 is Move.Write -> writes += move
                 is Move.Flick -> flicks += move
                 is Move.Press -> presses += move
@@ -438,6 +442,7 @@ val Move.pieces: Set<PiecePlace> get() = when (this) {
     is Move.Play -> positions.mapTo(mutableSetOf()) { PiecePlace(from, it) }
     is Move.Swap -> ends
     is Move.PointAt -> setOf(PiecePlace(pile, position))
+    is Move.Like -> setOf(PiecePlace(pile, position))
     else -> emptySet()
 }
 

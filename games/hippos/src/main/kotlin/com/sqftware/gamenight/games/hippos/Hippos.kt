@@ -79,6 +79,8 @@ object Hippos : Game<HipposState> {
 
     override fun pause(state: HipposState) = Feeding.TICK
 
+    override fun isStudied(state: HipposState) = false
+
     override fun timer(state: HipposState): Duration? = Feeding.TICK.takeIf { state.feeding.ticks in COUNT until state.chomped + IDLE }
 
     override fun showsTimer(state: HipposState) = false
