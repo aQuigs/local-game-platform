@@ -283,7 +283,7 @@ interface Game<S> {
     fun showsTimerTo(state: S, seat: Seat): Boolean = true
 
     /** How much of the time of a [timer] [seat] has lost, as by a mistake: for that seat alone it is up so much sooner, as [timeUpFor] has it. */
-    fun lost(state: S, seat: Seat): Duration = Duration.ZERO
+    fun timeLost(state: S, seat: Seat): Duration = Duration.ZERO
 
     /**
      * Whether seats would gain by studying the table while time stands still, as letters to find words in, so that it is [covered][Snapshot.isCovered] then.

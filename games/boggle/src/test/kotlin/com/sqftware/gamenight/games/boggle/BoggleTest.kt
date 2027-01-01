@@ -134,7 +134,7 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
         assertEquals(listOf(Written("STAR"), Written("STA", isCrossed = true)), tried.paper(ann))
         assertEquals(Notice("STA isn't a word", sound = Sound.KNOCK), Boggle.view(tried, ann).notice)
         assertNull("nobody else is told", Boggle.view(tried, bea).notice)
-        assertEquals("no time is lost for it", Duration.ZERO, Boggle.lost(tried, ann))
+        assertEquals("no time is lost for it", Duration.ZERO, Boggle.timeLost(tried, ann))
         assertEquals("ATLAS isn't in the tray", Boggle.view(tried.write(ann, "ATLAS"), ann).notice?.text)
 
         val next = tried.write(ann, "TIN")
@@ -149,9 +149,9 @@ class BoggleTest : GameContract<BoggleState>(Boggle) {
         val tried = shaken(rules = rules).write(ann, "STAR", "STA")
 
         assertEquals("STA isn't a word: 5 seconds lost", Boggle.view(tried, ann).notice?.text)
-        assertEquals(listOf(5.seconds, Duration.ZERO), listOf(ann, bea).map { Boggle.lost(tried, it) })
-        assertEquals(listOf("STA isn't a word", 5.seconds), tried.write(ann, "STA").let { listOf(Boggle.view(it, ann).notice?.text, Boggle.lost(it, ann)) })
-        assertEquals(10.seconds, Boggle.lost(tried.write(ann, "TAS"), ann))
+        assertEquals(listOf(5.seconds, Duration.ZERO), listOf(ann, bea).map { Boggle.timeLost(tried, it) })
+        assertEquals(listOf("STA isn't a word", 5.seconds), tried.write(ann, "STA").let { listOf(Boggle.view(it, ann).notice?.text, Boggle.timeLost(it, ann)) })
+        assertEquals(10.seconds, Boggle.timeLost(tried.write(ann, "TAS"), ann))
         assertEquals("it is read out, as not only real words are", listOf("STA", "STAR"), tried.readOut().finds?.map { it.word })
     }
 

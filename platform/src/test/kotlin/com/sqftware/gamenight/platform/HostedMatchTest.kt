@@ -259,7 +259,7 @@ class HostedMatchTest {
         val timed = object : Game<Countdown.State> by Countdown {
             override fun choices(state: Countdown.State, seat: Seat) = if (state.left > 5) listOf(nextRound.then(prompt = "round") { state.copy(left = state.left - 1) }) else emptyList()
             override fun timer(state: Countdown.State) = 3.minutes
-            override fun lost(state: Countdown.State, seat: Seat) = if (seat.index == 0 && state.left < 10) 1.minutes else Duration.ZERO
+            override fun timeLost(state: Countdown.State, seat: Seat) = if (seat.index == 0 && state.left < 10) 1.minutes else Duration.ZERO
             override fun timeUpFor(state: Countdown.State, seat: Seat) = state.copy(left = 5)
         }
         val clock = TestTimeSource()

@@ -237,8 +237,8 @@ class Match<S> private constructor(
     /** As [Game.showsTimer], and [Game.showsTimerTo] where it is shown to a [seat]. */
     fun showsTimer(seat: Seat? = null): Boolean = ready.isEmpty() && game.showsTimer(state) && (seat == null || game.showsTimerTo(state, seat))
 
-    /** How much sooner the [timer] is up for [seat] than it says, as [Game.lost]. */
-    fun lost(seat: Seat): Duration = if (timer == null || ready.isNotEmpty()) Duration.ZERO else game.lost(state, seat)
+    /** How much sooner the [timer] is up for [seat] than it says, as [Game.timeLost]. */
+    fun timeLost(seat: Seat): Duration = if (timer == null || ready.isNotEmpty()) Duration.ZERO else game.timeLost(state, seat)
 
     private val timerFrom: Any? = game.timerFrom(state)
 

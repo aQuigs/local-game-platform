@@ -189,7 +189,7 @@ object Boggle : Game<BoggleState> {
 
     override fun showsTimerTo(state: BoggleState, seat: Seat) = seat !in state.out
 
-    override fun lost(state: BoggleState, seat: Seat) = state.rules[secondsOption].seconds * state.slips[seat].orEmpty().distinct().size
+    override fun timeLost(state: BoggleState, seat: Seat) = state.rules[secondsOption].seconds * state.slips[seat].orEmpty().distinct().size
 
     override fun timeUp(state: BoggleState) = state.copy(done = emptySet(), slipping = emptySet(), out = emptySet(), finds = state.finds(), missed = state.missed())
 
