@@ -97,6 +97,8 @@ object Labyrinth : Game<LabyrinthState> {
 
     override fun pause(state: LabyrinthState): Duration = if (state.count > 0) 1.seconds else SCORES
 
+    override fun isStudied(state: LabyrinthState) = false
+
     override fun timer(state: LabyrinthState): Duration? = TICK.takeIf { state.isRolling }
 
     override fun showsTimer(state: LabyrinthState) = false

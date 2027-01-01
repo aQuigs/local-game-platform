@@ -49,6 +49,7 @@ internal class ByTouch(private val view: TableView, private val moves: List<Move
         is Move.Shoot -> untouched.shoot?.covers(move) == true
         is Move.Tilt -> untouched.tilt?.covers(move) == true
         is Move.Strike -> untouched.strikes.any { it.covers(move) }
+        is Move.Like -> untouched.likes.any { it.covers(move) }
         is Move.Touch -> move in untouched.spots
         is Move.Hold -> untouched.hold?.covers(move) == true
         is Move.Pull -> untouched.pull?.covers(move) == true

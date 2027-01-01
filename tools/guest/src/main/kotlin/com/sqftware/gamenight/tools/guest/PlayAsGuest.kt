@@ -88,10 +88,10 @@ suspend fun SeatLink.playEachOffer(players: List<String>, pause: Duration, rando
             if (!goesOn) say("Played $move")
             play(move, now.version)
 
-            // A tilt or a hold goes on from what it has done so far, which comes in snapshots of the same offer
-            goesOn = move.isOngoing && move !is Move.Write
-            if (goesOn) {
-                move = latest?.sensibleMove(random)
+            // A tilt or a hold goes on from what it has done so far, which comes in snapshots of the same offer. A like leaves that still to be answered
+            goesOn = move.isOngoing && move !is Move.Write && move !is Move.Like
+            if (goesOn || move is Move.Like) {
+                move = latest?.takeUnless { it.isIdle(seat) }?.sensibleMove(random)
                 continue
             }
 

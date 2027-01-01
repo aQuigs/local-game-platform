@@ -114,6 +114,8 @@ object Chardee : Stocked<ChardeeState> {
         }
     }
 
+    override fun isStudied(state: ChardeeState) = state.trial !is HandsOn
+
     override fun isContested(state: ChardeeState) = state.timeOut == null && (state.stage as? Stage.Playing)?.trial?.isContested == true
 
     override fun showsAtOnce(move: Move, view: TableView) = move !is Move.Play || Bottle.fits(move)

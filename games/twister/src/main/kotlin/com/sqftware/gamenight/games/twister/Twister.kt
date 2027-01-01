@@ -208,6 +208,8 @@ object Twister : Game<TwisterState> {
         else -> able
     }
 
+    override fun isStudied(state: TwisterState) = false
+
     override fun timer(state: TwisterState) = if (state.isSpinning) SPIN else CALL
 
     // While the arrow spins, time only goes by

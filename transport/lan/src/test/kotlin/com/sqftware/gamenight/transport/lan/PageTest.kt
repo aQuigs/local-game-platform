@@ -48,6 +48,8 @@ class PageTest {
 
     private fun HttpURLConnection.text() = String(bytes())
 
+    private val style get() = checkNotNull(javaClass.getResource("/browser/style.css")).readText()
+
     private fun modules(address: String) = Json.decodeFromString<Map<String, String>>(get("$address/scripts").text())
 
     /** The scripts that are written out here, as any name in them could break. */
@@ -196,11 +198,21 @@ class PageTest {
     /** Or a browser drops the rule after one brace too many, which may be another game's, without a word. */
     @Test
     fun theStyleSheetClosesWhatItOpensAndNoMore() {
-        val style = checkNotNull(javaClass.getResource("/browser/style.css")).readText()
         val open = style.lineSequence().runningFold(0) { depth, line -> depth + line.count { it == '{' } - line.count { it == '}' } }.toList()
 
         assertEquals("closed once too often on line", -1, open.indexOfFirst { it < 0 })
         assertEquals("left open", 0, open.last())
+    }
+
+    /** Since iOS 26.5, Safari heeds `touch-action` on an svg only where something is drawn in it, so what holds the svg has to have it. Pictures lie all over the pond. */
+    @Test
+    fun noSvgIsToKeepAFingerFromScrolling() = hosting(browsers) { address ->
+        val classes = modules(address).values.flatMap { Regex("""h\('svg', \{ class: ['`]([\w -]+)""").findAll(it) }.flatMap { it.groupValues[1].trim().split(' ') }.distinct()
+        val svgs = classes.map { """\.$it""" } + """\bsvg"""
+        val rules = style.replace(Regex("""/\*.*?\*/"""), "")
+
+        assertTrue("$classes", "paper" in classes)
+        assertEquals(listOf("""\.pond"""), svgs.filter { Regex("""$it(?![\w-])[^ {}]*(,[^{}]*)? \{[^{}]*touch-action: (none|pan)""").containsMatchIn(rules) })
     }
 
     @Test

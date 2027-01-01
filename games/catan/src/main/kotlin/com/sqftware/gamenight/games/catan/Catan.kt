@@ -158,6 +158,8 @@ object Catan : Game<CatanState> {
 
     override fun view(state: CatanState, seat: Seat): TableView = state.seenBy(seat)
 
+    override fun isStudied(state: CatanState) = false
+
     override fun outcome(state: CatanState): Outcome? = state.ending?.outcome
 
     override val resigning = Resigning<CatanState>(

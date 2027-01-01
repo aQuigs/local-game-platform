@@ -189,6 +189,8 @@ object Kemps : CardGame<KempsState> {
     override fun standIn(state: KempsState, seat: Seat): Move? =
         if (state.stage != Stage.PLAYING) null else (state.passes(seat) + state.trades(seat)).firstOrNull { it.move !is Move.Flip }?.move
 
+    override fun isStudied(state: KempsState) = true
+
     override fun isContested(state: KempsState) = state.stage == Stage.PLAYING
 
     override fun onward(state: KempsState): KempsState? = with(state) {

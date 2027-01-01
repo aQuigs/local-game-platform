@@ -59,7 +59,9 @@ class DoodleBluffTest : GameContract<DoodleState>(DoodleBluff) {
 
     private fun DoodleState.view(seat: Seat) = DoodleBluff.view(this, seat)
 
-    private fun DoodleState.strips(seat: Seat) = view(seat).piles.single { it.kind == PieceKind.STRIP }.pieces.map { it as Phrase }
+    private fun DoodleState.sheet(seat: Seat) = view(seat).piles.single { it.kind == PieceKind.STRIP }
+
+    private fun DoodleState.strips(seat: Seat) = sheet(seat).pieces.map { it as Phrase }
 
     private fun DoodleState.points() = scores.values.toList()
 
@@ -191,8 +193,49 @@ class DoodleBluffTest : GameContract<DoodleState>(DoodleBluff) {
         val own = picking.titles.indexOfFirst { bea in it.writers }
 
         assertFalse(DoodleBluff.pick(own, ann) in DoodleBluff.legalMoves(picking, bea))
-        assertEquals(5, DoodleBluff.legalMoves(picking, bea).size)
+        assertEquals(5, DoodleBluff.legalMoves(picking, bea).count { it is Move.Play })
         assertEquals("Yours", picking.strips(bea)[own].lead)
+    }
+
+    @Test
+    fun anyoneLikesAnyTitleButTheirOwnWithoutTheGameWaitingForIt() {
+        val picking = shown().allWritten()
+        val own = picking.titles.indexOfFirst { bea in it.writers }
+        fun DoodleState.likable(seat: Seat) = DoodleBluff.legalMoves(this, seat).filterIsInstance<Move.Like>().map { it.position }
+
+        assertEquals(picking.titles.indices.toList(), picking.likable(ann))
+        assertEquals(picking.titles.indices - own, picking.likable(bea))
+
+        val picked = picking.pick(bea, "two hats")
+        assertEquals(picking.titles.indices - own, picked.likable(bea))
+        assertEquals(setOf(cat, dee), DoodleBluff.waitingOn(picked, picked.movers().toSet()))
+    }
+
+    @Test
+    fun likesAreToldOnceAllHavePickedAndScoreNothing() {
+        val picking = shown().allWritten()
+        val hats = picking.titles.indexOfFirst { it.words == "two hats" }
+        fun DoodleState.like(seat: Seat, isLiked: Boolean = true) = say(seat, DoodleBluff.like(hats).copy(isLiked = isLiked))
+
+        val liked = picking.like(ann).like(bea).like(dee).like(dee, isLiked = false)
+        assertEquals(setOf(hats), liked.sheet(bea).liked)
+        assertEquals("nobody else is told", picking.view(cat), liked.view(cat))
+
+        fun DoodleState.picked() = pick(bea, real).pick(cat, real).pick(dee, real)
+        assertEquals(mapOf(hats to 2), liked.picked().sheet(cat).likes)
+        assertEquals(picking.picked().read().points(), liked.picked().read().points())
+        assertEquals(mapOf(cat to 2), liked.picked().read().liked)
+        assertEquals("as in a game from before there were likes", emptyMap<Seat, Int>(), picking.picked().read().liked)
+    }
+
+    @Test
+    fun theEndSaysWhoseTitlesWereLikedMost() {
+        val over = shown().copy(stage = Stage.OVER)
+        fun said(vararg liked: Pair<Seat, Int>) = checkNotNull(over.copy(liked = mapOf(*liked)).view(ann).notice).text
+
+        assertFalse("liked" in said())
+        assertTrue(said(bea to 2, cat to 1).endsWith(". ${bea.named} had the best-liked titles"))
+        assertTrue(said(bea to 2, cat to 2).endsWith(". ${bea.named} and ${cat.named} had the best-liked titles"))
     }
 
     @Test

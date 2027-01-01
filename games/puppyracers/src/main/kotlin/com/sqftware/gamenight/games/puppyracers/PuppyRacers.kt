@@ -97,6 +97,8 @@ object PuppyRacers : Game<RacersState> {
 
     override fun pause(state: RacersState) = TICK
 
+    override fun isStudied(state: RacersState) = false
+
     override fun timer(state: RacersState) = TICK.takeIf { state.ticks >= COUNTED && state.balls.any { !it.isStill } }
 
     override fun showsTimer(state: RacersState) = false

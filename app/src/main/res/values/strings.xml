@@ -575,6 +575,11 @@
     <string name="piece_picked">Picked</string>
     <string name="piece_pick">pick</string>
     <string name="piece_put_back">put back</string>
+    <string name="piece_like">Like “%1$s”</string>
+    <plurals name="piece_likes">
+        <item quantity="one">%1$d like</item>
+        <item quantity="other">%1$d likes</item>
+    </plurals>
     <string name="card_up">Lifted</string>
     <string name="card_down">In hand</string>
     <string name="card_lift">lift</string>

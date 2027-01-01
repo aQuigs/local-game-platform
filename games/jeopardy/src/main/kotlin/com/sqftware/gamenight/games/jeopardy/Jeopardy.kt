@@ -249,6 +249,8 @@ object Jeopardy : Stocked<JeopardyState> {
         }
     }
 
+    override fun isStudied(state: JeopardyState) = true
+
     override fun isContested(state: JeopardyState) = state.phase == Phase.BUZZING
 
     override fun onward(state: JeopardyState): JeopardyState? = with(state) {

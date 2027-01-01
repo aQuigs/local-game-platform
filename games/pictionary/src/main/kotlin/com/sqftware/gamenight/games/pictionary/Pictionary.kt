@@ -140,6 +140,8 @@ object Pictionary : Game<PictionaryState> {
         Stage.READ, Stage.ROLLED, Stage.OVER -> emptyList()
     }
 
+    override fun isStudied(state: PictionaryState) = true
+
     override fun timer(state: PictionaryState) = when (state.stage) {
         Stage.DRAW -> TIME
         Stage.LATE -> GRACE

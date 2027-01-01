@@ -194,6 +194,8 @@ object GoldenBalls : Game<GoldenState> {
         else -> 3.seconds
     }
 
+    override fun isStudied(state: GoldenState) = false
+
     /** For whoever is out to bin their balls, since they may have put their phone down. */
     override fun timer(state: GoldenState) = 20.seconds.takeIf { state.phase == Phase.BINNING }
 

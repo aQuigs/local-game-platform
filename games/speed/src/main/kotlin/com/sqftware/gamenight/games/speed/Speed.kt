@@ -122,6 +122,8 @@ object Speed : CardGame<SpeedState> {
 
     override fun notice(state: SpeedState, seat: Seat) = outcome(state)?.lastWord() ?: if (state.isStuck) Notice("Nobody can play") else null
 
+    override fun isStudied(state: SpeedState) = true
+
     override fun outcome(state: SpeedState): Outcome? = wonBy(setOfNotNull(state.winner))
 
     override val stats: Stats<SpeedState> = Stats(

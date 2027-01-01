@@ -117,6 +117,8 @@ object Perfection : Game<PerfectionState> {
         return left.flatMap { shape -> left.map { into -> Try(fit(shape, into)) { "That doesn't fit" } } }
     }
 
+    override fun isStudied(state: PerfectionState) = true
+
     /** Only a last shape can come before another's. */
     override fun isContested(state: PerfectionState) = state.fitted.any { it.size == state.lying.size - 1 }
 

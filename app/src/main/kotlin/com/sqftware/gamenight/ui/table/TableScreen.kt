@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -218,6 +220,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
     }
     var isResultAside by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
+    val isCovered = shown?.isCovered(aside = returning || leaving) == true
     var reading by rememberSaveable { mutableStateOf(false) }
     val read = { reading = true }.takeUnless { guide.isEmpty }
     var lookingBack by rememberSaveable { mutableStateOf(false) }
@@ -326,6 +329,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         chosen = chosen.takeUnless { isReplay },
                         notes = guide.notes,
                         onNudge = links.first()::nudge.takeIf { !isReplay && hold == null && shown.toAct.any { it in nudges && nudges[it] == null } },
+                        isCovered = isCovered,
                     ),
                     onMove = { seat, move ->
                         val link = links.first { it.seat == seat }
@@ -365,6 +369,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
             if (isReplay) EndedByTouch(stringResource(R.string.table_replay_end)) { lastMove?.stop() }
 
             hold?.let { Held(it, players, onGoOn = (role as? Role.Host)?.onGoOn, onPause = { leaving = true }) }
+            if (isCovered && returning) Reconnecting(onLeave = { leaving = true })
 
             // Below the way out of the game, which it comes before
             BackHandler(enabled = isResultAside) { isResultAside = false }
@@ -591,7 +596,7 @@ private fun GameOver(outcome: Outcome, players: List<Player>, mine: Set<Seat>, v
     }
 }
 
-/** A card over the table, which is still seen, and touched, around it. */
+/** A card over the table, which unless it is covered is still seen, and touched, around it. */
 @Composable
 private fun OverTable(content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.BottomCenter) {
@@ -616,7 +621,7 @@ private fun Held(hold: Hold, players: List<Player>, onGoOn: ((Set<Seat>) -> Unit
     } else {
         val names = players.filter { it.seat in hold.awaiting }.map { it.name }
 
-        Text(pluralStringResource(R.plurals.table_offline, names.size, allOf(names)), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        HeldFor(pluralStringResource(R.plurals.table_offline, names.size, allOf(names)))
         Text(stringResource(if (onGoOn == null) R.string.held_until_back else R.string.held_or_without), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (onGoOn != null) {
             Buttons(alignment = Alignment.CenterHorizontally) {
@@ -625,6 +630,17 @@ private fun Held(hold: Hold, players: List<Player>, onGoOn: ((Set<Seat>) -> Unit
             }
         }
     }
+}
+
+/** Read out as it comes, since what the table says of that itself may be covered. */
+@Composable
+private fun HeldFor(why: String) = Text(why, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+
+/** Says over a table that is covered what it else would itself. */
+@Composable
+private fun Reconnecting(onLeave: () -> Unit) = OverTable {
+    HeldFor(stringResource(R.string.reconnecting))
+    OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.leave)) }
 }
 
 @Composable

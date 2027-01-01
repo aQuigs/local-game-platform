@@ -113,6 +113,8 @@ object BarrelOfMonkeys : Game<BarrelState> {
 
     override fun pause(state: BarrelState): Duration = TICK.seconds
 
+    override fun isStudied(state: BarrelState) = false
+
     /** Alone, the clock counts the seconds, whatever is held, until all twelve hang. */
     override fun timer(state: BarrelState): Duration? = 1.seconds.takeIf { state.isAlone && state.pour == null && !state.hasAll }
 

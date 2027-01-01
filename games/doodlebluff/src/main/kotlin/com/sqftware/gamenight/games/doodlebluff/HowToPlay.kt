@@ -26,6 +26,7 @@ internal fun lessons(rules: Rules): List<Lesson> = listOf(
         title = "Finding the real title",
         shows = picked,
     ),
+    Lesson("Tap the heart beside any title you like, except your own. Likes score nothing, but at the end you'll see whose titles had the most."),
 )
 
 private val played = checkNotNull(DoodleBluff.replayed(recorded)).map { it.first.match.state }

@@ -289,6 +289,13 @@ interface Game<S> {
     fun showsTimerTo(state: S, seat: Seat): Boolean = true
 
     /**
+     * Whether seats would gain by studying the table while time stands still, as letters to find words in, so that it is [covered][Snapshot.isCovered] then.
+     * True from when those can be seen, even before any time runs, as a screen that loses its line hears of no change. Not where only hands are quick, as with
+     * a toy, nor where a race comes up only now and then. Null only where time never counts, which the game contract checks.
+     */
+    fun isStudied(state: S): Boolean? = null
+
+    /**
      * [state] as it goes on after the game was cut short, when any time that was running starts over, or held for a line that was down. It is
      * another only where a player may have seen what is to come, as a screen without its line runs on by itself.
      */

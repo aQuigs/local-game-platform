@@ -270,6 +270,8 @@ object Coup : DeckGame<CoupState, Piece> {
         else -> ""
     }
 
+    override fun isStudied(state: CoupState) = false
+
     /** Once everyone has seen the last card lost. */
     override fun outcome(state: CoupState): Outcome? = state.contenders.outcome.takeUnless { state.stage is Stage.Lost }
 

@@ -251,6 +251,8 @@ object Simon : Game<SimonState> {
     // So that nobody is told it is their turn again each time Simon plays
     override fun waitingOn(state: SimonState, able: Set<Seat>) = if (state.phase in setOf(Phase.STARTING, Phase.PLAYING, Phase.REPEATED) || state.restarts) state.repeaters else able
 
+    override fun isStudied(state: SimonState) = false
+
     override fun isContested(state: SimonState) = state.mode == Mode.COLORS && state.phase == Phase.REPEATING && state.repeaters.size > 1
 
     override fun timer(state: SimonState) = TO_PRESS.takeIf { state.phase == Phase.REPEATING }

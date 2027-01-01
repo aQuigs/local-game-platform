@@ -97,6 +97,8 @@ object Pickup : CardGame<PickupState> {
 
     override fun tries(state: PickupState, seat: Seat) = state.lying.map { Try(Move.Take(card(it), grabbed(seat))) { "That card is under another" } }
 
+    override fun isStudied(state: PickupState) = true
+
     override fun outcome(state: PickupState): Outcome? =
         if (!state.isThrown || state.lying.isNotEmpty()) null else placedByHighest(state.players) { state.table[grabbed(it)].size }
 

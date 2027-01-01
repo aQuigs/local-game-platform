@@ -82,6 +82,8 @@ object DarkTower : Game<DarkTowerState> {
 
     override fun pause(state: DarkTowerState): Duration = state.now.lasts
 
+    override fun isStudied(state: DarkTowerState) = false
+
     /** A battle goes on unless its player stops it, who could do nothing while it did so by itself. Its time runs on once they have, or they would see the same for as long again. */
     override fun timer(state: DarkTowerState): Duration? = if (state.canRetreat || state.battle?.isRetreating == true) state.now.lasts else null
 

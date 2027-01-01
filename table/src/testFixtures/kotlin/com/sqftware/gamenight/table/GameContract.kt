@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -134,6 +135,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         partnersAreShownAsSuch(playthrough),
         ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
+        ::aGameWhereTimeCountsSaysWhetherItsTableIsStudied,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
         ::aGameWithNoChoicesNeverOffersASeatTwoMovesNorHoldsOneBack,
         ::nobodyPutsAResultAwayForTheOthers,
@@ -364,6 +366,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
             if (match.timer == null || match.showsTimer() || match.able.isNotEmpty()) assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
             assertTrue("$told: waits on ${match.toAct}", match.timer != null || (match.outcome == null) == match.toAct.isNotEmpty())
         }
+    }
+
+    fun aGameWhereTimeCountsSaysWhetherItsTableIsStudied(match: Match<S>, told: String) {
+        if (match.isRealTime) assertNotNull("$told: time counts, so Game.isStudied is to say whether the table is covered while that stands still", game.isStudied(match.state))
     }
 
     @Test
@@ -628,6 +634,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
                     is Move.Score -> seen.view.sheet?.lines.orEmpty().any { it.label == move.line }
                     is Move.Point -> move.seat in match.seats
                     is Move.PointAt -> move.pile.holds(listOf(move.position))
+                    is Move.Like -> move.pile.holds(listOf(move.position))
                     is Move.Use -> true
                     is Move.Write -> move.text.isEmpty() || move.covers(move)
                     is Move.Flick -> move.pile in shown
@@ -1043,8 +1050,9 @@ private fun AtOnce.isBorneOutBy(before: TableView, next: TableView, unmarked: (P
     fun TableView.size(id: PileId) = (pile(id)?.place as? PilePlace.Cell)?.run { columns to rows }
     val sized = changed.filter { view.gained(it).isNotEmpty() }.all { next.size(it) in listOf(null, view.size(it)) }
     val bets = view.piles.filter { it.chips != before.pile(it.id)?.chips }.all { next.pile(it.id)?.chips?.sum() == it.chips.sum() }
+    val likes = view.piles.filter { it.liked != before.pile(it.id)?.liked }.all { next.pile(it.id)?.liked == it.liked }
 
-    return pieces && isAsShown && placed && sized && bets
+    return pieces && isAsShown && placed && sized && bets && likes
 }
 
 // As on the line, where what is as usual is left out
