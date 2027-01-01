@@ -26,6 +26,8 @@ import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.outcomeOf
 import com.sqftware.gamenight.table.results
+import com.sqftware.gamenight.table.seats
+import com.sqftware.gamenight.table.with
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,6 +35,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScoundrelContractTest : GameContract<ScoundrelState>(Scoundrel) {
+    override fun inReach(state: ScoundrelState, seat: Seat) = seats(state.hands.size).map { other ->
+        Scoundrel.view(state.copy(hands = state.hands.with(seat, state.hands[seat.index].copy(watched = other.takeIf { it != seat }))), seat)
+    }
+
     override fun checks(playthrough: Playthrough<ScoundrelState>): List<MatchCheck<ScoundrelState>> =
         super.checks(playthrough) + ::everyoneHasTheWholeDungeon + ::nobodySeesAHiddenCardOrOneOfAnotherThatTheyHaveNotSeen
 
