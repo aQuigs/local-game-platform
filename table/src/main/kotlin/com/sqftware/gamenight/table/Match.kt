@@ -142,7 +142,7 @@ class Match<S> private constructor(
         notice = resigned.last?.let { Notice("resigns", it) } ?: notice,
         facts = facts + resigned.did.map { Fact("Resigned", seats = setOf(it)) },
         hidesMoves = tries.values.any { it.isNotEmpty() },
-        bankrolls = bankrolls,
+        bankrolls = this@Match.bankrolls,
     )
 
     /** Every seat with a legal move, but to resign, which nobody waits for. */
