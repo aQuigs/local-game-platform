@@ -35,7 +35,7 @@ private val RACES = setOf(
 )
 
 private val PREMOVED = setOf(
-    "Backgammon", "Battleship", "Bionicle: Quest for Makuta", "Blackjack", "Bridge", "Bunco", "Candy Land", "Catan", "Chutes and Ladders", "Classic Whist", "Clue", "Cribbage", "Dice Jiu-Jitsu", "Don't Wake Daddy", "Euchre", "Farkle",
+    "Backgammon", "Battleship", "Bionicle: Quest for Makuta", "Blackjack", "Bridge", "Bunco", "Candy Land", "Catan", "Chutes and Ladders", "Classic Whist", "Clue", "Cribbage", "Dice Jiu-Jitsu", "Don't Wake Daddy", "Eels and Escalators", "Euchre", "Farkle",
     "Flip 7", "German Whist", "Hearts", "Knockout Whist", "Life", "Magical Athlete", "Mexican Train", "Monopoly", "Mouse Trap", "Oh Hell", "Parcheesi", "Pass the Pigs", "Pig", "Pinochle", "Press Your Luck", "Sequence", "Shithead",
     "Shut the Box", "Sorry!", "Spades", "Spanish 21", "The Price Is Right", "Trouble", "Wheel of Fortune", "Yahtzee",
 )

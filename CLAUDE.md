@@ -102,6 +102,7 @@ How each part works is in its KDoc. A PR adds a line here only for a new invaria
 - Secret Hitler has its makers' own rules and art, under their license, CC BY-NC-SA 4.0: its How to play has to credit them, and what `tools/weimar.py` draws stays under that license.
 - Dominion is the base game in its second edition, with one of the rulebook's six sets of ten or any ten at random. A buy lays down all of its player's Treasures first, unless they laid some themselves.
 - We're Doomed! has the cards of its Russian edition in English, but for the two that punish touching a phone, as no list of the English ones is to be found. What a card has everyone do in the room, the app only reads out, and a player says who won.
+- Eels and Escalators is the board game of 2021, whose box holds more cards than are to be seen anywhere. Those that are fill its packs, some of them more than once.
 - In Mao, some of the app's features are part of the game, as the chat and the guide are.
 - Balderdash's cards are written for the app, to read like Mattel's: true, short and light, as odd clubs, inventors and small-town laws. Its own cards are not to be found online.
 - Scattergories' lists are written for the app too. It crosses out only what is plainly wrong, as another letter or the same answer twice, and friends vote on the rest.
