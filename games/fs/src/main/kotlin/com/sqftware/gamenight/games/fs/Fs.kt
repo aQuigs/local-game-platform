@@ -168,8 +168,6 @@ object Fs : DeckGame<FsState, Piece> {
     override val glimpse = MidGame(26, deal = 2)
     override val hasHands = true
     override val takesTurns = false
-    // The seat to act is told what it drew or is asked in place of the table's word, so a watcher's word would go blank once the others move on
-    override val isWatched = false
 
     internal const val PRIZE = 2
     internal const val BURIED = 2
@@ -247,6 +245,9 @@ object Fs : DeckGame<FsState, Piece> {
         .fold(table) { shown, id -> if (id.seat == null) shown.turned(id, Faces.UP, PileLayout.ROW) else shown.turned(id, Faces.UP) }
 
     override fun notice(state: FsState, seat: Seat): Notice? = outcome(state)?.lastWord() ?: state.toldOnly(seat) ?: state.notice
+
+    /** Told what the others are while the seat to act is asked, or told what it drew. */
+    override fun watched(state: FsState, alike: TableView): TableView = alike.copy(notice = outcome(state)?.lastWord() ?: state.notice)
 
     override fun facts(state: FsState, seat: Seat) = listOfNotNull(Fact("Sets", "${state.setsLaid} of ${state.rules[endsAfter]}").takeIf { state.setsGoBack }) + seats(state.players).flatMap { owner ->
         val sum = "${inPoints(state.laid(owner))} + ${inPoints(state.bonus(owner))} bonus"

@@ -111,8 +111,6 @@ object TheMole : Stocked<MoleState> {
     override val hasHands = true
     override val takesTurns = false
     override val isReplayed = false
-    // Each answers questions of their own, which every seat is shown under the same names, so what they agree on would tell when the slowest answered
-    override val isWatched = false
 
     /** How many things everyone is asked about themselves, and how many questions a quiz has. */
     internal const val TRAITS = 5
@@ -223,6 +221,8 @@ object TheMole : Stocked<MoleState> {
     private val Change<MoleState>.quiz get() = after.quizzes.lastOrNull()?.takeIf { before.phase == Phase.QUIZ && after.phase != Phase.QUIZ }
 
     override fun view(state: MoleState, seat: Seat): TableView = state.view(seat)
+
+    override fun watched(state: MoleState, alike: TableView): TableView = state.view(seat = null)
 
     internal fun quizzesFor(players: Int) = (players - 2).coerceAtMost(MOST_QUIZZES)
 

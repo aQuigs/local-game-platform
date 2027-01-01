@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.seats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,6 +54,15 @@ class CatchPhraseTest : GameContract<CatchPhraseState>(CatchPhrase) {
 
     private val CatchPhraseState.score get() = spaces.getValue(TEAL) to spaces.getValue(PURPLE)
     private val CatchPhraseState.winners get() = CatchPhrase.outcome(this)?.places?.first()
+
+    @Test
+    fun whoeverWatchesIsNotToldTheWord() {
+        val (one, other) = listOf(1L, 2L).map { dealt().pressed.copy(seed = it) }
+        fun CatchPhraseState.watched() = CatchPhrase.watched(this, TableView(emptyList()))
+
+        assertNotEquals(one.view(one.holder), other.view(other.holder))
+        assertEquals(one.watched(), other.watched())
+    }
 
     @Test
     fun teamsAlternateAndEachHasAnOrderOfItsOwn() {

@@ -10,6 +10,7 @@ import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Phrase
 import com.sqftware.gamenight.table.PieceKind
+import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
@@ -44,6 +45,12 @@ private fun ScattergoriesState.rolled(): PileView {
     return PileView(Scattergories.die, "Letter die", PileLayout.SPREAD, listOf(OddDie(DieShape.TWENTY, DIE, face?.toString().orEmpty())), place, kind = PieceKind.DIE, rolls = listOf(if (stage == Stage.ROLL) round else round + 1))
 }
 
+/** Whether each seat now sees a sheet of its own. */
+internal val ScattergoriesState.hasSheets: Boolean get() = stage == Stage.WRITE || stage >= Stage.MARKED
+
+/** The list, for whoever has no answers to it. */
+internal fun ScattergoriesState.blank(): PileView = form(PileId("list$round"), "Categories", list.map { FormLine(it.asks, "") })
+
 /** Whose it is sees on it, once it is marked, what each line scored. */
 internal fun ScattergoriesState.sheet(seat: Seat): PileView {
     val isMarked = stage >= Stage.MARKED
@@ -54,8 +61,10 @@ internal fun ScattergoriesState.sheet(seat: Seat): PileView {
         FormLine(category.asks, sheets[seat.index][line], mark = if (isGraded) "${worth(entry)}" else "", isCrossed = isGraded && faultOf(entry) != null)
     }
 
-    return PileView(Scattergories.sheet(this, seat), "Your answers", PileLayout.STACK, listOf(Form(lines, "$letter", title())), kind = PieceKind.FORM)
+    return form(Scattergories.sheet(this, seat), "Your answers", lines)
 }
+
+private fun ScattergoriesState.form(id: PileId, label: String, lines: List<FormLine>) = PileView(id, label, PileLayout.STACK, listOf(Form(lines, "$letter", title())), kind = PieceKind.FORM)
 
 private fun ScattergoriesState.title() = rules[Scattergories.rounds].let { rounds -> if (playoff.isNotEmpty()) "Playoff" else if (rounds == 1) "" else "Round ${round + 1} of $rounds" }
 

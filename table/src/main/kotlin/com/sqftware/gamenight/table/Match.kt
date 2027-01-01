@@ -123,26 +123,27 @@ class Match<S> private constructor(
 
     private val tries: Map<Seat, List<Try>> = choices.mapValues { (seat, offered) -> if (offered.isNotEmpty()) game.tries(state, seat).filter { hidesMoves || it.always } else emptyList() }
 
-    // Made once, as a table that ticks is sent them many times a second. Alike for every seat, since a phone that several share shows what one of them sees
-    private val shown = BySeat { seat ->
-        val view = game.view(state, seat)
+    private val seen = BySeat { game.view(state, it) }
 
-        view.copy(
-            notice = resigned.last?.let { Notice("resigns", it) } ?: view.notice,
-            facts = view.facts + resigned.did.map { Fact("Resigned", seats = setOf(it)) },
-            hidesMoves = tries.values.any { it.isNotEmpty() },
-            bankrolls = bankrolls,
-        )
-    }
+    // Made once, as a table that ticks is sent them many times a second. Alike for every seat, since a phone that several share shows what one of them sees
+    private val shown = BySeat { seen[it].withMatch() }
     private val views = BySeat(::view)
 
-    /**
-     * What [watching] shows, made from what was shown of the match before where that was watched, and only once this is. Not from
-     * what a seat tried, which only that seat is told of.
-     */
-    private val watched: Lazy<TableView> = previous?.watched?.takeIf { it.isInitialized() }?.value.let { before ->
-        lazy { if (isApart && seats.size > 1 && game.isWatched) watched(seats.map(shown::get), before) else TableView(emptyList()) }
+    /** What every seat alike is shown, made from what was of the match before where that was asked for, and only once this is. */
+    private val alike: Lazy<TableView> = previous?.alike?.takeIf { it.isInitialized() }?.value.let { before -> lazy { watched(seats.map(seen::get), before) } }
+
+    /** Of a player alone it is all they see, as they have nobody to keep it from. */
+    private val watched: TableView by lazy {
+        if (isApart) (if (seats.size == 1) alike.value else game.watched(state, alike.value)).withMatch() else TableView(emptyList())
     }
+
+    /** With what the match tells, and not its game. */
+    private fun TableView.withMatch() = copy(
+        notice = resigned.last?.let { Notice("resigns", it) } ?: notice,
+        facts = facts + resigned.did.map { Fact("Resigned", seats = setOf(it)) },
+        hidesMoves = tries.values.any { it.isNotEmpty() },
+        bankrolls = this@Match.bankrolls,
+    )
 
     /** Every seat with a legal move, but to resign, which nobody waits for. */
     val able: Set<Seat> = choices.filterValues { it.isNotEmpty() }.keys
@@ -280,7 +281,7 @@ class Match<S> private constructor(
      * What someone at the table without a seat is told, which has no moves. It holds what was shown of the match before, if that was watched,
      * so whoever runs a match for watchers has each one watched as it comes.
      */
-    val watching: Snapshot get() = Snapshot(version, watched.value, emptyList(), offeredSince = 0, toAct, outcome)
+    val watching: Snapshot get() = Snapshot(version, watched, emptyList(), offeredSince = 0, toAct, outcome)
 
     private fun view(seat: Seat): TableView {
         val view = shown[seat]

@@ -23,7 +23,9 @@ import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.mostlyStaying
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.sameBets
 import kotlin.random.Random
@@ -149,6 +151,21 @@ class CasinoWarTest {
     }
 
     @Test
+    fun cardsAreDealtOneAtATimeAndToTheDealerLast() {
+        fun CasinoWarState.steps() = generateSequence(this, CasinoWar::onward).map { state -> listOf(CasinoWar.cards(ann), CasinoWar.cards(bob), CasinoWar.dealer).joinToString("") { "${state.table[it].size}" } }.distinct().toList()
+
+        val ready = game("9C 9H 9D 2C 3C 4C KC QC JC", players = 2).betting().betting(seat = bob).saying(deal)
+        assertEquals(listOf("000", "100", "110", "111"), CasinoWar.play(ready, bob, deal).steps())
+
+        val answered = ready.saying(deal, bob).saying(goToWar)
+        assertEquals(listOf("111", "211", "221", "222"), CasinoWar.play(answered, bob, goToWar).steps())
+
+        val alone = CasinoWar.play(answered, bob, surrender)
+        assertEquals("three are burned though the last to answer does not fight", 3, alone.table[CasinoWar.discard].size)
+        assertEquals(listOf("111", "211", "212"), alone.steps())
+    }
+
+    @Test
     fun aSeatThatCannotMatchItsBetCannotGoToWar() {
         val poor = game("9C 9D").run { copy(stakes = stakes.copy(chips = mapOf(ann to 8))) }.betting().saying(deal)
 
@@ -189,6 +206,18 @@ class CasinoWarTest {
         assertEquals(5, seen(bob, CasinoWar.cards(ann)).paid)
         assertEquals(listOf(5), seen(bob, CasinoWar.cards(ann)).chips)
         assertEquals(emptyList<Int>(), seen(ann, CasinoWar.cards(bob)).chips)
+    }
+
+    @Test
+    fun whoeverWatchesSeesEveryCardWithWhatIsBetOnIt() {
+        val dealt = game("9C 2C 8D", players = 2).betting().betting(seat = bob).betting("tie", bob).saying(deal).saying(deal, bob)
+        val watched = CasinoWar.matchFrom(dealt, 2).watching.view
+
+        assertEquals(listOf(cards("9C"), cards("2C"), cards("8D")), listOf(CasinoWar.cards(ann), CasinoWar.cards(bob), CasinoWar.dealer).map { watched.pile(it)?.pieces })
+        assertEquals(listOf(5, 0), listOf(ann, bob).map { watched.pile(CasinoWar.cards(it))?.chips?.sum() })
+
+        val alone = CasinoWar.matchFrom(game("9C 8D").betting(), 1).watching.view
+        assertEquals("a lone player's bet, where they put it", listOf(5), alone.pile(PileId("card"))?.theirs)
     }
 
     @Test

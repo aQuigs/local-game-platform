@@ -53,8 +53,8 @@ sealed interface Challenge {
     /** What [seat] has to type with. */
     fun keys(seat: Seat): String = ""
 
-    /** What [seat] sees of it, from [TOP] down. */
-    fun piles(seat: Seat): List<PileView>
+    /** What [seat], or whoever watches without one, sees of it, from [TOP] down. */
+    fun piles(seat: Seat?): List<PileView>
 
     /** What a quiz may ask of the Mole's part in it, with the answer that is right of each of those [left]. Four wherever there is so much to ask, as a quiz may have no others. */
     fun questions(left: List<Seat>): List<Question>

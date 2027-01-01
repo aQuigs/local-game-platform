@@ -33,6 +33,8 @@ import com.sqftware.gamenight.table.bare
 import com.sqftware.gamenight.table.count
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.Serializable
 
 /** What a seat can bet on, each in a circle of its own: that its card is the higher, that the two tie, and as much again as on its card to go to war. */
@@ -75,8 +77,6 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     override val options = limits.options + listOf(decksOption, tieOption, bonusOption)
     override val inPlay get() = recorded
     override val glimpse = MidGame(18, deal = 2, seats = 1)
-    // Each bets on an end of the table of their own, which every seat is shown under the same names
-    override val isWatched = false
     // The first to tell of what each seat has in all
     override val wire = 99
 
@@ -101,6 +101,7 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
     internal fun pileOf(bet: Bet) = PileId(bet.name.lowercase())
 
     private val spots = listOf(Bet.CARD, Bet.TIE).associateBy(::pileOf)
+    private val betPiles = Bet.entries.map(::pileOf)
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -131,25 +132,28 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
         val bet = stakes.on(seat, Bet.CARD)
 
         return listOfNotNull(
-            surrender.then { answered },
-            goToWar.then { answered.copy(stakes = stakes.put(seat, Bet.WAR, bet)) }.takeIf { stakes.chips.getValue(seat) >= bet },
+            surrender.then { answered.burnedOnceAllHaveAnswered() },
+            goToWar.then { answered.copy(stakes = stakes.put(seat, Bet.WAR, bet)).burnedOnceAllHaveAnswered() }.takeIf { stakes.chips.getValue(seat) >= bet },
         )
     }
 
+    /** With the cards put aside that come before a war's. */
+    private fun CasinoWarState.burnedOnceAllHaveAnswered() = if (toAnswer.isEmpty() && atWar.isNotEmpty()) copy(table = table.moveTop(deck, BURNED, discard)) else this
+
     override fun waitingOn(state: CasinoWarState, able: Set<Seat>) = state.toAnswer.ifEmpty { super.waitingOn(state, able) }
 
-    /** The dealer's card comes after the others, for all to see what it does to them. */
     override fun onward(state: CasinoWarState): CasinoWarState? = with(state) {
-        when {
-            !isPlaying || toAnswer.isNotEmpty() -> null
-            isShuffleDue -> copy(table = table.moveAll(discard, deck)).shuffled()
-            table[cards(bettors.first())].isEmpty() -> dealtTo(bettors)
-            table[dealer].isEmpty() -> dealerDealt().run { copy(toAnswer = bettors.filterTo(mutableSetOf()) { stakes.on(it, Bet.CARD) > 0 && comparison(it) == 0 }) }
-            atWar.isEmpty() || table[dealer].size > 1 -> settled()
-            table[cards(atWar.first())].size == 1 -> copy(table = table.moveTop(deck, BURNED, discard)).dealtTo(atWar)
-            else -> dealerDealt()
-        }
+        if (!isPlaying || toAnswer.isNotEmpty()) return null
+        if (isShuffleDue) return copy(table = table.moveAll(discard, deck)).shuffled()
+
+        val next = nextToDeal ?: return settled()
+        val dealt = copy(table = table.moveTop(deck, 1, next))
+
+        if (next == dealer && atWar.isEmpty()) dealt.copy(toAnswer = bettors.filterTo(mutableSetOf()) { stakes.on(it, Bet.CARD) > 0 && dealt.comparison(it) == 0 }) else dealt
     }
+
+    /** Longer for the dealer's card, which is what everyone waits for, and to see that the dealer shuffles. */
+    override fun pause(state: CasinoWarState) = if (state.nextToDeal?.seat != null && !state.isShuffleDue) 400.milliseconds else 1.seconds
 
     override val stats: Stats<CasinoWarState> = houseStats(
         count("Wars fought") { seat -> moveOf(seat) == goToWar },
@@ -164,6 +168,9 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
 
         whole.copy(piles = laidFor(seat, whole.piles, at = ownCell) + bets)
     }
+
+    /** Each bets on an end of the table of their own, under names that all share, and is seen to by their cards. */
+    override fun watched(state: CasinoWarState, alike: TableView) = alike.copy(piles = state.laidFor(seat = null, alike.piles.filter { it.id !in betPiles }, at = ownCell))
 
     override fun notice(state: CasinoWarState, seat: Seat): Notice? = with(state) {
         lastWord(seat) ?: when {
@@ -186,6 +193,9 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
         return Notice("The dealer has ${card.rank.counted(1)}", sound = Sound.CHEER.takeIf { stakes.hasGainedBy(seat) { it != Bet.CARD } })
     }
 
+    /** The dealer's card comes after the others, for all to see what it does to them. */
+    private val CasinoWarState.nextToDeal get() = table.nextToDeal(atWar.ifEmpty { bettors }.map(::cards) + dealer, upTo = if (atWar.isEmpty()) 1 else 2)
+
     private val CasinoWarState.atWar get() = bettors.filter { stakes.on(it, Bet.WAR) > 0 }
 
     /** More than 0 where this [card] of [seat] beats the dealer's, less where it is beaten, and 0 where they tie. */
@@ -195,10 +205,6 @@ object CasinoWar : HouseGame<Bet, CasinoWarState>() {
 
     /** Before a hand, with too few cards left for one that everyone goes to war in. */
     private val CasinoWarState.isShuffleDue get() = table[discard].isNotEmpty() && table[cards(bettors.first())].isEmpty() && table[deck].size < BURNED + 2 * (bettors.size + 1)
-
-    private fun CasinoWarState.dealtTo(seats: List<Seat>) = copy(table = table.dealt(deck, seats.map(::cards), each = 1))
-
-    private fun CasinoWarState.dealerDealt() = copy(table = table.moveTop(deck, 1, dealer))
 
     /** A bet that wins or comes back stays up, but for the second of a war. One who tied and is not at war has surrendered. */
     private fun CasinoWarState.settled(): CasinoWarState {

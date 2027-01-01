@@ -298,10 +298,12 @@ interface Game<S> {
     val wire: Int get() = FIRST_WIRE
 
     /**
-     * Whether someone without a seat may watch, shown what every seat alike is shown. Not where a seat is shown what is its alone under
-     * names every seat shares, as a table of its own or a chooser in place of the board, where what they agree on tells what it did.
+     * What someone at the table without a seat is shown of [state], where each of several seats alike is shown [alike]. A game changes that where it leaves
+     * out what everyone knows, as where each seat is shown its own part of it under names they all share, or is asked something in place of what the others
+     * are told. Whoever watches may sit beside a player, so nothing in it may tell what some player doesn't know. The game contract finds what a move gives
+     * away, but not a secret that is there from the deal.
      */
-    val isWatched: Boolean get() = true
+    fun watched(state: S, alike: TableView): TableView = alike
 
     /**
      * Whether a player may see the last move again, with all that came of it. Not where seats play on without waiting for one another, when it would

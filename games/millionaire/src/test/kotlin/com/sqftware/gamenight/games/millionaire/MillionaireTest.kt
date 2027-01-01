@@ -15,6 +15,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.outcomeOf
@@ -74,6 +75,14 @@ class MillionaireTest : GameContract<MillionaireState>(Millionaire) {
     /** All that [seat] could notice, whichever way. */
     private fun MillionaireState.noticed(seat: Seat) =
         listOf(Millionaire.view(this, seat), moves(seat), Millionaire.waitingOn(this, seats.toSet()), Millionaire.timer(this), Millionaire.onward(this) == null, Millionaire.pause(this))
+
+    @Test
+    fun whoeverWatchesIsNotToldWhichAnswerIsRight() {
+        val asked = asking()
+        val (one, other) = listOf(asked, asked.copy(questions = asked.questions.map { it.copy(right = 2, decoy = 3) })).map { Millionaire.watched(it, TableView(emptyList())) }
+
+        assertEquals(one, other)
+    }
 
     @Test
     fun aQuestionIsOverOnceEveryoneStillInHasAnswered() {

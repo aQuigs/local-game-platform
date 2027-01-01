@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.games.threecardpoker
 
 import com.sqftware.gamenight.cards.cards
+import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker.EACH
 import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker.dealer
 import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker.limits
 import com.sqftware.gamenight.games.threecardpoker.ThreeCardPoker.play
@@ -12,6 +13,7 @@ import com.sqftware.gamenight.table.Scene
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.captioned
+import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.laid
 
 internal fun lessons(rules: Rules): List<Lesson> {
@@ -55,9 +57,9 @@ private val order = listOf("6H 7H 8H", "9C 9D 9S", "4S 5D 6C", "2D 8D JD", "QH Q
     Scene(laid(cards), if (pays.isEmpty()) "None of these: its highest card counts, so this is ${cards.hand}" else pays.joinToString(", ", prefix = "${kind.label}: "))
 }.captioned()
 
-/** Your cards and the dealer's, once you have played these [dealt] in the order given. */
+/** Your cards and the dealer's, once you have played these [dealt], yours first. */
 private fun showdown(dealt: String, rules: Rules): Scene {
-    val laidOut = ThreeCardPoker.laidOut(players = 1, cards(dealt).reversed(), rules)
+    val laidOut = ThreeCardPoker.laidOut(players = 1, cards(dealt).dealtOut(EACH).flatten().reversed(), rules)
     val asked = generateSequence(laidOut.copy(stakes = laidOut.stakes.run { put(you, Bet.ANTE, worths.first()) }.closed(), hands = 1, isPlaying = true), ThreeCardPoker::onward).last()
     val over = generateSequence(ThreeCardPoker.choices(asked, you).single { it.move == play }.effect(play), ThreeCardPoker::onward).last()
     val seen = ThreeCardPoker.view(over, you)

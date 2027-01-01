@@ -58,8 +58,6 @@ object Scoundrel : Game<ScoundrelState> {
     override val deals = true
     override val takesTurns = false
     override val isReplayed = false
-    // Each plays at a table of their own, which every seat is shown under the same names
-    override val isWatched = false
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -136,4 +134,6 @@ object Scoundrel : Game<ScoundrelState> {
     }
 
     override fun view(state: ScoundrelState, seat: Seat) = state.shownTo(seat)
+
+    override fun watched(state: ScoundrelState, alike: TableView) = state.shownToAll()
 }

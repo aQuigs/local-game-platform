@@ -315,8 +315,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         isRace = snapshots.values.any { it?.raced?.isNotEmpty() == true },
                         // Which the result says while it shows
                         watching = role.watching?.takeUnless { over && !isResultAside },
-                        // Where every seat has a table of its own, one that watches is shown none
-                        apart = own == null && !over && shown.view.piles.isEmpty(),
+                        // An older host shows nothing of some games to one that watches
+                        apart = own == null && !over && shown.view.piles.isEmpty() && shown.view.notice == null,
                         unsure = shown.unsure.orEmpty(),
                         isAhead = shown.isAhead,
                         premoves = premoves,

@@ -164,7 +164,12 @@ object CatchPhrase : Game<CatchPhraseState> {
 
     override fun pause(state: CatchPhraseState) = 3.seconds
 
-    override fun view(state: CatchPhraseState, seat: Seat): TableView {
+    override fun view(state: CatchPhraseState, seat: Seat): TableView = seen(state, seat)
+
+    /** As whoever doesn't have the disc sees it. */
+    override fun watched(state: CatchPhraseState, alike: TableView): TableView = seen(state, seat = null)
+
+    private fun seen(state: CatchPhraseState, seat: Seat?): TableView {
         val hasDisc = seat == state.holder && state.stage != Stage.BOARD
 
         return TableView(

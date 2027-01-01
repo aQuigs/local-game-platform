@@ -150,6 +150,9 @@ data class TableOf<C : Piece>(private val piles: Map<PileId, PileOf<C>>) {
     fun dealt(from: PileId, to: List<PileId>, each: Int): TableOf<C> =
         (1..each).fold(this) { round, _ -> to.fold(round) { table, pile -> table.moveTop(from, 1, pile) } }
 
+    /** Which of [to] gets the next card where they are dealt one at a time and in turn, each a step of its own, or null once all hold [upTo]. */
+    fun nextToDeal(to: List<PileId>, upTo: Int): PileId? = to.minBy { this[it].size }.takeIf { this[it].size < upTo }
+
     /** As [moveTop] does one card, but it lies face down on [to], whoever sees the rest, until that is [turned]. */
     fun coverTop(from: PileId, to: PileId): TableOf<C> {
         val laid = moveTop(from, 1, to)

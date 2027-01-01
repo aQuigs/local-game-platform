@@ -160,18 +160,23 @@ object DoodleBluff : Stocked<DoodleState> {
     // Who made up a title that is picked, only the host knows
     override fun showsAtOnce(move: Move, view: TableView) = false
 
-    override fun view(state: DoodleState, seat: Seat): TableView = with(state) {
+    override fun view(state: DoodleState, seat: Seat): TableView = state.seen(seat)
+
+    override fun watched(state: DoodleState, alike: TableView): TableView = state.seen(seat = null)
+
+    /** As [seat] sees it, or whoever watches without one: nothing of a drawing until it is done, which could tell what its title is. */
+    private fun DoodleState.seen(seat: Seat?): TableView {
         val isDrawing = stage <= Stage.DRAW
-        val number = if (isDrawing) at + seat.index else at
-        val onPad = PileView(pad(artistOf(number)), "Drawing", PileLayout.STACK, listOf(Sketch(number, pens = pens)), kind = PieceKind.PAD)
-        val strips = if (isDrawing) {
+        val number = if (isDrawing) seat?.let { at + it.index } else at
+        val onPad = number?.let { PileView(pad(artistOf(it)), "Drawing", PileLayout.STACK, listOf(Sketch(it, pens = pens)), kind = PieceKind.PAD) }
+        val strips = if (isDrawing && number != null) {
             PileView(PileId("title", seat), "Your title", PileLayout.STACK, listOf(Phrase(prompts[number].title, "Your title", Paper.YELLOW)), kind = PieceKind.STRIP)
         } else {
             PileView(DoodleBluff.titles, "Titles", PileLayout.ROW, titles.indices.map { strip(it, seat) }, kind = PieceKind.STRIP)
         }
 
-        TableView(
-            listOf(onPad, strips).filter { it.pieces.isNotEmpty() },
+        return TableView(
+            listOfNotNull(onPad, strips).filter { it.pieces.isNotEmpty() },
             notice(seat),
             listOf(Fact(if (isDrawing) "Round ${at / players + 1} of ${rules[drawingsOption]}" else "Drawing ${at + 1} of ${prompts.size}")) + scores.facts("Points"),
             ask = when (stage) {
@@ -246,9 +251,9 @@ object DoodleBluff : Stocked<DoodleState> {
     /** At the next drawing, or once everyone's has been looked at, with another to draw. */
     private fun DoodleState.next() = DoodleState(rules, seed, scores, prompts, at + 1, if ((at + 1) % players == 0) Stage.TITLE else Stage.WRITE)
 
-    private fun DoodleState.notice(seat: Seat): Notice? = when (stage) {
+    private fun DoodleState.notice(seat: Seat?): Notice? = when (stage) {
         Stage.TITLE -> Notice("Everyone draws at once, for ${rules[timeOption]} seconds")
-        Stage.DRAW -> if (isEveryoneDone) Notice("Everyone's done") else null
+        Stage.DRAW -> if (isEveryoneDone) Notice("Everyone's done") else Notice("Everyone is drawing").takeIf { seat == null }
         Stage.WRITE -> when (seat) {
             artist -> Notice("Everyone is making up titles for your drawing")
             in tooClose -> Notice("That's too close to the real title! Make up another")
@@ -261,7 +266,7 @@ object DoodleBluff : Stocked<DoodleState> {
     }
 
     /** The title at [index] as [seat] sees it, with whose it is once it has been read, or all of them have. */
-    private fun DoodleState.strip(index: Int, seat: Seat): Phrase {
+    private fun DoodleState.strip(index: Int, seat: Seat?): Phrase {
         val (words, writers, isReal) = titles[index]
         val by = pickers(index)
         val isRead = stage >= Stage.SCORED || index in toRead.take(read)

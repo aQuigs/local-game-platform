@@ -38,13 +38,30 @@ internal fun ScoundrelState.shownTo(seat: Seat): TableView {
     val shown = hands[owner.index].delve
 
     return TableView(
-        // Nothing is left to give away once its own game is over
-        shown.piles(owner, isOwn = owner == seat, slaysEqual = rules[equalOption]) { card -> owner == seat || own.isOver || card !in own.unseen },
+        shown.piles(owner, isOwn = owner == seat, slaysEqual = rules[equalOption]) { owner == seat || own.knows(it) },
         Scoundrel.outcome(this)?.takeIf { hands.size > 1 }?.lastWord() ?: watched?.let(::lookingAt) ?: own.notice,
-        hands.flatMapIndexed { index, hand -> hand.delve.facts(Seat(index)) },
+        facts(),
         ask = if (watched == null) own.ask else "",
     )
 }
+
+/** The table of the winner, or until then of whoever is furthest of those still playing, as any player may look at it, less what some of them have yet to turn up. */
+internal fun ScoundrelState.shownToAll(): TableView {
+    val delves = hands.map { it.delve }
+    val outcome = Scoundrel.outcome(this)
+    val furthest = outcome?.places?.first()?.first() ?: Seat(delves.indices.filter { !delves[it].isOver }.minBy { delves[it].left })
+
+    return TableView(
+        delves[furthest.index].piles(furthest, isOwn = false, slaysEqual = rules[equalOption]) { card -> delves.all { it.knows(card) } },
+        outcome?.lastWord() ?: lookingAt(furthest),
+        facts(),
+    )
+}
+
+/** Nothing is left to give away once its own game is over. */
+private fun Delve.knows(card: Card) = isOver || card !in unseen
+
+private fun ScoundrelState.facts() = hands.flatMapIndexed { index, hand -> hand.delve.facts(Seat(index)) }
 
 /** The room alone, with its gaps, for How to play. */
 internal fun Delve.roomAlone(): TableView = ScoundrelState(listOf(Hand(this)), Rules.DEFAULT).shownTo(Seat(0)).part(CARD until CARD * (1 + ROOM), 0 until CARD)

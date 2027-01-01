@@ -250,7 +250,10 @@ object Clue : Game<ClueState> {
         )
     }
 
-    private fun ClueState.board(viewer: Seat): List<PileView> {
+    /** The board stays in sight while somebody has cards to pick from in its place. */
+    override fun watched(state: ClueState, alike: TableView): TableView = alike.copy(piles = state.board(viewer = null))
+
+    private fun ClueState.board(viewer: Seat?): List<PileView> {
         val inReach = (phase as? Phase.Moving)?.takeIf { viewer == turn }?.targets.orEmpty()
         val rooms = Room.entries.map { room -> pile(room.pile, room.word, PieceKind.TOKEN, tokensOn(room.pile).map { it.token }, room.cell) }
         val hallway = (where.values + inReach).distinct().mapNotNull { Mansion.squares[it] }.map { square -> square.holding(tokensOn(square.pile).map { it.token }, PieceKind.TOKEN, Mansion.cell(square)) }
@@ -260,7 +263,7 @@ object Clue : Game<ClueState> {
     }
 
     /** The card that is shown, or what really happened where somebody may look. */
-    private fun ClueState.cards(viewer: Seat): PileView {
+    private fun ClueState.cards(viewer: Seat?): PileView {
         if (phase is Phase.Looking || isOver) {
             return pile(Clue.solution, "", PieceKind.PICTURE_CARD, solution.map { card -> card.card.takeIf { viewer == turn || isOver } }, solutionCell)
         }

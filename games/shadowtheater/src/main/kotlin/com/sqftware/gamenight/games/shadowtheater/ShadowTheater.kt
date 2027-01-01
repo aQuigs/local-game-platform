@@ -44,8 +44,6 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override val wire = 275
     override val hasHands = true
     override val takesTurns = false
-    // Each is shown its own answers and what it did in an act under names that every seat shares
-    override val isWatched = false
     override val isReplayed = false
 
     /** How many acts there are before the finale, and how many turns that has at most. */
@@ -152,6 +150,8 @@ object ShadowTheater : Stocked<ShadowTheaterState> {
     override fun showsAtOnce(move: Move, view: TableView) = false
 
     override fun view(state: ShadowTheaterState, seat: Seat): TableView = state.view(seat)
+
+    override fun watched(state: ShadowTheaterState, alike: TableView): TableView = state.view(seat = null)
 
     override fun outcome(state: ShadowTheaterState): Outcome? =
         if (state.phase == Phase.OVER) placedByHighest(state.seats.size, Tiebreaker("right answers") { state.rights[it.index] }) { state.boards[it.index] } else null

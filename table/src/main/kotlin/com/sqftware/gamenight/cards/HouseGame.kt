@@ -105,8 +105,8 @@ abstract class HouseGame<P, S : HouseState<P>> : CardGame<S>, GamblingGame<S> {
         else -> having(stakes.closed()).dealing()
     }
 
-    /** These [piles] with the hand of [seat] [at] its place on the felt, and what each other has bet by theirs. */
-    protected fun S.laidFor(seat: Seat, piles: List<PileView>, at: PilePlace): List<PileView> = piles.map { pile ->
+    /** These [piles] with the hand of [seat], if they are for one, [at] its place on the felt, and what each other has bet by theirs. */
+    protected fun S.laidFor(seat: Seat?, piles: List<PileView>, at: PilePlace): List<PileView> = piles.map { pile ->
         when (val owner = pile.id.seat) {
             null -> pile
             seat -> pile.copy(layout = PileLayout.SPREAD, place = at)
