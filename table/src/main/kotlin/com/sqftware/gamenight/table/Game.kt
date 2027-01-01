@@ -282,6 +282,9 @@ interface Game<S> {
     /** Whether [seat] sees it too, where [showsTimer] says seats do: one done before the others may not. */
     fun showsTimerTo(state: S, seat: Seat): Boolean = true
 
+    /** How much of the time of a [timer] [seat] has lost, as by a mistake: for that seat alone it is up so much sooner, as [timeUpFor] has it. */
+    fun lost(state: S, seat: Seat): Duration = Duration.ZERO
+
     /**
      * [state] as it goes on after the game was cut short, when any time that was running starts over, or held for a line that was down. It is
      * another only where a player may have seen what is to come, as a screen without its line runs on by itself.
@@ -290,6 +293,9 @@ interface Game<S> {
 
     /** [state] once the time of a [timer] is up. */
     fun timeUp(state: S): S = state
+
+    /** [state] once the time of [seat] is up before the others', for all that it [lost] of it. */
+    fun timeUpFor(state: S, seat: Seat): S = state
 
     /**
      * The first version of the moves and views on a line, as the platform's `TABLE_WIRE` counts them, with everything in it that this

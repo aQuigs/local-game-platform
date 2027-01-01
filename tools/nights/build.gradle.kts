@@ -8,6 +8,7 @@ dependencies {
     api(testFixtures(project(":platform")))
     implementation(libs.kotlinx.serialization.json)
 
+    testImplementation(project(":games:boggle"))
     testImplementation(project(":games:pickup"))
     testImplementation(project(":games:scattergories"))
     testImplementation(project(":games:shutthebox"))

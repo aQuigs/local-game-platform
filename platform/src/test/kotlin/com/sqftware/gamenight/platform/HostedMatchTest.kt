@@ -20,6 +20,7 @@ import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.together
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -248,6 +249,34 @@ class HostedMatchTest {
 
         assertNull(done.snapshots.first().timer)
         assertNotNull(playing.snapshots.first().timer)
+    }
+
+    @Test
+    fun timeThatASeatLostIsUpSoonerForThatSeatAlone() = runBlocking {
+        val timed = object : Game<Countdown.State> by Countdown {
+            override fun choices(state: Countdown.State, seat: Seat) = if (state.left > 5) listOf(nextRound.then(prompt = "round") { state.copy(left = state.left - 1) }) else emptyList()
+            override fun timer(state: Countdown.State) = 3.minutes
+            override fun lost(state: Countdown.State, seat: Seat) = if (seat.index == 0 && state.left < 10) 1.minutes else Duration.ZERO
+            override fun timeUpFor(state: Countdown.State, seat: Seat) = state.copy(left = 5)
+        }
+        val clock = TestTimeSource()
+        val due = mutableListOf<Pair<Duration, () -> Unit>>()
+        val (first, second) = HostedMatch(Match.start(timed, players = 2, Rules.DEFAULT, seed = 0), clock, pace = { pause, next -> due += pause to next }).links
+
+        clock += 30.seconds
+        first.play(nextRound, seen = 0)
+        assertEquals(listOf(90.seconds, 150.seconds), listOf(first, second).map { -checkNotNull(it.snapshots.first().timer).end.elapsedNow() })
+        assertEquals(listOf(3.minutes, 90.seconds), due.map { it.first })
+
+        clock += 91.seconds
+        first.play(nextRound, seen = 1)
+        assertEquals("too late for one seat", 9, first.snapshots.first().left)
+        second.play(nextRound, seen = 1)
+        assertEquals("but not for the other", 8, first.snapshots.first().left)
+        assertEquals("nor is its end told of again", 2, due.size)
+
+        due.last().second()
+        assertEquals(5, first.snapshots.first().left)
     }
 
     @Test
