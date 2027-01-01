@@ -19,7 +19,7 @@
     --colors: conic-gradient(var(--red) 0 60deg, var(--yellow) 0 120deg, var(--green) 0 180deg, var(--blue) 0 240deg, var(--white) 0 300deg, var(--black) 0);
 
     /* A card in the middle of the table. Others are measured by it, and fit.js has them all fit */
-    --base: max(34px, calc(clamp(44px, min(13vw, 10.5vh), 92px) * var(--shrunk, 1)));
+    --base: max(34px, calc(clamp(44px, min(13vw, 10.5vh), 140px) * var(--shrunk, 1)));
     --card: var(--base);
 }
 
@@ -341,7 +341,7 @@ a { color: var(--gold); }
 /* The table */
 
 .table { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 100vh; min-height: 100dvh; padding: 10px 16px 0; }
-.table header { display: flex; align-items: center; gap: 10px; }
+.table header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px clamp(6px, .7vw, 10px); container: head / inline-size; }
 .table header span { flex: 1; color: var(--soft); text-align: center; }
 :is(.table, .loom) header button, .sort { padding: 4px 14px; font-size: .9rem; white-space: nowrap; }
 header .guides i { font-style: normal; }
@@ -352,9 +352,8 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 .replaying .main { position: absolute; top: 8px; right: 8px; padding: 6px 14px; }
 /* As a last move starts to be played again, nothing goes back to where it was */
 .cuts :is(*, ::before, ::after) { transition: none !important; }
-/* On a phone, what is said of the game has a line of its own */
-@media (max-width: 480px) {
-    .table header { flex-wrap: wrap; gap: 2px 6px; }
+/* On a phone, or beside a board, what is said of the game has a line of its own */
+@container head (max-width: 600px) {
     .table header strong { flex: 1; min-width: 0; line-height: 1.1; hyphens: auto; }
     .table header span { order: 1; flex-basis: 100%; }
     .table header span:empty { display: none; }
@@ -363,14 +362,13 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
     .table header .guides i { display: none; }
     .table header .guides::before { content: "?"; padding-inline: 3px; font-weight: 700; }
 }
-/* Beside a board that leaves little room there too */
-@media (orientation: landscape) and (max-width: 1100px) {
-    .table:has(.shelf_sets) header button { padding-inline: 8px; }
-    .table:has(.shelf_sets) header .guides i { display: none; }
-    .table:has(.shelf_sets) header .guides::before { content: "?"; padding-inline: 3px; font-weight: 700; }
+/* And in less than a phone has, the buttons go on another line before its longest word is under them */
+@container head (max-width: 340px) {
+    .table header strong { min-width: min-content; font-size: .9rem; }
+    .table header button { padding-inline: 5px; font-size: .8rem; }
 }
 
-.table { --crowded: calc(clamp(40px, min(10.6vw, 7.4vh), 92px) * var(--shrunk, 1)); }
+.table { --side: clamp(300px, 30vw, 560px); --crowded: calc(clamp(40px, min(10.6vw, 7.4vh), 110px) * var(--shrunk, 1)); }
 .table.crowded { --base: max(34px, var(--crowded)); --card: var(--base); }
 
 .far { display: flex; justify-content: space-evenly; gap: 12px; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3.4)); }
@@ -699,7 +697,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 /* A pile and those around it, each with its middle so many cards from that of the first, and turned so far */
 .wheel {
     /* As large as fits the width of the page, and the height that the rest of it leaves */
-    --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(32px, calc((71vh - 250px) / (var(--up) + var(--down)))));
+    --card: min(var(--base), calc((100vw - 40px) / (var(--left) + var(--right))), max(32px, calc(max(71vh - 250px, 100vh - 460px) / (var(--up) + var(--down)))));
     position: relative;
     width: calc(var(--card) * (var(--left) + var(--right)));
     height: calc(var(--card) * (var(--up) + var(--down)));
@@ -718,8 +716,8 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
     --wood: #5e3e27, #4a301e;
     --room: calc((100dvh - 310px) / var(--rows));
     --least: 20px;
-    --most: 56px;
-    --card: calc(var(--near, 1) * min((100vw - 42px) / var(--columns), max(var(--least), calc(var(--room) / var(--tall))), var(--most)));
+    --most: 110px;
+    --card: calc(var(--near, 1) * min((100vw - var(--flank, 42px)) / var(--columns), max(var(--least), calc(var(--room) / var(--tall))), var(--most)));
     --space: var(--card);
     display: grid;
     grid-template: repeat(var(--rows), clamp(var(--card) * var(--tall), var(--room), var(--card) * var(--longest))) / repeat(var(--columns), var(--card));
@@ -737,7 +735,7 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .cell::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0004, #0000 35% 65%, #0004), var(--mark); }
 .cell.column:not(.plain, .holes)::before { clip-path: polygon(0 0, 100% 0, 50% 92%); }
 .cell.column.near-edge:not(.plain, .holes)::before { clip-path: polygon(0 100%, 100% 100%, 50% 8%); }
-.board:is(.squares, .slanted) { --room: calc((100dvh - 300px) / var(--rows)); --least: 30px; --most: 76px; }
+.board:is(.squares, .slanted) { --room: calc((100dvh - 300px) / var(--rows)); --least: 30px; }
 /* What has been taken off it, or is yet to go on it, leaves it the height */
 .table:has(.board) :is(.far, .near) .group { --card: 28px; flex-direction: row; min-height: 28px; }
 .table:has(.board) :is(.far, .near) .pile:not(.deeds, .pictureCards, .phrases) .card.empty { height: var(--card); border-radius: 50%; }
@@ -765,26 +763,48 @@ button.name { border: 0; padding: 0 10px; margin: 0 -10px; background: none; col
 .board.laid:has(.meshed) { --room: calc((100dvh - 245px) / var(--rows)); }
 /* On a phone on its side, beside all the rest */
 @media (orientation: landscape) and (max-height: 520px) {
-    .table:has(.squares, .slanted, .tray, .cardboard, .laid, .painted:not(.pits), .dot-paper, .paper, .desk, .clues-card, .live, .all-strips) {
+    .table:has(.board:not(.printed, .poster, .triangular, .around), .studio, .paper, .springtray, .desk, .clues-card, .live, .all-strips) {
         display: grid;
         grid: auto auto 1fr / auto minmax(0, 1fr);
         gap: 6px 16px;
 
         .shared { grid-area: 1 / 1 / 4; }
         .near { justify-content: flex-end; }
+        .watching { grid-column: 2; margin: 0; }
+        &:has(.watching) .shared { grid-row-end: 5; }
     }
     .board:is(.squares, .slanted) { --card: calc((100dvh - 64px) / var(--rows)); }
     .table .board.laid { --room: calc((100dvh - 120px) / var(--rows)); --most: 11vw; }
     .table .board.laid:has(.meshed) { --room: calc((100dvh - 74px) / var(--rows)); }
-    .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper) { --least: 0px; --room: calc((100dvh - 64px) / var(--rows)); }
+    .table .board:is(.tray, .cardboard, .painted:not(.pits), .dot-paper, .box, .studio) { --rest: 64px; --least: 0px; --room: calc((100dvh - var(--rest)) / var(--rows)); }
+    .table .board.box { --flank: 340px; }
+    .table .board.pits { --flank: 340px; --least: 0px; --room: calc((100dvh - 84px) / var(--rows)); }
+    .table .board.long { --flank: 400px; --least: 0px; --room: calc((100dvh - 130px) / var(--rows)); }
     .shared .paper { --rest: 80px; --more: 0px; max-width: 46vw; }
-    .table:has(.shared .desk, .clues-card, .live, .all-strips, .map) { grid-template-columns: 56% minmax(0, 1fr); }
+    .table:has(.shared .desk, .springtray, .clues-card, .live, .all-strips, .map) { grid-template-columns: 56% minmax(0, 1fr); }
     .table:has(.shared .laid-on) { grid-template-columns: 64% minmax(0, 1fr); }
     .table:has(.shared .desk):has(.keyboard) { grid-template-columns: 42% minmax(0, 1fr); }
     .table:has(.desk, .clues-card, .live, .all-strips, .cardboard, .laid) .far { flex-wrap: wrap; gap: 2px 8px; }
-    .table:has(.desk, .clues-card, .live, .all-strips, .laid) header { flex-wrap: wrap; gap: 2px 8px; }
-    .table:has(.desk, .clues-card, .live, .all-strips) header strong { flex: 1; }
-    .table:has(.desk, .clues-card, .live, .all-strips, .laid) header span { order: 1; flex-basis: 100%; }
+}
+/* On any other wide screen too, where a board would have less height than width between the seats. A hand under it has a layout of its own, as has a board printed with bare table */
+@media (min-aspect-ratio: 5/4) and (min-height: 521px) {
+    .table:has(.board:not(.printed, .pits, .poster, .triangular, .around), .studio, .desk, .clues-card, .paper, .springtray, .live:not(.laid-on, .lane-board, .yard, .maze)):not(:has(.hand, .unframed, .section, .shaker)) {
+        display: grid;
+        grid: auto auto 1fr / minmax(0, 1fr) var(--side);
+        gap: 10px 24px;
+
+        .shared { grid-area: 1 / 1 / 4; }
+        .near { justify-content: flex-end; }
+        .watching { grid-column: 2; margin: 0; }
+        &:has(.watching) .shared { grid-row-end: 5; }
+        .far { flex-wrap: wrap; align-content: flex-start; }
+        /* What is under it is said in two lines at most, and dice lie over those */
+        .board.board { --rest: 84px; --flank: calc(var(--side) + 66px); --least: 0px; --most: 100vw; --room: calc((100dvh - var(--rest)) / var(--rows)); }
+        .board.board:has(+ .group) { --rest: 160px; }
+        /* One die to roll is no board */
+        .board.across-1 { --most: 30vh; }
+        .shared > .paper { --rest: 84px; --more: 0px; max-width: none; }
+    }
 }
 :is(.squares, .poster, .painted) .cell { align-items: center; justify-content: center; border-radius: 0; }
 /* Or two quick taps would zoom */
@@ -805,7 +825,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 /* Where four squares meet, so over all of them */
 .dot { position: absolute; z-index: 1; top: -4px; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: #0c2616; }
 /* A board for letter tiles, as the app's LetterBoard has it. The teeth of a square that counts for more go over the line to the next */
-.board.squares:has(.letters) { --least: 0px; --most: 52px; --fill: .94; border-color: #5a1f2e; background: #f7f5ee; box-shadow: 0 4px 12px #0008; }
+.board.squares:has(.letters) { --least: 0px; --fill: .94; border-color: #5a1f2e; background: #f7f5ee; box-shadow: 0 4px 12px #0008; }
 .squares .cell.letters { --mark: #cbc3ab; }
 .squares .cell.double_letter { --mark: #b4d9e4; }
 .squares .cell.triple_letter { --mark: #4ab9d4; }
@@ -898,7 +918,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .pits .cell { margin: calc(var(--card) * .054) calc(var(--card) * .104); }
 .pits .heap > b { position: absolute; z-index: 2; top: -2px; right: -2px; min-width: 1.6em; padding: 0 .4em; border-radius: 99px; background: var(--felt); font-size: .8rem; line-height: 1.6; }
 .pits .heap .slot { --half: calc(var(--card) * var(--fill) / 2); position: absolute; left: calc(50% + var(--x) * (50% - var(--half)) - var(--half)); top: calc(50% + var(--y) * (50% - var(--half)) - var(--half)); }
-.pits.turned { --tall: 1.111; --fill: .3; --most: 130px; position: relative; isolation: isolate; background: none; }
+.pits.turned { --tall: 1.111; --fill: .3; --most: 180px; position: relative; isolation: isolate; background: none; }
 .pits.turned::before { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: calc(var(--card) * var(--tall) * 2); height: calc(var(--card) * 8); translate: -50% -50%; rotate: -90deg; background: url(pits.webp) 0 0 / 100% 100%; }
 .pits.turned .cell { margin: calc(var(--card) * .116) calc(var(--card) * .06); }
 .board.pegholes { --tall: .72; --fill: .65; border-color: #7a3f2d; background: url(pegholes.webp) 0 0 / 100% 100%; }
@@ -974,8 +994,8 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .ink svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cell .ink svg { fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
 /* A box whose tiles stand along its far side, and fold down at their feet */
-.board.box { --tall: 2.2; --longest: 2.2; --room: calc((100dvh - 215px) / var(--rows)); --tile: calc(var(--card) * var(--tall)); grid-template-rows: var(--tile) clamp(var(--tile), 100dvh - 215px - var(--tile), var(--tile) * 2); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
-.cell.lined { --die: min(56px, calc(var(--card) * 1.4)); display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
+.board.box { --tall: 2.2; --longest: 2.2; --rest: 215px; --room: calc((100dvh - var(--rest)) / var(--rows)); --tile: calc(var(--card) * var(--tall)); grid-template-rows: var(--tile) clamp(var(--tile), 100dvh - var(--rest) - var(--tile), var(--tile) * 2); border-width: 8px; box-shadow: inset 0 0 20px #0008, 0 6px 14px #0008; }
+.cell.lined { --die: min(max(56px, calc(var(--card) * .9)), calc(var(--card) * 1.4)); display: grid; place-items: center; margin: 3px; border-radius: 8px; background: radial-gradient(var(--felt-highest), var(--felt)); box-shadow: inset 0 0 12px #000a; }
 .cell.lined::before { content: none; }
 .cell.lined .pile { --card: var(--die); }
 .cell.lined .slot { flex: none; width: var(--card); }
@@ -1000,7 +1020,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .card.flap.shut { transform: perspective(1400px) rotateX(-60deg); filter: brightness(.82); }
 
 /* A tray of frames that stand up, and fold down at their feet */
-.board.tray { --tall: 1.3; --longest: 1.3; --room: calc((100dvh - 244px - var(--behind) * 3.9) / var(--rows)); --least: 36px; --most: 110px; border-color: var(--plastic); background: var(--plastic); }
+.board.tray { --tall: 1.3; --longest: 1.3; --room: calc((100dvh - 244px - var(--behind) * 3.9) / var(--rows)); --least: 36px; border-color: var(--plastic); background: var(--plastic); }
 :is(.board:has(.red_tray), .behind:has(.RED)) { --plastic: #d3302f; }
 :is(.board:has(.blue_tray), .behind:has(.BLUE)) { --plastic: #1d6fd1; }
 :is(.tray, .poster) .cell { flex-direction: column; border-radius: 0; }
@@ -1060,7 +1080,7 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .headshot.space small { position: absolute; inset: 0 auto 0 0; width: var(--band); margin: 0; font: 700 calc(var(--shot) * .09)/var(--band) Jost, sans-serif; text-align: center; writing-mode: vertical-rl; rotate: 180deg; }
 
 /* White, but for a middle in a frame of light bulbs */
-.board.poster { --tall: 1.17; --longest: 1.17; --least: 26px; --most: 110px; padding: 4px; border-color: #4a0d3a; background: #fff; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #d8487f; }
+.board.poster { --tall: 1.17; --longest: 1.17; --least: 26px; padding: 4px; border-color: #4a0d3a; background: #fff; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #d8487f; }
 .poster::before, .poster::after { content: ""; grid-area: 2 / 2 / -2 / -2; margin: calc(var(--card) * .07); border: calc(var(--card) * .13) solid #232f96; pointer-events: none; }
 .poster::before { border-radius: calc(var(--card) * .2); background: #e1d301; box-shadow: inset 0 0 0 calc(var(--card) * .04) #232f96, inset 0 0 0 calc(var(--card) * .04 + 1px) #fff, inset 0 0 0 calc(var(--card) * .04 + 2px) #d8487f, 0 0 0 calc(var(--card) * .04) #232f96, 0 0 0 calc(var(--card) * .04 + 1px) #fff, 0 0 0 calc(var(--card) * .04 + 2px) #d8487f; }
 /* A rounded border would have its dots cut off */
@@ -1728,6 +1748,8 @@ button.slideboard { cursor: pointer; }
     &:has(.parcheesi) .shared > .group > .dice.row { --card: 44px; }
     /* Two lines of it, for the board to stay where it is */
     &:not(:has(.hand)) .notice { min-height: 3.2rem; }
+    /* It says all there is to say of its game */
+    &:not(:has(.hand)):has(.cabinet) { --rest: 184px; .notice { min-height: 0; } }
     &:not(:has(.hand)) .far > .seat { flex-basis: auto; }
     &:not(:has(.hand)) .far > .seat:has(.soldiers) { flex: 1 1 0; }
     /* With room for four soldiers abreast */
@@ -1788,6 +1810,20 @@ button.slideboard { cursor: pointer; }
             :not(.cut) > .board.printed { max-width: calc(100vw - 340px); }
             /* With its dice under it */
             &:has(.parcheesi) { --rest: 124px; }
+            /* A cabinet's keys lie between the seats, which leaves the height to its screen */
+            &:has(.folded) {
+                --side: clamp(300px, 34vw, 560px);
+
+                grid: repeat(5, auto) 1fr / minmax(0, 1fr) var(--side);
+
+                > *, .shared > * { grid-column: 2; }
+                .shared { display: contents; }
+                .board.board { max-width: none; margin: 0; justify-self: center; }
+                .folded { --flank: calc(var(--side) + 56px); --rest: 20px; grid-area: 1 / 1 / 7; align-self: center; }
+                .under-fold { --flank: calc(100vw - var(--side)); --rest: 190px; align-self: start; }
+                .watching { margin: 0; }
+                &:has(.watching) { .folded { grid-row-end: 8; } .under-fold { --rest: 250px; } }
+            }
         }
     }
 }
@@ -2674,7 +2710,7 @@ button.card.can:hover { transform: translateY(-4px); }
 
 /* As high as leaves the hand in sight, under a line of dominoes too */
 .table:has(.chains):has(.peg-board) { --pegs: 15vh; }
-.peg-board, .peg-board:hover { display: block; width: min(100%, 560px, var(--pegs, 21vh) * 3.27); padding: 0; border: 0; border-radius: 10px; background: linear-gradient(#ebcf9c, #d3ac6e); box-shadow: 0 3px 8px #0008; }
+.peg-board, .peg-board:hover { display: block; width: min(100%, 900px, var(--pegs, 21vh) * 3.27); padding: 0; border: 0; border-radius: 10px; background: linear-gradient(#ebcf9c, #d3ac6e); box-shadow: 0 3px 8px #0008; }
 .peg-board:disabled { cursor: default; }
 .peg-board svg { display: block; overflow: visible; fill: none; }
 .peg-board .on-0 { stroke: #c8372d; }
@@ -2689,7 +2725,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .peg-board .peg.on-2 { stroke: #4ccb72; }
 .peg-board .peg.edge { stroke: #1a0f08; stroke-width: .8; }
 
-.paper { --rest: 415px; --more: 0px; width: min(100%, 560px, max(130px, 100dvh - var(--rest) - var(--more)) / .9); aspect-ratio: 100 / 90; border-radius: 3px; background: #f6f4ee; box-shadow: 0 3px 10px #0008; fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
+.paper { --rest: 415px; --more: 0px; width: min(100%, 900px, max(130px, 100dvh - var(--rest) - var(--more)) / .9); aspect-ratio: 100 / 90; border-radius: 3px; background: #f6f4ee; box-shadow: 0 3px 10px #0008; fill: none; stroke: #1e1e26; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .paper { --rest: 445px; } }
 /* Another row of keys */
 :where(.table:has(.keyboard > :nth-child(5))) .paper { --more: 49px; }
@@ -2746,7 +2782,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .table:has(.shaker) .notice { min-height: 3.2rem; }
 /* Where there is room, the list is beside the tray, with all the rest */
 @media (min-aspect-ratio: 4/3) {
-    .table:has(.shaker) { --pitch: min((100dvh - 30px) / 4.7, 50vw / 5.4, 130px); display: grid; grid: auto auto minmax(0, 1fr) auto auto / auto minmax(0, 1fr); gap: 6px 16px; }
+    .table:has(.shaker) { --pitch: min((100dvh - 30px) / 4.7, 50vw / 5.4); display: grid; grid: auto auto minmax(0, 1fr) auto auto / auto minmax(0, 1fr); gap: 6px 16px; }
     .table:has(.shaker) .shared { display: contents; }
     .table:has(.shaker) .notice { min-height: 1.6rem; }
     .table:has(.shaker) :is(header, .far, .near, .shared > *) { grid-column: 2; }
