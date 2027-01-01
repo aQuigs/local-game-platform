@@ -4,10 +4,12 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,15 +47,20 @@ class PaperStripsTest {
 
     private fun pick(index: Int) = Move.Play(PileId("titles"), listOf(index), pad.id, word = "Pick it")
 
+    private fun words(index: Int) = if (index % 2 == 0) "a title with so many words in it that it takes two lines to read, number $index" else "tall chair"
+
     /** So many on the smallest phone, less its bars, with eight at the table, of which the first cannot be picked. */
-    private fun show(count: Int) = compose.show {
-        val strips = PileView(PileId("titles"), "Titles", PileLayout.ROW, List(count) { Phrase(if (it % 2 == 0) "a title with so many words in it that it takes two lines to read, number $it" else "tall chair", "By Bea, picked by Cy") }, kind = PieceKind.STRIP)
+    private fun show(count: Int, liked: Set<Int>? = null, likes: Map<Int, Int> = emptyMap()) = compose.show {
+        val strips = PileView(PileId("titles"), "Titles", PileLayout.ROW, List(count) { Phrase(words(it), "By Bea, picked by Cy") }, kind = PieceKind.STRIP, liked = liked, likes = likes)
+        val toLike = if (liked == null) emptyList() else (1 until count).map { Move.Like(strips.id, it) }
         val seats = List(8) { SeatUi(Seat(it), "Player $it", toAct = it == 0, here = it == 0) }
 
         DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 560.dp))) {
-            GameTable(TableUi(TableView(listOf(pad, strips), facts = seats.map { Fact("Points", "0", setOf(it.seat)) }), seats, mapOf(ann to (1 until count).map(::pick))), onMove = { _, move -> played += move })
+            GameTable(TableUi(TableView(listOf(pad, strips), facts = seats.map { Fact("Points", "0", setOf(it.seat)) }), seats, mapOf(ann to (1 until count).map(::pick) + toLike)), onMove = { _, move -> played += move })
         }
     }
+
+    private fun heart(index: Int) = compose.onNodeWithContentDescription("Like “${words(index)}”")
 
     private fun strip(index: Int) = compose.onNodeWithTag(pieceTag(PileId("titles"), index))
 
@@ -86,6 +93,27 @@ class PaperStripsTest {
         compose.onNodeWithTag(pileTag(pad.id)).assertWidthIsAtLeast(95.dp)
         (0 until 9).forEach { strip(it).assertIsDisplayed().assertHeightIsAtLeast(21.dp) }
         (0 until 8).forEach { assertTrue("$it", strip(it).getUnclippedBoundsInRoot().bottom <= strip(it + 1).getUnclippedBoundsInRoot().top) }
+    }
+
+    @Test
+    fun aHeartLikesATitleOrNoLongerDoesAndLeavesThePickAlone() {
+        show(3, liked = setOf(2))
+        strip(1).performClick()
+
+        heart(1).assertIsOff().performClick()
+        heart(2).assertIsOn().performClick()
+
+        assertEquals(listOf<Move>(Move.Like(PileId("titles"), 1), Move.Like(PileId("titles"), 2, isLiked = false)), played)
+        strip(1).assertIsOn()
+        heart(0).assertDoesNotExist()
+    }
+
+    @Test
+    fun howManyLikeEachIsToldOnceItIs() {
+        show(3, likes = mapOf(0 to 2, 2 to 1))
+
+        compose.onNodeWithContentDescription("2 likes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("1 like").assertIsDisplayed()
     }
 
     /** [piles] on a phone on its side. */

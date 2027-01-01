@@ -160,6 +160,19 @@ class AtOnceTest {
     }
 
     @Test
+    fun aLikeShowsAtOnceAndHoldsNothingElseBack() {
+        val (like, play) = Move.Like(hand, 0) to Move.Play(hand, listOf(0), heap)
+        val likable = view.copy(piles = view.piles.map { if (it.id == hand) it.copy(liked = emptySet()) else it })
+        val snapshot = Snapshot(version = 4, likable, moves = listOf(play, like), offeredSince = 3, toAct = setOf(ann), outcome = null, atOnce = listOf(0, 1))
+
+        val ahead = checkNotNull(snapshot.ahead(like, seen = 4))
+        assertEquals(setOf(0), ahead.view.pile(hand)?.liked)
+        assertEquals(snapshot, ahead.copy(view = likable))
+        assertEquals(snapshot, ahead.ahead(like.copy(isLiked = false), seen = 4))
+        assertNull("as the host shows it already", ahead.ahead(like, seen = 4))
+    }
+
+    @Test
     fun aSnapshotShowsAheadOnlyWhatTheHostSaidItMayWhileTheMoveStillAnswersIt() {
         val play = Move.Play(hand, listOf(0), heap)
         val pass = Move.Say("Pass")

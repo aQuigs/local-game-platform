@@ -55,7 +55,7 @@ class AtOnceAlikeTest {
                             told = "${game.name}, $players players, version ${match.version}"
                             ask(mapOf("showing" to mapOf("view" to Json.encodeToJsonElement(TableView.serializer(), shown.view), "moves" to shown.moves, "offeredSince" to shown.offeredSince, "atOnce" to shown.atOnce)), JsonNull)
                             for (move in shown.moves.shuffled(random).take(TRIED)) ask(mapOf("move" to move), shown.view.told(shown.view.atOnce(move)))
-                            ask(mapOf("made" to made, "seen" to shown.version), shown.ahead(made, shown.version).let { ahead -> shown.view.told(ahead?.let { AtOnce(it.view, checkNotNull(it.unsure)) }, ahead) })
+                            ask(mapOf("made" to made, "seen" to shown.version), shown.ahead(made, shown.version).let { ahead -> shown.view.told(ahead?.let { AtOnce(it.view, it.unsure.orEmpty()) }, ahead) })
                             match.play(seat, made, match.version)
                         } ?: match.takeIf { it.timer != null }?.timeUp()
                     }.take(STEPS).last()
@@ -80,5 +80,5 @@ class AtOnceAlikeTest {
         return json(if (ahead == null) told else told + ("moves" to ahead.moves))
     }
 
-    private fun PileView.told() = json(mapOf("pile" to id, "pieces" to pieces, "chips" to chips, "gaps" to gaps.sorted(), "faded" to faded.sorted(), "rolls" to rolls, "counts" to counts, "places" to places))
+    private fun PileView.told() = json(mapOf("pile" to id, "pieces" to pieces, "chips" to chips, "gaps" to gaps.sorted(), "faded" to faded.sorted(), "rolls" to rolls, "counts" to counts, "places" to places, "liked" to liked?.sorted()))
 }

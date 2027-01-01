@@ -67,6 +67,10 @@ data class DoodleState(
     val titles: List<Answer> = emptyList(),
     /** Which of the [titles] each has picked. */
     val picks: Map<Seat, Int> = emptyMap(),
+    /** Which of the [titles] each likes. */
+    val likes: Map<Seat, Set<Int>> = emptyMap(),
+    /** How many likes the titles that each made up have had, of whoever has any, as of the last drawing that was read. */
+    val liked: Map<Seat, Int> = emptyMap(),
     /** How many of those to read have been. */
     val read: Int = 0,
 )
@@ -93,7 +97,7 @@ object DoodleBluff : Stocked<DoodleState> {
     override val overview = "Everyone gets a strange title to draw. Then you all make up titles for each other's drawings and try to guess which one was real."
     override val traits = Traits(Length.MEDIUM, Difficulty.EASY)
     override val serializer = DoodleState.serializer()
-    override val wire = 183
+    override val wire = 306
     override val players = 3..12
     override val usualMost = 8
     override val options = listOf(drawingsOption, timeOption, adultOption)
@@ -116,6 +120,8 @@ object DoodleBluff : Stocked<DoodleState> {
     /** Lays the title at [index] on the drawing by [artist]. */
     fun pick(index: Int, artist: Seat) = Move.Play(titles, listOf(index), pad(artist), word = "Pick it")
 
+    fun like(index: Int) = Move.Like(titles, index)
+
     override fun start(players: Int, rules: Rules, seed: Long, had: List<String>) =
         DoodleState(rules, seed, seats(players).associate { setOf(it) to 0 }, Titles.deal(players * rules[drawingsOption], rules[adultOption], Random(seed), had))
 
@@ -125,7 +131,10 @@ object DoodleBluff : Stocked<DoodleState> {
         Stage.TITLE -> listOf(start.together { state.copy(stage = Stage.DRAW) })
         Stage.DRAW -> listOf(if (seat in state.finished) notDone.then { state.copy(finished = state.finished - seat) } else imDone.then { state.copy(finished = state.finished + seat) })
         Stage.WRITE -> if (seat !in state.guessers - state.written.keys) emptyList() else listOf(write.then { state.writing(seat, it.text.lowercase()) })
-        Stage.PICK -> if (seat !in state.guessers - state.picks.keys) emptyList() else state.titles.indices.filter { seat !in state.titles[it].writers }.map { index -> pick(index, state.artist).then { state.picking(seat, index) } }
+        Stage.PICK -> state.titles.indices.filter { seat !in state.titles[it].writers }.let { others ->
+            (if (seat in state.undecided) others.map { index -> pick(index, state.artist).then { state.picking(seat, index) } } else emptyList()) +
+                others.map { index -> like(index).then { state.copy(likes = state.likes + (seat to it.after(state.likes[seat].orEmpty()))) } }
+        }
         Stage.SCORED -> if (state.isLast) emptyList() else listOf(next.together { state.next() })
         Stage.READ, Stage.OVER -> emptyList()
     }
@@ -143,7 +152,11 @@ object DoodleBluff : Stocked<DoodleState> {
         else -> state.copy(stage = Stage.READ)
     }
 
-    override fun waitingOn(state: DoodleState, able: Set<Seat>) = if (state.stage == Stage.DRAW) able - state.finished else able
+    override fun waitingOn(state: DoodleState, able: Set<Seat>) = when (state.stage) {
+        Stage.DRAW -> able - state.finished
+        Stage.PICK -> able intersect state.undecided
+        else -> able
+    }
 
     override fun onward(state: DoodleState): DoodleState? = when {
         state.isEveryoneDone -> state.copy(stage = Stage.WRITE)
@@ -158,7 +171,7 @@ object DoodleBluff : Stocked<DoodleState> {
     override fun canBeStopped(state: DoodleState) = state.isEveryoneDone
 
     // Who made up a title that is picked, only the host knows
-    override fun showsAtOnce(move: Move, view: TableView) = false
+    override fun showsAtOnce(move: Move, view: TableView) = move is Move.Like
 
     override fun view(state: DoodleState, seat: Seat): TableView = state.seen(seat)
 
@@ -172,7 +185,12 @@ object DoodleBluff : Stocked<DoodleState> {
         val strips = if (isDrawing && number != null) {
             PileView(PileId("title", seat), "Your title", PileLayout.STACK, listOf(Phrase(prompts[number].title, "Your title", Paper.YELLOW)), kind = PieceKind.STRIP)
         } else {
-            PileView(DoodleBluff.titles, "Titles", PileLayout.ROW, titles.indices.map { strip(it, seat) }, kind = PieceKind.STRIP)
+            PileView(
+                DoodleBluff.titles, "Titles", PileLayout.ROW, titles.indices.map { strip(it, seat) }, kind = PieceKind.STRIP,
+                // How many like each only once all have picked, or the likes could sway them
+                liked = seat?.takeIf { stage == Stage.PICK }?.let { likes[it].orEmpty() },
+                likes = if (stage > Stage.PICK) titles.indices.associateWith { likesOf(it) }.filterValues { it > 0 } else emptyMap(),
+            )
         }
 
         return TableView(
@@ -196,6 +214,7 @@ object DoodleBluff : Stocked<DoodleState> {
     override val stats: Stats<DoodleState> = Stats(
         count("Real titles found") { seat -> isScored && seat in after.finders },
         sum("Players fooled") { seat -> if (isScored) after.picks.values.count { seat in after.titles[it].writers } else 0 },
+        sum("Likes for your titles") { seat -> if (isScored) after.likesFor(seat) else 0 },
         sum("Players who knew your drawing") { seat -> if (isScored && seat == after.artist) after.finders.size else 0 },
         rounds = Rounds("drawing", points = DoodleState::scores) { isScored },
     )
@@ -212,9 +231,17 @@ object DoodleBluff : Stocked<DoodleState> {
 
     private val DoodleState.guessers get() = seats(players) - artist
 
+    /** Who has yet to pick a title. */
+    private val DoodleState.undecided get() = guessers - picks.keys
+
     private val DoodleState.isLast get() = at == prompts.lastIndex
 
     private fun DoodleState.pickers(index: Int) = picks.filterValues { it == index }.keys
+
+    private fun DoodleState.likesOf(index: Int) = likes.values.count { index in it }
+
+    /** How many the titles of this drawing that [seat] made up have. */
+    private fun DoodleState.likesFor(seat: Seat) = titles.indices.filter { seat in titles[it].writers }.sumOf { likesOf(it) }
 
     private val DoodleState.finders get() = picks.filterValues { titles[it].isReal }.keys
 
@@ -245,11 +272,14 @@ object DoodleBluff : Stocked<DoodleState> {
         val credited = if (isReal) setOf(artist) else writers
         val scored = scores.adding { side -> (if (side.single() in credited) by.size else 0) + if (isReal && side.single() in by) FOUND else 0 }
 
-        return copy(scores = scored, read = read + 1, stage = if (isReal) Stage.SCORED else Stage.READ)
+        return copy(scores = scored, read = read + 1).run { if (isReal) copy(stage = Stage.SCORED, liked = seats(players).associateWith { (liked[it] ?: 0) + likesFor(it) }.filterValues { it > 0 }) else this }
     }
 
     /** At the next drawing, or once everyone's has been looked at, with another to draw. */
-    private fun DoodleState.next() = DoodleState(rules, seed, scores, prompts, at + 1, if ((at + 1) % players == 0) Stage.TITLE else Stage.WRITE)
+    private fun DoodleState.next() = DoodleState(rules, seed, scores, prompts, at + 1, if ((at + 1) % players == 0) Stage.TITLE else Stage.WRITE, liked = liked)
+
+    /** Those whose titles have had the most likes, if any have. */
+    private val DoodleState.favorites get() = liked.filterValues { it == liked.values.max() }.keys
 
     private fun DoodleState.notice(seat: Seat?): Notice? = when (stage) {
         Stage.TITLE -> Notice("Everyone draws at once, for ${rules[timeOption]} seconds")
@@ -262,7 +292,7 @@ object DoodleBluff : Stocked<DoodleState> {
         Stage.PICK -> Notice(if (seat == artist) "Can they find your title?" else "Find the real title")
         Stage.READ -> if (read == 0) Notice("Let's see who fooled whom") else toRead[read - 1].let { Notice("${pickers(it).named} fell for ${if (titles[it].writers.isEmpty()) "one that the app added" else "a title by ${titles[it].writers.named}"}", sound = Sound.BUST) }
         Stage.SCORED -> if (finders.isEmpty()) Notice("Nobody found the real title!", sound = Sound.BUST) else Notice("${finders.named} found the real title!", sound = Sound.CHEER)
-        Stage.OVER -> scores.outcome().lastWord()
+        Stage.OVER -> scores.outcome().lastWord().run { if (favorites.isEmpty()) this else copy(text = "$text. ${favorites.named} had the best-liked titles") }
     }
 
     /** The title at [index] as [seat] sees it, with whose it is once it has been read, or all of them have. */
