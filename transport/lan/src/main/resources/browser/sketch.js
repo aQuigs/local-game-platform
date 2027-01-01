@@ -41,7 +41,7 @@ const traced = (sketch, pens) => linesOf(drawings[sketch]).map(({ pen, points })
 /** Shows what is now drawn on each sketch, without drawing the rest of the table again. */
 export function showDrawings(now) {
     drawings = now;
-    for (const sheet of document.querySelectorAll('.pad')) sheet.replaceChildren(...traced(sheet.dataset.sketch, sheet.dataset.pens.split(' ')));
+    for (const sheet of document.querySelectorAll('.pad')) sheet.firstChild.replaceChildren(...traced(sheet.dataset.sketch, sheet.dataset.pens.split(' ')));
     const inHand = penInHand();
     document.querySelectorAll('.pens button').forEach((pen, place) => pen.setAttribute('aria-pressed', place === inHand));
 }
@@ -70,7 +70,7 @@ export function pads(piles, { timer, view: { draws } }, act) {
 
         const { number, color = '', pens = [] } = top;
 
-        return h('svg', { class: `pad ${color}`, viewBox: `0 0 ${SIDE} ${SIDE}`, role: 'img', 'aria-label': label, 'data-own': number === draws, 'data-sketch': number, 'data-pens': pens.join(' ') }, traced(number, pens));
+        return h('div', { class: `pad ${color}`, role: 'img', 'aria-label': label, 'data-own': number === draws, 'data-sketch': number, 'data-pens': pens.join(' ') }, h('svg', { viewBox: `0 0 ${SIDE} ${SIDE}` }, traced(number, pens)));
     }
 
     const [first, ...others] = piles.map(sheet);
@@ -98,8 +98,12 @@ addEventListener('pointerdown', (down) => {
     down.preventDefault();
     // First, since the last line may have been cut short
     draw(LIFT, ...points([down]));
+
+    let isOwn = true;
     follow(down, (move) => {
-        // As many as there were since the last, for a quick line to be as round as it was drawn. A peek takes the sheet away, as does the end of a turn
-        if (sheet.isConnected && sheet.dataset.own === 'true') draw(...points(move.getCoalescedEvents?.() ?? [move]));
+        // A peek takes the sheet away, as does the end of a turn, and either ends the line for good
+        isOwn &&= sheet.isConnected && sheet.dataset.own === 'true';
+        // As many as there were since the last, for a quick line to be as round as it was drawn
+        if (isOwn) draw(...points(move.getCoalescedEvents?.() ?? [move]));
     }, () => {});
 });
