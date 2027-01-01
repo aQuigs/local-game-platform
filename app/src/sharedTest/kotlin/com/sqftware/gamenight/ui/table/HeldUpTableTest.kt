@@ -157,7 +157,7 @@ class HeldUpTableTest {
     fun aGameThatHoldsForASeatThatIsAwaySaysSoAndItsHostCanGoOnWithoutIt() {
         held(host)
 
-        compose.onNodeWithText("The game goes on once they're back.").assertIsDisplayed()
+        compose.onNodeWithText("The game goes on once they're back. Without them, the app plays their turns.").assertIsDisplayed()
         compose.onNodeWithText("Go on without Bea").performClick()
         assertEquals(listOf("go on"), done)
 

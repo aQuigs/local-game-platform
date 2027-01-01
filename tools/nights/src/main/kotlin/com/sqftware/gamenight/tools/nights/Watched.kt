@@ -220,6 +220,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     // counted, nor of one that lost a race, while a view is not made until somebody is shown it
     override fun waitingOn(state: Step<S>, able: Set<Seat>) = game.waitingOn(state.state, able).also { state.deal.reached(state) }
 
+    override fun standIn(state: Step<S>, seat: Seat) = game.standIn(state.state, seat)
+
     override fun clocked(state: Step<S>, seat: Seat, took: Duration) =
         Step(state.deal, state.version, game.clocked(state.state, seat, took), state.seat, state.move, state.before)
 

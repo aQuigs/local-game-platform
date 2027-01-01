@@ -452,4 +452,36 @@ class HostedMatchTest {
         match.awayChanged()
         assertEquals(Hold(setOf(Seat(1))), onTurn.snapshots.first().hold)
     }
+
+    @Test
+    fun theTurnsOfThoseItGoesOnWithoutArePlayedForThemUntilTheyAreBack() = runBlocking {
+        // As where only what starts a game is against the clock
+        val timedAtFirst = object : Game<Countdown.State> by Countdown {
+            override fun timer(state: Countdown.State) = 3.minutes.takeIf { state.left == 10 }
+
+            override fun timeUp(state: Countdown.State) = state.copy(left = 9, turn = Seat(0))
+        }
+        val due = ArrayDeque<() -> Unit>()
+        var away = setOf(Seat(1))
+        val match = HostedMatch(Match.start(timedAtFirst, players = 2, Rules.DEFAULT, seed = 1), pace = { _, next -> due += next }, away = { away })
+        val here = match.links[0]
+        suspend fun now() = here.snapshots.first()
+
+        match.goOnWithout(away)
+        due.removeFirst()()
+        assertEquals("their time runs out first", Seat(1), now().toAct.single())
+        due.removeFirst()()
+
+        here.take(1, seen = now().version)
+        assertEquals(Seat(1), now().toAct.single())
+        due.removeFirst()()
+        assertEquals(Seat(0), now().toAct.single())
+        assertTrue("${now().left} left", now().left in 6..7)
+
+        here.take(1, seen = now().version)
+        away = emptySet()
+        match.awayChanged()
+        due.removeFirst()()
+        assertEquals("back in time to play it", Seat(1), now().toAct.single())
+    }
 }

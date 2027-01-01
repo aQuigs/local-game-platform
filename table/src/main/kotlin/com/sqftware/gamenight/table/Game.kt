@@ -237,6 +237,12 @@ interface Game<S> {
     fun waitingOn(state: S, able: Set<Seat>): Set<Seat> = able
 
     /**
+     * What is done for [seat] while its player is gone and the host goes on without them, where play would come to a stop for want of it though others are able to
+     * move. Nothing is to be said of a seat that the game [waits on][waitingOn] alone, which always gets its move ([Match.standIn]).
+     */
+    fun standIn(state: S, seat: Seat): Move? = null
+
+    /**
      * Whether it matters who is first to make a move with a [Choice.prompt], as it does not while a slap would be wrong. While it
      * does, every move is held until the other devices have been heard from.
      */

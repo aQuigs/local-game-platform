@@ -441,6 +441,7 @@
     <string name="table_away">Offline</string>
     <string name="held_going_on">Going on in</string>
     <string name="held_until_back">The game goes on once they\'re back.</string>
+    <string name="held_or_without">The game goes on once they\'re back. Without them, the app plays their turns.</string>
     <plurals name="held_go_on">
         <item quantity="one">Go on without %1$s</item>
         <item quantity="other">Go on without them</item>

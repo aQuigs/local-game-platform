@@ -185,6 +185,10 @@ object Kemps : CardGame<KempsState> {
         }
     }
 
+    /** Everyone is always able to call, but new cards come only once everyone has passed, with nothing left to put back. */
+    override fun standIn(state: KempsState, seat: Seat): Move? =
+        if (state.stage != Stage.PLAYING) null else (state.passes(seat) + state.trades(seat)).firstOrNull { it.move !is Move.Flip }?.move
+
     override fun isStudied(state: KempsState) = true
 
     override fun isContested(state: KempsState) = state.stage == Stage.PLAYING

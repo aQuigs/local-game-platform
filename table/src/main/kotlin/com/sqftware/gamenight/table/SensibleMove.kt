@@ -34,14 +34,14 @@ val Match<*>.isTicking: Boolean get() = !goesOnward && !isDeadline && timer.let 
 val MOVE_TAKES = 1.seconds
 
 /** How long this is seen before [move]: as long as is [usual], unless a hand carries something a little at a time. One made as time ticks takes none of its own, since it shows with the next tick. */
-internal fun Match<*>.seenBefore(move: Move, usual: Duration): Duration = if (isTicking) Duration.ZERO else when ((move as? Move.Hold)?.held) {
+fun Match<*>.seenBefore(move: Move, usual: Duration): Duration = if (isTicking) Duration.ZERO else when ((move as? Move.Hold)?.held) {
     is Monkeys -> Monkeys.TICK.seconds
     is Tweezers -> REPORTED
     else -> usual
 }
 
-/** The move that a seat with some sense makes, of a seat picked at random of those able to, or null where none is. */
-fun Match<*>.sensiblePlay(random: Random): Pair<Seat, Move>? = movers(random).randomOrNull(random)?.let { seat -> seat to checkNotNull(shownTo(seat).sensibleMove(random)) }
+/** The move that a seat with some sense makes, of a seat picked at random of those able to whose players are not [gone], or null where none is. */
+fun Match<*>.sensiblePlay(random: Random, gone: Set<Seat> = emptySet()): Pair<Seat, Move>? = (movers(random) - gone).randomOrNull(random)?.let { seat -> seat to checkNotNull(shownTo(seat).sensibleMove(random)) }
 
 /**
  * The move of those offered that a player with some sense makes: three times in four a play of the lowest rank it sees it
