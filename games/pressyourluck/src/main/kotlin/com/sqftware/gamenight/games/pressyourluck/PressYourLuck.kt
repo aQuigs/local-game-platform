@@ -231,6 +231,8 @@ object PressYourLuck : Stocked<LuckState> {
     /** The first spin of its next turn at the board. */
     override fun premoves(state: LuckState, seat: Seat): List<Premove> = if (state.turn == null || state.turn == seat || state[seat].spins == 0) emptyList() else listOf(Premove(spin))
 
+    override fun isStudied(state: LuckState) = true
+
     override fun isContested(state: LuckState) = state.phase == Phase.BUZZING
 
     override fun waitingOn(state: LuckState, able: Set<Seat>) = if (state.phase == Phase.LANDED) setOfNotNull(state.turn) else able

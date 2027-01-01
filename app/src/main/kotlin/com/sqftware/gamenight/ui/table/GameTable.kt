@@ -3,6 +3,7 @@ package com.sqftware.gamenight.ui.table
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -161,6 +163,7 @@ fun GameTable(
         val past = toRail()
         val tables = listOfNotNull(rising.before, ui)
         val looms = tables.any { it.view.looming != null }
+        val marksOver = looms || ui.isCovered
         val items by rememberUpdatedState(menu)
         val title by rememberUpdatedState(heading)
         val guide by rememberUpdatedState(onGuide)
@@ -184,17 +187,25 @@ fun GameTable(
 
         Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
             TurnRim(isLit = ui.turn == TurnSign.RIM)
-            tables.firstOrNull { it.view.looming == null }?.let { table ->
-                Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = looms) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null, turns, { turns += it }) }
+            UnderMarks(ui.isCovered) {
+                tables.firstOrNull { it.view.looming == null }?.let { table ->
+                    Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = marksOver) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null, turns, { turns += it }) }
+                }
+                if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
+                tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
+                    Seen(table === ui) { LoomingTable(table, onMove, rising, it) }
+                }
             }
-            if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
-            tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
-                Seen(table === ui) { LoomingTable(table, onMove, rising, it) }
-            }
-            if (looms) MarksOver { menuMark(false) }
+            if (ui.isCovered) Box(Modifier.matchParentSize().pointerInput(Unit) {})
+            if (marksOver) MarksOver { menuMark(false) }
         }
     }
 }
+
+/** The [tables] that the marks lie over. While it [isCovered] nothing of them is seen or read out, but all is still there, as what was half done. */
+@Composable
+private fun UnderMarks(isCovered: Boolean, tables: @Composable BoxScope.() -> Unit) =
+    Box(Modifier.fillMaxSize().then(if (isCovered) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier), content = tables)
 
 /** One of the tables that are drawn, which is read out and on which things move only if it [isNow], rather than how it was. */
 @Composable

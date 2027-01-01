@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -134,6 +135,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         partnersAreShownAsSuch(playthrough),
         ::aGamePlayedForMoneyTellsWhatEachSeatIsLeftWith,
         ::theGameWaitsOnSomebodyWhoCanMoveUntilItIsOver,
+        ::aGameWhereTimeCountsSaysWhetherItsTableIsStudied,
         ::everySeatSeesTheSameCardsInAGameWithoutHands,
         ::aGameWithNoChoicesNeverOffersASeatTwoMovesNorHoldsOneBack,
         ::nobodyPutsAResultAwayForTheOthers,
@@ -364,6 +366,10 @@ abstract class GameContract<S>(private val game: Game<S>) {
             if (match.timer == null || match.showsTimer() || match.able.isNotEmpty()) assertEquals("$told: waits on seats that cannot move", emptySet<Seat>(), match.toAct - match.able)
             assertTrue("$told: waits on ${match.toAct}", match.timer != null || (match.outcome == null) == match.toAct.isNotEmpty())
         }
+    }
+
+    fun aGameWhereTimeCountsSaysWhetherItsTableIsStudied(match: Match<S>, told: String) {
+        if (match.isRealTime) assertNotNull("$told: time counts, so Game.isStudied is to say whether the table is covered while that stands still", game.isStudied(match.state))
     }
 
     @Test

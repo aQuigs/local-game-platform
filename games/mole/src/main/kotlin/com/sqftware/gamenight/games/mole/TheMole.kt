@@ -181,6 +181,8 @@ object TheMole : Stocked<MoleState> {
         else -> 2.5.seconds
     }
 
+    override fun isStudied(state: MoleState) = true
+
     override fun timer(state: MoleState) = when (state.phase) {
         Phase.ABOUT -> 75.seconds
         Phase.CHALLENGE -> state.challenges.last().run { if (isOver) null else timer }

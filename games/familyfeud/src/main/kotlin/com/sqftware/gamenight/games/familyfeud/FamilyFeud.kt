@@ -236,6 +236,8 @@ object FamilyFeud : Stocked<FeudState> {
         }
     }
 
+    override fun isStudied(state: FeudState) = true
+
     override fun isContested(state: FeudState) = state.phase == Phase.BUZZING
 
     override fun onward(state: FeudState): FeudState? = with(state) {

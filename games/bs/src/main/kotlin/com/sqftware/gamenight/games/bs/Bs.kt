@@ -130,6 +130,8 @@ object Bs : CardGame<BsState> {
 
     override fun pause(state: BsState) = 2.seconds
 
+    override fun isStudied(state: BsState) = true
+
     /** A seat that lied about its last cards has taken the pile, so one with no cards has won. */
     override fun outcome(state: BsState): Outcome? {
         val held = seats(state.players).map { state.table[hand(it)].size }

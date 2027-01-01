@@ -193,6 +193,8 @@ object Millionaire : Stocked<MillionaireState> {
     /** Never the audience, since they need not say anything. */
     override fun waitingOn(state: MillionaireState, able: Set<Seat>) = if (state.phase == Phase.ANSWERING) state.awaited else able
 
+    override fun isStudied(state: MillionaireState) = true
+
     override fun isContested(state: MillionaireState) = state.phase == Phase.RACING
 
     override fun clocked(state: MillionaireState, seat: Seat, took: Duration) = state.copy(attempts = state.attempts + (seat to state.attempts.getValue(seat).copy(took = took)))

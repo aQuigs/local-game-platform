@@ -223,6 +223,8 @@ object Scattergories : Stocked<ScattergoriesState> {
     /** What is read out goes on by itself. */
     override fun waitingOn(state: ScattergoriesState, able: Set<Seat>) = if (state.stage == Stage.READ) emptySet() else able - state.done
 
+    override fun isStudied(state: ScattergoriesState) = true
+
     /** Nobody races to write. */
     override fun isContested(state: ScattergoriesState) = false
 

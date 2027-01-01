@@ -185,6 +185,8 @@ object Kemps : CardGame<KempsState> {
         }
     }
 
+    override fun isStudied(state: KempsState) = true
+
     override fun isContested(state: KempsState) = state.stage == Stage.PLAYING
 
     override fun onward(state: KempsState): KempsState? = with(state) {

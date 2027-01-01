@@ -222,12 +222,13 @@ internal sealed interface FromHost {
         /** As [Snapshot.replaysFrom], which an older host never says, and [Snapshot.replaysAt] in milliseconds. */
         val replaysFrom: Int? = null,
         val replaysAt: Long = 0,
+        val isStudied: Boolean = false,
     ) : FromHost {
         /** Read as it is shown, which is when the time that is left is counted from, by the [clock] of whoever reads it. */
         @OptIn(Relayed::class)
         fun snapshot(clock: TimeSource.WithComparableMarks = TimeSource.Monotonic) = Snapshot(
             version, view, moves, offeredSince, toAct, places?.let { Outcome.relayed(it, tiebreaks.mapValues { (_, name) -> name.shown(Results.LONGEST_LABEL) }, tied) }, promptedSince,
-            timer?.timer(if (hold == null) clock else STOPPED), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer(clock)) },
+            timer?.timer(if (hold == null) clock else STOPPED), results?.shown(), atOnce, premoves = premoves, hold = hold?.let { Hold(it.awaiting, it.goesOn?.timer(clock)) }, isStudied = isStudied,
             handled = handled.filter { (seat, lies) -> lies.isOf(view.handledBy(seat)) }, replaysFrom = replaysFrom, replaysAt = replaysAt.milliseconds,
         )
     }
@@ -325,5 +326,5 @@ internal fun isShowing(text: String): Boolean = runCatching { format.parseToJson
 /** As shown by the host, [made] so long into its own time where it came by itself or nobody can act on it. */
 internal fun Snapshot.showing(match: Int, made: Duration? = null, isFirst: Boolean = false) = FromHost.Showing(
     match, version, offeredSince, toAct, outcome?.places, view, moves, promptedSince, timer?.left(), results, outcome?.tiebreaks.orEmpty(), atOnce, premoves, outcome?.tied.orEmpty(),
-    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds, isFirst = isFirst, handled = handled, replaysFrom = replaysFrom, replaysAt = replaysAt.inWholeMilliseconds,
+    hold?.let { Holding(it.awaiting, it.goesOn?.left()) }, made = made?.inWholeMilliseconds, isFirst = isFirst, handled = handled, replaysFrom = replaysFrom, replaysAt = replaysAt.inWholeMilliseconds, isStudied = isStudied,
 )

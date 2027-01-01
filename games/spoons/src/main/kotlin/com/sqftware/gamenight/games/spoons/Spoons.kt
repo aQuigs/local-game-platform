@@ -169,6 +169,8 @@ object Spoons : CardGame<SpoonsState> {
         else -> state.cardMoves(seat)
     }
 
+    override fun isStudied(state: SpoonsState) = true
+
     override fun outcome(state: SpoonsState): Outcome? = state.contenders.outcome
 
     // Nothing is said of one that lost no round

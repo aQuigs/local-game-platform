@@ -129,6 +129,8 @@ object ExplodingKittens : Game<KittensState> {
     private fun KittensState.positions(seat: Seat, card: Card) = this[seat].indices.filter { this[seat][it].card == card }
 
     override fun waitingOn(state: KittensState, able: Set<Seat>) = state.waitsFor
+    override fun isStudied(state: KittensState) = state.seconds != null
+
     override fun isContested(state: KittensState) = state.stage is Stage.Pending
 
     /** A kitten that is drawn goes to no hand, and what is played on someone lies in the middle for as long as it can be stopped. */

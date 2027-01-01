@@ -127,6 +127,8 @@ object ThinIce : Game<ThinIceState> {
 
     override fun pause(state: ThinIceState) = 3.seconds
 
+    override fun isStudied(state: ThinIceState) = false
+
     override fun timer(state: ThinIceState) = TICK_MILLIS.milliseconds.takeUnless { state.isStill }
 
     override fun showsTimer(state: ThinIceState) = false

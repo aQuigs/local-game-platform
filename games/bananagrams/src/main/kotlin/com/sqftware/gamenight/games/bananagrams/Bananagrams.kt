@@ -145,6 +145,8 @@ object Bananagrams : Game<BananagramsState> {
     /** Nobody is kept waiting by another. */
     override fun waitingOn(state: BananagramsState, able: Set<Seat>): Set<Seat> = if (state.isSplit) emptySet() else able
 
+    override fun isStudied(state: BananagramsState) = true
+
     /** The tick of the clock that everyone plays by. */
     override fun timer(state: BananagramsState) = if (state.isSplit && state.caller == null) 1.seconds else null
 
