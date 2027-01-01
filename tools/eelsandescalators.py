@@ -154,9 +154,9 @@ class Sheet:
             tint = f'<radialGradient id="{{id}}" gradientUnits="userSpaceOnUse" cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}">{stops}</radialGradient>'
         return f"url(#{self.defined(tint)})"
 
-    def within(self, d):
+    def within(self, d, scale=1):
         """For the clip_path of what is to be seen only there."""
-        name = self.defined(f'<clipPath id="{{id}}"><path d="{written(parsed(d, Transform()))}"/></clipPath>')
+        name = self.defined(f'<clipPath id="{{id}}"><path d="{written(parsed(d, Transform().scale(scale)))}"/></clipPath>')
         return f"url(#{name})"
 
     def add(self, *shapes, scale=1, **more):
@@ -303,7 +303,7 @@ def board(sea):
     add(line("".join(tiles.values()), "#17060a", 1.1))
     for space, ((x, y), *_) in places.items():
         add(path(tiles[space], sheet.tint("#d8231f", "#b8161a", "#7c0b12", at=(0, .62, 1), round_at=((x - 1.5) * FINE, (y - 2) * FINE, 13 * FINE))))
-    on_tiles = sheet.within(written(parsed("".join(tiles.values()), Transform().scale(FINE))))
+    on_tiles = sheet.within("".join(tiles.values()), scale=FINE)
     add(*[line("".join(tiles.values()), "#26060a", wide, stroke_opacity=f"{dense:.3f}") for wide, dense in shades(2.6, 1.1)], clip_path=on_tiles)
     for space, (_, _, (x, y)) in places.items():
         add(*mark(space, sheet), clip_path=on_tiles)

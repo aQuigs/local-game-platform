@@ -92,4 +92,4 @@ private val draws: Illustration get() = listOf(13 to Pack.EELS, 12 to Pack.ESCAL
     Scene(square, "${pack.called} card", next = laid(listOf(null), kind = PieceKind.SLIP, deck = pack.deck))
 }.captioned("What is printed on a square tells which card it is for.")
 
-private val characters: Illustration get() = listOf(Sailor.SPONGEBOB, Sailor.PATRICK, Sailor.SANDY, Sailor.GARY).map { Scene(laid(listOf(it.card), deck = Deck.BIKINI_BOTTOMITES), "${it.title}: ${it.power}") }.captioned()
+private val characters: Illustration get() = listOf(Sailor.SPONGEBOB, Sailor.PATRICK, Sailor.SANDY, Sailor.GARY).map { Scene(laid(listOf(it.card), deck = Deck.BIKINI_BOTTOM), "${it.title}: ${it.power}") }.captioned()

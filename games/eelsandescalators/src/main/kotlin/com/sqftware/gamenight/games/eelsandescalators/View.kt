@@ -176,7 +176,7 @@ private fun EelsState.at(seat: Seat, by: Seat): List<PileView> = if (!hasCards) 
     val mine = inForce.filter { it.by == seat }
 
     listOf(
-        PileView(characterPile(seat), "", PileLayout.ROW, listOfNotNull(sailor?.card), deck = Deck.BIKINI_BOTTOMITES, faded = if (hasUsed) setOf(0) else emptySet()),
+        PileView(characterPile(seat), "", PileLayout.ROW, listOfNotNull(sailor?.card), faded = if (hasUsed) setOf(0) else emptySet()),
         PileView(inForcePile(seat), "", PileLayout.ROW, mine.map { it.copy.card.face }, kind = PieceKind.SLIP),
         PileView(handPile(seat), "", if (seat == by) PileLayout.SPREAD else PileLayout.STACK, hand.map { it.card.face.takeIf { seat == by } }, kind = PieceKind.SLIP),
     )
