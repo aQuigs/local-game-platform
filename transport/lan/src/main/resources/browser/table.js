@@ -23,7 +23,7 @@ import { mazeBoards } from './maze.js';
 import { monkeysBoard } from './monkeys.js';
 import { nightScores } from './night.js';
 import { bidOn, isForChips, isHand, isNamed, isToRead, keyOf, pieceAt } from './offer.js';
-import { cornersOf, litPrint, space } from './outlined.js';
+import { cornersOf, litPrint, litOver, space } from './outlined.js';
 import { paper } from './paper.js';
 import { TIMED } from './panels.js';
 import { pegBoard } from './pegs.js';
@@ -530,6 +530,15 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         const outlineOf = ({ id, place, spot = id.name }, turned = 0) => (printed && place.shade === 'OUTLINED' ? cornersOf(view.board, spot, turned) : undefined);
         const isOutlined = cells.some((pile) => outlineOf(pile));
         const isLit = (pile) => !lookOf(pile).isInSquare && outlineOf(pile) && /^whole can/.test(touch(pile)[0]);
+        /** Whether something long lies across it and others, as an escalator does, and could hide it, as the app's Board.kt has it. What is in a space of its own only stands before the one behind. */
+        const isCovered = (pile) => cells.some(({ pieces, place }) => {
+            const token = pieces.at(-1);
+            if (token?.type !== 'token' || place.shade === 'OUTLINED' || place.columns < pile.place.columns * 2) return false;
+            const [x, y] = [['column', 'columns'], ['row', 'rows']].map(([from, many]) => pile.place[from] + pile.place[many] / 2 - place[from] - place[many] / 2);
+            const angle = -(token.turn ?? 0) * Math.PI / 180;
+
+            return Math.abs(x * Math.cos(angle) - y * Math.sin(angle)) < place.columns / 2 && Math.abs(x * Math.sin(angle) + y * Math.cos(angle)) < place.columns * .15;
+        });
         /** Whether it is a square that the last move went from or to, which tints what is printed there. */
         const isMoved = (pile) => Boolean(lookOf(pile).isInSquare && pile.glow?.[0] === 'MOVED' && outlineOf(pile));
 
@@ -634,7 +643,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
 
         if (printed?.fold && isWide.matches && !act.isExample) return folded(printed, sort, cells, cell);
 
-        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isOutlined && lookOf(cells[0]).isInSquare ? 'squared' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.seam ? { print: 'none' } : print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), printed?.seam && halves(print), isOutlined && litPrint(view.board, view.turned ?? 0, ...[isLit, isMoved].map((which) => cells.filter(which).map((pile) => outlineOf(pile)))), cells.map(cell), cells.filter((pile) => lookOf(pile).over).map(overhead));
+        const whole = h('div', { class: `board ${sort} across-${columns} ${isTurned ? 'turned' : ''} ${isOutlined ? 'outlined' : ''} ${isOutlined && lookOf(cells[0]).isInSquare ? 'squared' : ''} ${isDealt ? 'dealt' : ''}`, style: style({ columns, rows, above: rows - 1, turned: view.turned ?? 0, ...(sort === 'laid' && { tall: shape, longest: shape }), ...slant?.size, ...(printed && { picture: `url(${print.picture})`, ...(print.seam ? { print: 'none' } : print.bare && { lies: `0 ${print.lower / print.bare * 100}% / 100% ${100 - print.bare / rows * 100}% no-repeat` }) }), ...(isMap ? { ...lookAt(part, looked), narrowest: Math.min(...cells.map(({ place }) => place.columns)) } : part && cut(part)) }), ...purse() }, slant?.sheet(cells), printed?.seam && halves(print), isOutlined && litPrint(view.board, view.turned ?? 0, ...[isLit, isMoved].map((which) => cells.filter(which).map((pile) => outlineOf(pile)))), cells.map(cell), isOutlined && litOver(view.board, cells.filter((pile) => isLit(pile) && isCovered(pile)).map((pile) => outlineOf(pile, view.turned))), cells.filter((pile) => lookOf(pile).over).map(overhead));
 
         return isOutlined || view.closely || isMap
             ? h('div', { class: `part ${part ? 'cut' : ''} ${isMap ? 'map' : ''}` }, whole, (view.closely || looked?.near > 1) && nearness(looked?.near === 1, view.closely && looked?.near > 1, () => act.see(looked ? undefined : WHOLE)))

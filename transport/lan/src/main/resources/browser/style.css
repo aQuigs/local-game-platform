@@ -937,7 +937,10 @@ button.cell:has(.can, .untold, .picked) { touch-action: none; }
 .ground .unlit { fill: #06140d57; fill-rule: evenodd; mask: var(--picture) 0 0 / 100% 100%; }
 .ground .last { fill: #ffd21f99; }
 .ground .wash { fill: #ffd54a26; stroke: #ffe9a8; stroke-width: max(var(--card) * .4, 1px); stroke-linejoin: round; }
-.ground .wash path { vector-effect: non-scaling-stroke; }
+.ground.litover { z-index: 2; }
+.ground.litover .wash { fill: none; stroke-width: max(var(--card) * .8, 2px); }
+.ground .backing { fill: #ffd54a66; stroke: #06140db3; stroke-width: max(var(--card) * 1.6, 4px); stroke-linejoin: round; }
+.ground :is(.wash, .backing) path { vector-effect: non-scaling-stroke; }
 .outlined .cell { pointer-events: none; }
 .outlined:not(.squared) .cell.can::after { content: none; }
 /* A piece there is smaller than its square */

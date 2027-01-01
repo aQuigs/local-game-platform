@@ -40,6 +40,7 @@ import com.sqftware.gamenight.table.outline
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.table.seenAt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -127,6 +128,22 @@ class OutlinedTest {
                 assertEquals("$goal, turned $quarters", emptyList<Offset>(), missed)
             }
         }
+    }
+
+    /** Or nothing would show where to go, as an escalator is as wide as the spaces it lies on. */
+    @Test
+    fun whatLiesAcrossSpacesHidesThemButAPieceInOneOfItsOwnDoesNot() {
+        val space = PilePlace.Cell(40, 40, Shade.OUTLINED, 10, 10)
+        fun hides(long: PilePlace.Cell, turn: Int): Boolean {
+            val escalator = PileView(PileId("escalator"), "", PileLayout.STACK, listOf(Token(TokenSheet.EELSANDESCALATORS.picture(0), "Escalator", turn)), long, kind = PieceKind.TOKEN)
+
+            return Board(mapOf(space to PileView(goals[0], "", PileLayout.STACK, emptyList(), space, kind = PieceKind.TOKEN), long to escalator)).isCovered(space)
+        }
+        val above = PilePlace.Cell(15, 15, columns = 40, rows = 40)
+
+        assertTrue("along it", hides(above, turn = 45))
+        assertFalse("beside it", hides(above, turn = -45))
+        assertFalse("in a space of its own", hides(above.copy(shade = Shade.OUTLINED), turn = 45))
     }
 
     @Test

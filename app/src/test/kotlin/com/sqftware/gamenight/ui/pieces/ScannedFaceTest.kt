@@ -25,6 +25,7 @@ class ScannedFaceTest {
         CardSet.WERE_DOOMED to "is one card",
         CardSet.DOMINION to "saves at most 5%",
         CardSet.EXPLODING_KITTENS to "saves at most 1%",
+        CardSet.BIKINI_BOTTOMITES to "saves nothing, for the light on the backdrop differs from photo to photo",
     )
 
     /** Or a set could come in at its full size, with nobody asking what its cards have in common. */
