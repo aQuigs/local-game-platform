@@ -39,7 +39,6 @@ import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.then
-import com.sqftware.gamenight.table.watchedApart
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -183,11 +182,23 @@ object Solitaire : Game<SolitaireState> {
     override fun view(state: SolitaireState, seat: Seat): TableView {
         val hand = state.hands[seat.index]
         val shown = hand.watched ?: seat
-        val layout = state.hands[shown.index].layout
 
-        // Nothing is left to give away once its own game is over
-        fun isKnown(card: Card) = shown == seat || hand.ended != null || hand.layout.hasShown(card)
-        fun pile(id: PileId, label: String, layout: PileLayout, cards: List<Card?>, place: PilePlace) = PileView(id, label, layout, cards.map { card -> card?.takeIf(::isKnown) }, place)
+        return TableView(state.board(shown) { shown == seat || hand.knows(it) }, state.notice(hand), state.facts(), acesLow = true)
+    }
+
+    /** The board of the winner, or until then of whoever is ahead of those still playing, as any player may look at it, less what some of them have yet to turn up. */
+    override fun watched(state: SolitaireState, alike: TableView): TableView = with(state) {
+        val ahead = outcome(state)?.places?.first()?.first() ?: seats.filter { hands[it.index].ended == null }.maxBy { hands[it.index].layout.home }
+
+        TableView(board(ahead) { card -> hands.all { it.knows(card) } }, lastWord() ?: said?.notice ?: lookingAt(ahead), facts(), acesLow = true)
+    }
+
+    /** Nothing is left to give away once its own game is over. */
+    private fun Hand.knows(card: Card) = ended != null || layout.hasShown(card)
+
+    private fun SolitaireState.board(shown: Seat, isKnown: (Card) -> Boolean): List<PileView> {
+        val layout = hands[shown.index].layout
+        fun pile(id: PileId, label: String, layout: PileLayout, cards: List<Card?>, place: PilePlace) = PileView(id, label, layout, cards.map { card -> card?.takeIf(isKnown) }, place)
 
         val top = listOf(
             pile(stock(shown), "Deck", PileLayout.STACK, layout.stock.map { null }, bare(0, 0, 1, 1)),
@@ -197,10 +208,8 @@ object Solitaire : Game<SolitaireState> {
         val homes = layout.homes.mapIndexed { index, cards -> pile(home(shown, index), "Home ${index + 1}", PileLayout.STACK, cards, bare(COLUMNS - HOMES + index, 0, 1, 1)) }
         val columns = layout.columns.mapIndexed { index, (down, up) -> pile(column(shown, index), "Column ${index + 1}", PileLayout.FAN, down.map { null } + up, bare(index, 1, 1, LENGTH)) }
 
-        return TableView(top + homes + columns, state.notice(hand), state.facts(), acesLow = true)
+        return top + homes + columns
     }
-
-    override fun watched(state: SolitaireState, alike: TableView) = watchedApart(alike, said = state.lastWord() ?: state.said?.notice)
 
     private fun SolitaireState.notice(hand: Hand): Notice? = lastWord() ?: when {
         hand.watched != null -> lookingAt(hand.watched)

@@ -83,6 +83,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** Whether who is on a side is a secret, for nobody to pick one before the deal. */
     protected open val hasSecretSides: Boolean = false
 
+    /** All that [seat] may look at whenever it likes, its own table too, in a game where each has one that the others may look at. None of it is a secret from it. */
+    protected open fun inReach(state: S, seat: Seat): List<TableView> = emptyList()
+
     /** A game still going after this many moves counts as one that never ends. */
     protected open val moveLimit = 100_000
 
@@ -150,6 +153,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         aHandIsHandledForEveryoneAndLiesAsItDidButForWhatCameAndWent(),
         aWatcherIsShownOnlyWhatEverySeatIs(),
         ::aWatcherSeesSomethingOfTheGameOrIsToldWhatEveryoneDoes,
+        ::aWatcherOfATableSeesNoCardThatSomeSeatCannotLookAt,
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
         readingTheGuideIsAMoveOfEverySeatThroughoutOrOfNone(),
@@ -749,6 +753,15 @@ abstract class GameContract<S>(private val game: Game<S>) {
         watched.piles.filter { it.place is PilePlace.Cell }.groupBy { it.place }.values.firstOrNull { it.size > 1 }?.let { fail("$told: ${it.map(PileView::id)} lie in one place, ${it.first().place}") }
     }
 
+    private fun aWatcherOfATableSeesNoCardThatSomeSeatCannotLookAt(match: Match<S>, told: String) {
+        if (!match.isLookedInto) return
+
+        for (seat in match.seats) {
+            val tables = inReach(match.state, seat).ifEmpty { return }.flatMap { it.piles }.associateBy { it.id }
+            for (pile in match.watching.view.piles) pile.pieces.forEachIndexed { at, piece -> if (piece != null) assertEquals("$told: $seat cannot see $at of ${pile.id}", piece, tables[pile.id]?.pieces?.getOrNull(at)) }
+        }
+    }
+
     /**
      * Where seats move apart, as they do when a seat chooses which of its cards to play, a watcher sees them move apart only if some
      * other seat does. One seat able to move makes two of its moves, or none, and wherever some other seat cannot tell two of those apart,
@@ -769,7 +782,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
 
         for ((one, other) in ways.flatMapIndexed { index, way -> ways.drop(index + 1).map { way to it } }) {
             // Some other seat cannot tell them apart, so neither may a watcher
-            fun alikeToOthers(x: Match<S>, y: Match<S>) = x.toAct == y.toAct && x.outcome == y.outcome && match.seats.any { it != seat && x.snapshot(it).seen == y.snapshot(it).seen }
+            fun alikeToOthers(x: Match<S>, y: Match<S>) = x.toAct == y.toAct && x.outcome == y.outcome && match.seats.any { it != seat && x.snapshot(it).seen == y.snapshot(it).seen && inReach(x.state, it) == inReach(y.state, it) }
             if (!alikeToOthers(one.second, other.second)) continue
             assertEquals("$told: a watcher tells ${one.first} and ${other.first} apart", one.second.watching.seen, other.second.watching.seen)
 

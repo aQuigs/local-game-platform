@@ -25,8 +25,10 @@ import com.sqftware.gamenight.table.Sound
 import com.sqftware.gamenight.table.backToYours
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,6 +44,10 @@ class SolitaireContractTest : GameContract<SolitaireState>(Solitaire) {
         val resign = EarlyEnd.RESIGNING.ask
 
         return if (resign in snapshot.moves && random.nextInt(30) == 0) resign else (snapshot.moves - resign).random(random)
+    }
+
+    override fun inReach(state: SolitaireState, seat: Seat) = state.seats.map { other ->
+        Solitaire.view(state.copy(hands = state.hands.with(seat, state.hands[seat.index].copy(watched = other.takeIf { it != seat }))), seat)
     }
 
     override fun checks(playthrough: Playthrough<SolitaireState>): List<MatchCheck<SolitaireState>> =
@@ -247,6 +253,16 @@ class SolitaireTest {
         assertEquals(cards("KS"), ahead.resigned().making(Move.Point(b)).shown(drawn(b)))
         assertEquals(listOf(backToYours), Solitaire.legalMoves(watching, a))
         assertEquals(ahead, watching.making(backToYours))
+    }
+
+    @Test
+    fun whoeverWatchesSeesTheBoardOfWhoeverIsAheadButForCardsThatSomeoneHasYetToTurnUp() {
+        val ahead = game(layout("AC", stock = "KS"), players = 2).making(turn(b), b).making(Move.Play(column(b, 0), listOf(0), home(b, 0)), b)
+        fun SolitaireState.watched(pile: PileId) = Solitaire.matchFrom(this, 2).watching.view.pile(pile)?.pieces
+
+        assertEquals(cards("AC"), ahead.watched(home(b, 0)))
+        assertEquals(listOf(null), ahead.watched(drawn(b)))
+        assertEquals(cards("KS"), ahead.resigned().watched(drawn(b)))
     }
 
     @Test
