@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -64,8 +65,8 @@ import kotlin.math.sqrt
 import kotlin.math.tan
 import kotlinx.coroutines.delay
 
-/** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. In How to play it may be less tall, as [pictured]. */
-internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val pictured: Float = aspect, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
+/** How a pile is drawn as one thing: how tall, in its widths, in how much of the height there is, and what it looks like, to the [TableUi] and the touches of those at it. One that [isAsWide] takes all the width, however little its height, and one [abreast] of others so much of it. One that [isList] scrolls, so beside another it has at least half the width, and all the height. In How to play it may be less tall, as [pictured]. */
+internal class Whole(val aspect: Float, val share: Float = 1f, val isAsWide: Boolean = false, val abreast: Float = 0.6f, val isList: Boolean = false, val pictured: Float = aspect, val draw: @Composable (PileView, TableUi, Touches, Modifier) -> Unit)
 
 internal val PileView.isWhole: Boolean get() = layout != PileLayout.ASIDE && place !is PilePlace.Cell && kind in setOf(PieceKind.PEG, PieceKind.PAPER, PieceKind.PAD, PieceKind.WORD_CARD, PieceKind.STRIP, PieceKind.LETTER_DIE, PieceKind.POND, PieceKind.TUBE, PieceKind.SPRING_TRAY, PieceKind.DESK, PieceKind.YARD, PieceKind.RING, PieceKind.MAZE, PieceKind.ALLEY, PieceKind.ICE_TRAY, PieceKind.MAT, PieceKind.MONKEYS, PieceKind.BLOCK_TOWER, PieceKind.LENSES, PieceKind.HOOPS, PieceKind.LANE, PieceKind.POOL_TABLE, PieceKind.POCKET_BOARD, PieceKind.TILING, PieceKind.QUILTING, PieceKind.TISSUE_HOOP, PieceKind.FINGER_SPOTS, PieceKind.FILINGS, PieceKind.FORM, PieceKind.TRAY, PieceKind.CONTRAPTION)
 
@@ -370,8 +371,8 @@ internal fun <T : Any> rememberHeld(isLetGo: (T) -> Boolean): MutableState<T?> {
     return held
 }
 
-/** The kinds of which every seat may have one of its own, all drawn as one. */
-private val AsOne = setOf(PieceKind.PAD, PieceKind.MAZE, PieceKind.MAT)
+/** The kinds of which there may be several piles, as one of each seat's own, all drawn as one. */
+private val AsOne = setOf(PieceKind.PAD, PieceKind.MAZE, PieceKind.MAT, PieceKind.STRIP)
 
 /**
  * How [all] the piles that are drawn whole share a place so wide and at most so high: side by side where it is much wider than high, with one that takes all the width under the rest of them, or else one over another.
@@ -385,9 +386,11 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
 
     private val mazes = all.filter { it.kind == PieceKind.MAZE }.let { mazes -> mazes(mazes.size, hasOwn = here != null && mazes.any { it.id.seat == here }) }
 
+    private val strips = paperStrips(all.filter { it.kind == PieceKind.STRIP }, if (areAbreast) width / 2 else width, canScroll = !inLesson)
+
     // Pads have the height that the others leave
-    private val underPads = if (areAbreast) 0.dp else piles.filter { it.kind != PieceKind.PAD }.fold(0.dp) { sum, each -> sum + each.tall }
-    private val pads = pads(all.filter { it.kind == PieceKind.PAD }, isWide = width > (high - underPads) * 1.2f)
+    private val underPads = if (areAbreast) 0.dp else piles.filter { it.kind != PieceKind.PAD }.tall()
+    private val pads = pads(all.filter { it.kind == PieceKind.PAD }, isWide = width > (high - underPads) * 1.2f, areRead = strips.isList)
 
     private val PileView.whole: Whole get() = when (kind) {
         PieceKind.PEG -> PegBoard
@@ -418,15 +421,25 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
         PieceKind.FORM -> FormSheet
         PieceKind.PAD -> pads
         PieceKind.WORD_CARD -> WordCardWhole
-        PieceKind.STRIP -> paperStrips(pieces.size)
+        PieceKind.STRIP -> strips
         PieceKind.TRAY -> TrayBehind
         else -> if (pieces.any { it is Gallows }) GallowsSheet else WordSheet
     }
 
     private val PileView.tall: Dp get() = whole.run { min(width * if (inLesson) pictured else aspect, if (kind == PieceKind.PAD) room - underPads else room * share) }
 
-    // Each one's share may be more than what the others leave, so all of them give way alike
-    private val heights = if (areAbreast) piles.first().whole.run { listOf(min(width * abreast * aspect, room)) } else piles.map { it.tall }.let { talls -> talls.map { it * minOf(1f, room / talls.fold(0.dp, Dp::plus)) } }
+    private fun List<PileView>.tall(): Dp = fold(0.dp) { sum, each -> sum + each.tall }
+
+    /** The height of the one that the others are beside. */
+    private val first: Dp get() = piles.first().whole.run { min(width * (if (strips.isList) minOf(abreast, 0.5f) else abreast) * aspect, room) }
+
+    // Each one's share may be more than what the others leave, so all of them give way alike, but for a strip alone, which could not be read
+    private val heights = if (areAbreast) listOf(if (strips.isList) room else first) else {
+        val kept = piles.filter { it.kind == PieceKind.STRIP && !strips.isList }
+        val part = minOf(1f, (room - kept.tall()) / (piles - kept).tall())
+
+        piles.map { if (it in kept) it.tall else it.tall * part }
+    }
 
     /** With a gap after each. */
     val height: Dp = heights.fold(0.dp) { sum, each -> sum + each + Gap }
@@ -442,8 +455,8 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
             val (wide, others) = piles.drop(1).partition { it.whole.isAsWide }
             val beside = others.ifEmpty { wide }
 
-            Row(modifier.width(width).height(heights.first()), Arrangement.spacedBy(Gap)) {
-                Each(piles.first(), Modifier.fillMaxHeight().aspectRatio(1 / piles.first().whole.aspect))
+            Row(modifier.width(width).height(heights.first()), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
+                Each(piles.first(), Modifier.height(first).aspectRatio(1 / piles.first().whole.aspect))
                 Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                     Row(Modifier.weight(beside.maxOf { it.whole.aspect }), Arrangement.spacedBy(Gap)) { for (pile in beside) Each(pile, Modifier.fillMaxHeight().weight(1f)) }
                     if (others.isNotEmpty()) for (pile in wide) Each(pile, Modifier.fillMaxWidth().weight(pile.whole.aspect))
@@ -451,7 +464,7 @@ internal class Wholes(all: List<PileView>, private val width: Dp, high: Dp, here
             }
         } else {
             Column(modifier, Arrangement.spacedBy(Gap), Alignment.CenterHorizontally) {
-                for ((pile, high) in piles.zip(heights)) Each(pile, if (pile.whole.isAsWide) Modifier.size(width, high) else Modifier.height(high).aspectRatio(1 / pile.whole.aspect))
+                for ((pile, high) in piles.zip(heights)) Each(pile, if (pile.kind == PieceKind.STRIP && inLesson) Modifier.width(width).heightIn(min = high) else if (pile.whole.isAsWide) Modifier.size(width, high) else Modifier.height(high).aspectRatio(1 / pile.whole.aspect))
             }
         }
     }

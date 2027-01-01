@@ -154,6 +154,7 @@ internal fun Modifier.tagged(color: Color, corner: Dp = Gap, share: () -> Float 
 
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
+private const val LONGEST_UNBROKEN = 16
 
 /** A seat played elsewhere, by name, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. Where it is [crowded], its tag alone says that it is a partner, unless it is waited on as others are. It is touched to point at it, if it can be. */
 @Composable
@@ -162,7 +163,8 @@ fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolea
     val partner = stringResource(R.string.table_partner)
 
     fun isPartner(of: SeatUi) = of.seat in ui.view.partners
-    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) && (!crowded || of.toAct && ui.seats.count { it.toAct } > 1) }) + ui.view.factsOf(of.seat)
+    // One too long for a line in print that can be read is broken between its words
+    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) && (!crowded || of.toAct && ui.seats.count { it.toAct } > 1) }) + ui.view.factsOf(of.seat).map { if (it.length > LONGEST_UNBROKEN) it.replace(UNBROKEN, ' ') else it }
 
     Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
         // A name that shrinks to fit is not always as high to the pixel

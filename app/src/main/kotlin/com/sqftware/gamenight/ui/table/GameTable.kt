@@ -483,9 +483,10 @@ private const val AMPLE = 0.9f
 
 /**
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
- * cards that are all picture, or that pieces lie by, need all of it.
+ * cards that are all picture, or that pieces lie by, need all of it, but for what two facts of each in a narrow row take to be read.
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
+    plan.scrolls && plan.isWordy -> 2
     facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn || plan.hasOwnCards -> 1
     plan.scrolls -> 2
     board != null -> if (plan.farRows.size > 1) 1 else 2
@@ -529,8 +530,10 @@ private fun saidOver(strip: Strip, plan: TablePlan, ui: TableUi, density: Densit
 private fun saidInMiddle(plan: TablePlan, ui: TableUi, density: Density): Dp = with(density) {
     val type = MaterialTheme.typography
     val lines = plan.aside.size + if (ui.view.hasFactsAmid(plan)) 1 else 0
+    // A list scrolls, so it can spare a second line, which would else come from what is said of the seats
+    val noticed = if (plan.wholes.hasList) 2 else 1
 
-    type.titleMedium.lineHeight.toDp() + (type.smallPrint.lineHeight.toDp() + Gap) * lines
+    type.titleMedium.lineHeight.toDp() * noticed + (type.smallPrint.lineHeight.toDp() + Gap) * lines
 }
 
 /** The height of the cards on the table before the near seat, beside the rest of the table, where they keep their size. */

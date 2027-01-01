@@ -62,6 +62,13 @@ class JeopardyTest : GameContract<JeopardyState>(Jeopardy) {
     private fun JeopardyState.wagered(vararg wagers: Pair<Seat, Int>) = wagers.fold(this) { now, (seat, sum) -> now.played(seat, wager(now.before[seat.index]).copy(text = "$sum")) }
 
     @Test
+    fun whatEachHasIsToldByTheirNameToo() {
+        val told = Jeopardy.view(last, ann).facts.filter { it.seats.isNotEmpty() }
+
+        assertEquals(listOf("$1,000" to setOf(ann), "$400" to setOf(bob), "$0" to setOf(cat)), told.map { it.words to it.seats })
+    }
+
+    @Test
     fun aRightAnswerWinsWhatTheClueIsWorthAndPicksTheNext() {
         val won = dealt().played(ann, pick(1)).settled().buzzes(bob, isRight = true)
         assertEquals(listOf(0, 400, 0), won.scores)

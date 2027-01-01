@@ -93,10 +93,10 @@ private val CardStock = Color(0xFFFBF5E2)
 /** What is drawn at a table, by the numbers of the sketches, and how to do more of one. */
 class Drawings(val all: State<Map<Int, Drawing>> = mutableStateOf(emptyMap()), val draw: (sketch: Int, more: List<Int>) -> Unit = { _, _ -> })
 
-/** These [pads], of which the first is the one to look at. The sand timer, what its owner draws with and any other pad are under it, or beside it in a place that [isWide]. */
-internal fun pads(pads: List<PileView>, isWide: Boolean): Whole {
+/** These [pads], of which the first is the one to look at. The sand timer, what its owner draws with and any other pad are under it, or beside it in a place that [isWide]. Nobody draws anymore once there is a list with them to read, and they [areRead]. */
+internal fun pads(pads: List<PileView>, isWide: Boolean, areRead: Boolean): Whole {
     // Whether they are to be drawn with now or not, for the sheet to stay where it is
-    val hasPens = pads.any { pad -> pad.pieces.any { it is Sketch && it.pens.isNotEmpty() } }
+    val hasPens = !areRead && pads.any { pad -> pad.pieces.any { it is Sketch && it.pens.isNotEmpty() } }
     val beside = BESIDE * pads.size + if (hasPens) PENS else 0f
 
     return Whole(if (isWide) 1 / (1 + beside) else 1 + UNDER, abreast = 0.7f) { pile, ui, _, modifier -> Pads(pile, ui, isWide, modifier) }

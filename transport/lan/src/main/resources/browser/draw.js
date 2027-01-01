@@ -14,6 +14,7 @@ import { followSeats } from './seatrow.js';
 import { laySets } from './sets.js';
 import { layShelves, openShelf } from './shelves.js';
 import { settingsButton, settingsSheet } from './settings.js';
+import { followStrips } from './strips.js';
 import { sitsOut, table } from './table.js';
 import { zooming } from './zoom.js';
 
@@ -43,6 +44,7 @@ export function draw(page, state, offer, { chatting, browsing, ...mine }, act) {
         }
         laySets();
         followSeats();
+        followStrips();
         layShelves();
     }, mine);
     rise();
