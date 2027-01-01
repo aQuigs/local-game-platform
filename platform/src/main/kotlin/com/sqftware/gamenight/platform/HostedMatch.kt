@@ -4,6 +4,7 @@ import com.sqftware.gamenight.table.Drawing
 import com.sqftware.gamenight.table.Feature
 import com.sqftware.gamenight.table.Handling
 import com.sqftware.gamenight.table.Hold
+import com.sqftware.gamenight.table.MOVE_TAKES
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Outcome
@@ -13,7 +14,10 @@ import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Takings
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.held
+import com.sqftware.gamenight.table.isTicking
 import com.sqftware.gamenight.table.numbered
+import com.sqftware.gamenight.table.seenBefore
+import com.sqftware.gamenight.table.standIn
 import kotlin.concurrent.Volatile
 import kotlin.time.AbstractLongTimeSource
 import kotlin.time.ComparableTimeMark
@@ -47,6 +51,9 @@ internal val LONGEST_CLOSE = 3.seconds
 /** How long a match that held goes on holding once it need not, for everyone to look back at it. */
 internal val COUNTDOWN = 3.seconds
 
+/** How long a seat that is gone takes over its move where others may yet answer the last one, as to call a lie or slap a card. */
+private val ANSWERED_IN = 3.seconds
+
 /** How long a seat that was nudged is not nudged again, by anyone. */
 internal val BETWEEN_NUDGES = 20.seconds
 
@@ -72,7 +79,8 @@ internal data class Moment(val since: Int, val after: Long)
  * A move raced for there counts the time it was offered before, up to the last of them.
  *
  * Where it [isRealTime][Match.isRealTime], it holds while a seat it waits on is [away], with its time standing still, unless the host
- * [goes on without them][goOnWithout], and goes on a [COUNTDOWN] after. Only the seats that are [nudgeable] can be nudged.
+ * [goes on without them][goOnWithout], and goes on a [COUNTDOWN] after. From then on it makes their moves wherever it would wait for them alone
+ * ([standIn]). Only the seats that are [nudgeable] can be nudged.
  */
 internal class HostedMatch(
     match: Match<*>,
@@ -124,12 +132,13 @@ internal class HostedMatch(
     private val lastedBefore = changes.lasted
 
     // All only under the lock: when each version was first shown here, when each that came by itself or that nobody could act on was made,
-    // the moves of a race yet to be played, the seats it goes on without while they are away, and how often it has held or gone on, which
-    // leaves undone all that was to happen before
+    // the moves of a race yet to be played, the seats it goes on without while they are away, whether it is about to make a move for one, and how
+    // often it has held or gone on, which leaves undone all that was to happen before
     private val shown = time.markNow().let { now -> MutableList(match.version + 1) { now } }
     private val made = MutableList<ComparableTimeMark?>(match.version + 1) { null }
     private val held = mutableListOf<Held>()
     private var excused = emptySet<Seat>()
+    private var isStandingIn = false
     private var holds = 0
     private var overdue: Overdue? = null
     // When everyone was last told how hands lie, and whether they are to be told again
@@ -255,6 +264,7 @@ internal class HostedMatch(
 
         if (before == null) time.stop() else if (hold == null) time.go()
         holds++
+        isStandingIn = false
         if (hold == null) {
             // Has to be shown that it goes on
             starter = null
@@ -462,7 +472,8 @@ internal class HostedMatch(
     /** Only the end of their time can come before what happens by itself has, or a move that stops it, which seats may make for as long by their own screens too. */
     private fun goOnward(isBack: Boolean = false) {
         val match = playing
-        if (!match.goesOnward || holding != null) return
+        if (holding != null) return
+        if (!match.goesOnward) return standIn()
 
         fun next() {
             if (playing === match) take(Step.Onward)
@@ -470,6 +481,23 @@ internal class HostedMatch(
 
         goOnAfter(if (isBack) match.pause - shown.last().elapsedNow() else match.pause) {
             if (playing !== match || match.able.isEmpty()) next() else afterHearing(Overdue(match.version, time.markNow(), match.able, isPause = true), ::next)
+        }
+    }
+
+    /** Makes the next move of those it goes on without, where that is all it waits for. What it is then is up to how the match stands by that time, as a clock may tick meanwhile. */
+    private fun standIn() {
+        if (isStandingIn) return
+        val (_, next) = playing.standIn(excused) ?: return
+        val wait = when {
+            !excused.containsAll(playing.able) -> ANSWERED_IN
+            playing.isTicking -> MOVE_TAKES
+            else -> playing.seenBefore(next, MOVE_TAKES)
+        }
+
+        isStandingIn = true
+        goOnAfter(wait) {
+            isStandingIn = false
+            playing.standIn(excused)?.let { (seat, move) -> play(seat, move, playing.version, after = null) }
         }
     }
 

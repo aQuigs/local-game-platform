@@ -84,6 +84,11 @@ internal data class Tally(
 /** What a screen following a game has on it. */
 private class Screen(val link: SeatLink, val now: Snapshot)
 
+/** A [seat] that the host goes on without in a [deal], making its moves, from the version [since] to the last that came before it was seen to be back. */
+private class GoneWithout(val deal: Deal<*>, val seat: Seat, val since: Int) {
+    var until = Int.MAX_VALUE
+}
+
 /**
  * A night of one game, [played] at one table, from its opening to its closing, with everything in it picked by [seed]: who comes, by
  * which rules it is played, and what goes wrong. It fails with the [seed] and what led up to it when the table does not do as it promises.
@@ -120,6 +125,7 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
     /** By the number that guests are told each has, in the order dealt. */
     private val deals = mutableMapOf<Int, Deal<*>>()
     private val hostAsked = mutableListOf<Pair<Seat?, Asked>>()
+    private val goneWithout = mutableListOf<GoneWithout>()
 
     /** The number of the match that each of the host's own links plays in, long after it is put away too. */
     private val hostLinks = IdentityHashMap<SeatLink, Int>()
@@ -356,6 +362,8 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
         }
 
         if (deal != null) {
+            goneWithout.filter { it.deal == deal && it.seat !in place.away }.forEach { it.until = minOf(it.until, deal.latest) }
+
             val screens = hostScreens.ifEmpty { return "the host shows no game" }
             for (screen in screens) {
                 val shown = (screen.link.seat?.let { deal.snapshot(deal.latest, it) } ?: deal.watching(deal.latest))!!
@@ -374,7 +382,7 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
 
     private fun wrong() = ends.firstNotNullOfOrNull { it.wrong(deals, named.keys) }
 
-    /** A move that was made though nobody asked for it, or that was made twice. */
+    /** A move that was made though nobody asked for it, or that was made twice, but by the host for a seat it went on without. */
     private fun unasked(): String? {
         val byHost = hostAsked.groupBy { (_, it) -> it.match to it.move.asked }
         val byGuests = ends.flatMap { end -> end.asked().map { end to it } }.groupBy { (_, it) -> it.match to it.move.asked }
@@ -393,8 +401,9 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
                     byGuests[match to move.asked].orEmpty().asSequence().filter { (end, it) -> it.seen in answers && end.seats.getOrDefault(match, seat) == seat })
                     .firstOrNull { it !in used }
 
-                if (asked == null) return "match $match: nobody in $seat asked for $move, made to $version"
-                used += asked
+                val isStoodIn = goneWithout.any { it.deal == deal && it.seat == seat && version in it.since..it.until }
+                if (asked == null && !isStoodIn) return "match $match: nobody in $seat asked for $move, made to $version"
+                asked?.let { used += it }
                 if (deal.offered(version - 1, seat).none { it.covers(move) }) return "match $match: $seat was not offered $move, made to $version"
                 if (!move.isOngoing) lastMoved[seat] = version
             }
@@ -620,6 +629,7 @@ internal class Night(played: Game<*>, private val seed: Long, worldOf: (Random) 
             away.isNotEmpty() && random.nextInt(8) > 0 -> away.forEach { arriveAlone(it) }
             holds.isNotEmpty() && random.nextBoolean() -> {
                 say("the host goes on without them")
+                deals.values.last().let { deal -> goneWithout += holds.map { GoneWithout(deal, it, since = deal.latest) } }
                 room.goOnWithout(holds)
             }
             random.nextBoolean() -> gather()

@@ -2,6 +2,7 @@ package com.sqftware.gamenight.tools.nights
 
 import com.sqftware.gamenight.table.Game
 import com.sqftware.gamenight.table.Match
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.fewestAndMost
 import com.sqftware.gamenight.table.gamesHere
 import com.sqftware.gamenight.table.isThorough
@@ -9,6 +10,8 @@ import com.sqftware.gamenight.table.isTimeUp
 import com.sqftware.gamenight.table.mostPlayed
 import com.sqftware.gamenight.table.movesShown
 import com.sqftware.gamenight.table.next
+import com.sqftware.gamenight.table.sensiblePlay
+import com.sqftware.gamenight.table.standIn
 import com.sqftware.gamenight.table.tables
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
@@ -51,21 +54,42 @@ class SomeSenseTest {
         }
     }
 
+    /** One that takes more sense at least never waits for that player. */
+    @Test
+    fun soDoesOneThatGoesOnWithoutAPlayer() {
+        for (game in gamesHere.filter { it.players.last > 1 }) {
+            val players = game.tables.first { it > 1 }
+            val most = if (game.name in DEMANDING) A_WHILE else PATIENCE
+
+            for (seed in 1L..(if (isThorough) 5L else 1L)) {
+                val gone = Seat(Random(seed).nextInt(players))
+                assertTrue("${game.name}, $players players, seed $seed, without $gone", game.ends(players, seed, setOf(gone), most))
+            }
+        }
+    }
+
     @Test
     fun theGamesThatAreRacesAreNamedHere() = gamesHere.forEach { assertEquals(it.name, it.name in RACES, it.comesToARace()) }
 
     @Test
     fun theGamesThatOfferPremovesAreNamedHere() = gamesHere.forEach { assertEquals(it.name, it.name in PREMOVED, it.offersPremoves()) }
 
-    private fun <S> Game<S>.ends(players: Int, seed: Long): Boolean {
+    /** Whether it comes to its end, or to [most] moves where that is enough, without ever waiting for the player who is [gone]. */
+    private fun <S> Game<S>.ends(players: Int, seed: Long, gone: Set<Seat> = emptySet(), most: Int = PATIENCE): Boolean {
         val random = Random(seed)
         var match = Match.start(this, players, movesShown, seed)
+        var awaited = 0
 
-        while (match.outcome == null && match.version < PATIENCE) {
-            match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else checkNotNull(match.next(random))
+        while (match.outcome == null && match.version < most) {
+            awaited = if (match.toAct.any(gone::contains)) awaited + 1 else 0
+            match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else {
+                val play = match.standIn(gone) ?: match.sensiblePlay(random, gone)
+
+                play?.let { (seat, move) -> checkNotNull(match.play(seat, move, match.version)) } ?: if (match.timer != null) match.timeUp() else return false
+            }
         }
 
-        return match.outcome != null
+        return match.outcome != null || most < PATIENCE && awaited < most / 2
     }
 
     private fun <S> Game<S>.comesToARace(): Boolean {
@@ -93,5 +117,8 @@ class SomeSenseTest {
 
         // Moves in one game, past which nobody would wait for its end: a toy in hand makes 20 of them a second, so 25 minutes of that
         const val PATIENCE = 30_000
+
+        // Enough for the turn of a player who is gone to come again and again
+        const val A_WHILE = 2_000
     }
 }

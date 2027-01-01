@@ -190,7 +190,16 @@ class Match<S> private constructor(
     val isRace: Boolean get() = isPrompted && game.isContested(state)
 
     /** Whether a seat that cannot move now loses by it, as its time runs out or others race it. Not while a result waits, which goes on without whoever is gone. */
-    val isRealTime: Boolean get() = isRace || ready.isEmpty() && timer != null
+    val isRealTime: Boolean get() = isRace || isTimed
+
+    /** Whether the time that runs is the game's own. */
+    internal val isTimed: Boolean get() = ready.isEmpty() && timer != null
+
+    /** Whether a seat that gives up leaves the others to play on, as where each has a board of its own. */
+    internal val resignsAlone: Boolean get() = game.resigning == null
+
+    /** As [Game.standIn]. */
+    internal fun standIn(seat: Seat): Move? = game.standIn(state, seat)
 
     /** As [Game.isReplayed]. */
     val isReplayed: Boolean get() = game.isReplayed

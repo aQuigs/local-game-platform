@@ -136,11 +136,17 @@ object Speed : CardGame<SpeedState> {
         else -> state.plays(seat).map { state.trying(it) } + state.draws(seat)
     }
 
+    /** Any card may be tried, so a seat with none that fits is still able to move, and nothing may tell it that it waits for the other. */
+    override fun standIn(state: SpeedState, seat: Seat): Move? =
+        if ((everyone - seat).any { state.canGoOn(it) }) null else state.draws(seat).firstOrNull()?.move ?: state.plays(seat).firstOrNull { state.fits(it) }
+
     private val SpeedState.winner: Seat? get() = everyone.firstOrNull { table[hand(it)].isEmpty() && table[stock(it)].isEmpty() }
 
     private fun SpeedState.draws(seat: Seat) = listOf(Move.Flip(stock(seat), hand(seat)).then { copy(table = table.moveTop(stock(seat), 1, hand(seat))) }).filter { mayDraw(seat) }
 
-    private val SpeedState.isStuck get() = everyone.none { seat -> mayDraw(seat) || plays(seat).any { fits(it) } }
+    private val SpeedState.isStuck get() = everyone.none { canGoOn(it) }
+
+    private fun SpeedState.canGoOn(seat: Seat) = mayDraw(seat) || plays(seat).any { fits(it) }
 
     private fun SpeedState.mayDraw(seat: Seat) = table[hand(seat)].size < HAND && table[stock(seat)].isNotEmpty()
 

@@ -617,7 +617,7 @@ private fun Held(hold: Hold, players: List<Player>, onGoOn: ((Set<Seat>) -> Unit
         val names = players.filter { it.seat in hold.awaiting }.map { it.name }
 
         Text(pluralStringResource(R.plurals.table_offline, names.size, allOf(names)), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.held_until_back), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(if (onGoOn == null) R.string.held_until_back else R.string.held_or_without), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (onGoOn != null) {
             Buttons(alignment = Alignment.CenterHorizontally) {
                 OutlinedButton(onClick = onPause) { Text(stringResource(R.string.table_put_away)) }
