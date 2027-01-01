@@ -65,7 +65,7 @@ private val Phrase.longest get() = if (paper.isPage) LONGEST_PAGE else if (paper
 
 /** In the order of their frames, as `tools/eelsandescalators.py` draws them. */
 private val Framed = Paper.entries.filter { it.isFramed }
-private val frames = PictureSheet(R.drawable.slipframes, rows = Framed.size)
+private val frames = PictureSheet(R.raw.slipframes, rows = Framed.size)
 
 private val BackInk = Color(0xFFDCD016)
 internal val PosterInk = Color(0xFF1F35C4)

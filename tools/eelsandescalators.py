@@ -3,6 +3,7 @@
 the sailors, two faces of its dice, the frames of its small cards and two of their backs. Those of the characters and of Bikini Bottom are photos.
 python3 tools/eelsandescalators.py <SomeTimeLater.otf>, at the root of the repo, with playwright, fonttools and cwebp. The type is Some Time Later, free at fontlibrary.org.
 A name after that draws only what is called so: board, rides, pawns, dice or slips."""
+import base64
 import math
 import random
 import re
@@ -131,6 +132,56 @@ def turned(d, x, y, turn):
     return written(parsed(d, Transform().translate(x, y).rotate(turn)))
 
 
+class Sheet:
+    """What the app reads of an SVG: paths and pictures, one over another, with no groups and no blur."""
+
+    def __init__(self, wide, high):
+        self.wide, self.high, self.tints, self.shapes = wide, high, [], []
+
+    def defined(self, drawn):
+        name = f"g{len(self.tints)}"
+        self.tints.append(drawn.replace("{id}", name))
+        return name
+
+    def tint(self, *colors, across=None, round_at=None, at=None):
+        """From the first of the colors to the last, each so far along, or evenly."""
+        stops = "".join(f'<stop offset="{far:.2f}" stop-color="{color}"/>' for far, color in zip(at or [i / (len(colors) - 1) for i in range(len(colors))], colors))
+        if across:
+            x1, y1, x2, y2 = across
+            tint = f'<linearGradient id="{{id}}" gradientUnits="userSpaceOnUse" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}">{stops}</linearGradient>'
+        else:
+            x, y, r = round_at
+            tint = f'<radialGradient id="{{id}}" gradientUnits="userSpaceOnUse" cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}">{stops}</radialGradient>'
+        return f"url(#{self.defined(tint)})"
+
+    def within(self, d):
+        """For the clip_path of what is to be seen only there."""
+        name = self.defined(f'<clipPath id="{{id}}"><path d="{written(parsed(d, Transform()))}"/></clipPath>')
+        return f"url(#{name})"
+
+    def add(self, *shapes, scale=1, **more):
+        """Shapes drawn so many times smaller, each with whatever more there is to say of it."""
+        for shape in shapes:
+            shape = re.sub(r' d="([^"]*)"', lambda d: f' d="{written(parsed(d[1], Transform().scale(scale)))}"', shape)
+            shape = re.sub(r'stroke-width="([^"]*)"', lambda wide: f'stroke-width="{float(wide[1]) * scale:g}"', shape)
+            self.shapes.append(shape.replace("/>", "".join(f' {name.replace("_", "-")}="{value}"' for name, value in more.items()) + "/>"))
+
+    def put(self, picture, wide, high):
+        """A picture in the upper left corner, as the file of a WebP."""
+        name = self.defined(f'<defs><image id="{{id}}" width="{wide}" height="{high}" href="data:image/webp;base64,{base64.b64encode(picture).decode()}"/></defs>')
+        self.shapes.append(f'<use href="#{name}" x="0" y="0"/>')
+
+    def shadow(self, d):
+        # No blur is read, so a few wide lines over one another
+        self.add(*[line(d, "#0a0520", wide, stroke_opacity=.11) for wide in (22, 15, 9)])
+
+    def __str__(self):
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.wide}" height="{self.high}" viewBox="0 0 {self.wide} {self.high}" preserveAspectRatio="none" stroke-linejoin="round">\n' + "\n".join(self.tints + self.shapes) + "\n</svg>\n"
+
+    def write(self, file):
+        file.write_text(str(self))
+
+
 # The board, in its cells. Where each square is, is what Board.kt says
 
 WIDE, HIGH = 240, 240
@@ -198,55 +249,74 @@ def jaws(x, y, r, way=0.0):
     return [(x + (v * cos - w * sin) * r, y + (v * sin + w * cos) * r) for v, w in mouth + around]
 
 
-def mark(space):
+def mark(space, sheet):
     (x, y), _, _ = place(space)
     if space in SYMBOLS["eel"]:
         body = tube([(x - 6.6, y + 4.4), (x - 4.6, y + 1.2), (x - 2.6, y + 4.2), (x - .4, y + 1.4), (x - .2, y - 1.6), (x + 3, y - 2.4)], [.5, 1.3, 1.7, 1.9, 1.9, 1.9], steps=24)
         head = poly(*jaws(x + 4, y - 3.2, 2.9, -.7))
-        return "".join(line(d, DARK_GREEN, 1) for d in (body, head)) + path(body, GREEN) + path(head, GREEN)
+        return [*[line(d, DARK_GREEN, 1) for d in (body, head)], path(body, GREEN), path(head, GREEN)]
     if space in SYMBOLS["stairs"]:
         steps = []
         for i in range(8):
             steps += [(x - 6 + 1.5 * i, y - 6.6 + 1.6 * i), (x - 4.5 + 1.5 * i, y - 6.6 + 1.6 * i)]
         side = poly((x - 6, y - 5), (x - 6, y + 4.6), (x + 5.6, y + 6.6))
-        return path(side, "url(#side)") + line(flower(x - 3, y + 2.4, 2.3), "#ffd27a", .45) + path(poly(*steps, (x + 6.4, y + 6.6), (x + 4.6, y + 7), (x - 6.4, y - 4.2)), "#1b120c") + line("".join(f"M{x - 5.6 + 1.5 * i:.1f} {y - 5 + 1.6 * i:.1f}l1.1 -.9" for i in range(8)), "#a67c33", .5)
+        light = sheet.tint("#f9b548", "#e0501a", across=[v * FINE for v in (x - 6, y - 5, x + 1, y + 6.6)])
+        return [path(side, light), line(flower(x - 3, y + 2.4, 2.3), "#ffd27a", .45), path(poly(*steps, (x + 6.4, y + 6.6), (x + 4.6, y + 7), (x - 6.4, y - 4.2)), "#1b120c"), line("".join(f"M{x - 5.6 + 1.5 * i:.1f} {y - 5 + 1.6 * i:.1f}l1.1 -.9" for i in range(8)), "#a67c33", .5)]
     if space in SYMBOLS["flower"]:
-        return line(flower(x, y, 7.2), BLOOM, 1.15) + line(circle(x, y, .8), BLOOM, .7)
-    return ""
+        return [line(flower(x, y, 7.2), BLOOM, 1.15), line(circle(x, y, .8), BLOOM, .7)]
+    return []
 
 
-DEFS = """<linearGradient id="side" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#f9b548"/><stop offset="1" stop-color="#e0501a"/></linearGradient>
-<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.1"/></filter>
-<filter id="cloud" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
+# How many times as large as its cells the board is drawn
+FINE = 6
+
+SEA = """<filter id="cloud" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="13"/></filter>
 <filter id="brush" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.6 0 0 0 -.62"/></filter>"""
 
 
 def sea():
-    """Cloudy paint, bluer at one corner and greener at the others."""
+    """Cloudy paint, bluer at one corner and greener at the others: all of the board that only a picture can show."""
     chance = random.Random(11)
     clouds = [path(circle(20, 14, 52, 30), "#2f8fe0"), path(circle(205, 226, 70, 34), "#35b996")]
     for _ in range(26):
         clouds.append(path(circle(chance.uniform(0, WIDE), chance.uniform(0, HIGH), chance.uniform(16, 40), chance.uniform(8, 20)), chance.choice(["#3fa4de", "#38bd9c", "#7edcec", "#41c4b0", "#5fcfe6"]), fill_opacity=.6))
-    return path(box(0, 0, WIDE, HIGH), "#4dc3d8") + f'<g filter="url(#cloud)">{"".join(clouds)}</g><rect width="{WIDE}" height="{HIGH}" filter="url(#brush)" opacity=".28"/>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDE * FINE}" height="{HIGH * FINE}" viewBox="0 0 {WIDE} {HIGH}"><defs>{SEA}</defs>{path(box(0, 0, WIDE, HIGH), "#4dc3d8")}<g filter="url(#cloud)">{"".join(clouds)}</g><rect width="{WIDE}" height="{HIGH}" filter="url(#brush)" opacity=".28"/></svg>'
 
 
-def board():
-    squares, clips = [], []
-    for space in range(1, 53):
-        (x, y), _, (v, w) = place(space)
-        shape = poly(*tile(space))
-        clips.append(f'<clipPath id="c{space}"><path d="{shape}"/></clipPath><radialGradient id="r{space}" gradientUnits="userSpaceOnUse" cx="{x - 1.5:.1f}" cy="{y - 2:.1f}" r="13"><stop offset="0" stop-color="#d8231f"/><stop offset=".62" stop-color="#b8161a"/><stop offset="1" stop-color="#7c0b12"/></radialGradient>')
-        squares.append(line(shape, "#17060a", 1.1) + path(shape, f"url(#r{space})") + f'<g clip-path="url(#c{space})"><g filter="url(#soft)">{line(shape, "#26060a", 2.6)}</g>{mark(space)}</g>' + path(words(str(space), v, w, 4.1), "#ffffff"))
+def shades(wide, blur, steps=8):
+    """How wide and how dense so many lines are, one over another, that look as one that is blurred."""
+    def dense(off): return (math.erf((wide / 2 - off) / blur / math.sqrt(2)) + math.erf((wide / 2 + off) / blur / math.sqrt(2))) / 2
+    reach, so_far = wide / 2 + 2 * blur, 0
+    for step in range(steps):
+        to = dense(reach * (1 - (step + .5) / steps))
+        yield 2 * reach * (1 - step / steps), 1 - (1 - to) / (1 - so_far)
+        so_far = to
 
-    signs = []
+
+def board(sea):
+    sheet = Sheet(WIDE * FINE, (HIGH + BARE) * FINE)
+    places = {space: place(space) for space in range(1, 53)}
+    tiles = {space: poly(*tile(space)) for space in places}
+    def add(*shapes, **more): sheet.add(*shapes, scale=FINE, **more)
+
+    sheet.put(sea, WIDE * FINE, HIGH * FINE)
+    add(line("".join(tiles.values()), "#17060a", 1.1))
+    for space, ((x, y), *_) in places.items():
+        add(path(tiles[space], sheet.tint("#d8231f", "#b8161a", "#7c0b12", at=(0, .62, 1), round_at=((x - 1.5) * FINE, (y - 2) * FINE, 13 * FINE))))
+    on_tiles = sheet.within(written(parsed("".join(tiles.values()), Transform().scale(FINE))))
+    add(*[line("".join(tiles.values()), "#26060a", wide, stroke_opacity=f"{dense:.3f}") for wide, dense in shades(2.6, 1.1)], clip_path=on_tiles)
+    for space, (_, _, (x, y)) in places.items():
+        add(*mark(space, sheet), clip_path=on_tiles)
+        add(path(words(str(space), x, y, 4.1), "#ffffff"))
+
     for name, (x, y, text, color) in SIGNS.items():
         chance = random.Random(len(text))
         inner = [(v + chance.uniform(-.35, .35), w + chance.uniform(-.35, .35)) for a, b in zip(sign(name, 2), sign(name, 2)[1:] + sign(name, 2)[:1]) for t in (0, .25, .5, .75) for v, w in [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)]]
-        signs.append(line(poly(*sign(name)), "#14122e", 1) + path(poly(*sign(name)), "#b9c3ee") + path(poly(*inner), "#16143a") + f'<g transform="rotate(-90 {x} {y})">{path(words(text, x, y + 4.5, 14.6), color)}</g>')
+        add(line(poly(*sign(name)), "#14122e", 1), path(poly(*sign(name)), "#b9c3ee"), path(poly(*inner), "#16143a"), path(turned(words(text, 0, 4.5, 14.6), x, y, -math.pi / 2), color))
 
-    rim = box(0, 0, WIDE, HIGH) + box(6.2, 6.2, WIDE - 12.4, HIGH - 12.4)
-    edge = path(rim, "#a1151d", fill_rule="evenodd") + line(box(6.2, 6.2, WIDE - 12.4, HIGH - 12.4), "#17060a", .7) + line(box(.5, .5, WIDE - 1, HIGH - 1), "#17060a", 1.4)
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDE} {HIGH + BARE}"><defs>{DEFS}{"".join(clips)}<clipPath id="all"><path d="{box(0, 0, WIDE, HIGH)}"/></clipPath></defs><g clip-path="url(#all)">{sea()}{"".join(squares)}{"".join(signs)}{edge}</g></svg>'
+    inside = box(6.2, 6.2, WIDE - 12.4, HIGH - 12.4)
+    add(path(box(0, 0, WIDE, HIGH) + inside, "#a1151d", fill_rule="evenodd"), line(inside, "#17060a", .7), line(box(.6, .6, WIDE - 1.2, HIGH - 1.2), "#17060a", 1.2))
+    sheet.write(RES / "raw/eels.svg")
 
 
 def outlines():
@@ -259,33 +329,6 @@ def outlines():
 
 
 # What lies on it and stands on it: only paths, since the app reads these itself
-
-class Sheet:
-    def __init__(self, side, count):
-        self.side, self.count, self.tints, self.shapes = side, count, [], []
-
-    def tint(self, *colors, across=None, round_at=None):
-        name = f"g{len(self.tints)}"
-        stops = "".join(f'<stop offset="{i / (len(colors) - 1):.2f}" stop-color="{color}"/>' for i, color in enumerate(colors))
-        if across:
-            x1, y1, x2, y2 = across
-            self.tints.append(f'<linearGradient id="{name}" gradientUnits="userSpaceOnUse" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}">{stops}</linearGradient>')
-        else:
-            x, y, r = round_at
-            self.tints.append(f'<radialGradient id="{name}" gradientUnits="userSpaceOnUse" cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}">{stops}</radialGradient>')
-        return f"url(#{name})"
-
-    def add(self, *shapes):
-        self.shapes += shapes
-
-    def shadow(self, d):
-        # No blur is read, so a few wide lines over one another
-        self.add(*[line(d, "#0a0520", wide, stroke_opacity=.11) for wide in (22, 15, 9)])
-
-    def write(self, file):
-        shapes = [re.sub(r' d="([^"]*)"', lambda d: f' d="{written(parsed(d[1], Transform()))}"', shape) for shape in self.shapes]
-        file.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.side * self.count}" height="{self.side}" viewBox="0 0 {self.side * self.count} {self.side}" preserveAspectRatio="none" stroke-linejoin="round">\n' + "\n".join(self.tints + shapes) + "\n</svg>\n")
-
 
 SIDE = 480
 EDGE = "#0d1a12"
@@ -335,7 +378,7 @@ def eel(sheet, left, cells, half, bends, r=10.4, says=()):
 
 
 def rides():
-    sheet = Sheet(SIDE, 4)
+    sheet = Sheet(4 * SIDE, SIDE)
     escalator(sheet, 0)
     eel(sheet, SIDE, 84, 34, [5, -5.5, 5])
     eel(sheet, 2 * SIDE, 84, 34, [5, -5.5, 5], r=12.4, says=(("YOU", -4.4), ("LOSE!", -.3)))
@@ -349,7 +392,7 @@ SUITS = [("#d8353a", "#8d151d"), ("#3f77e6", "#173a97"), ("#f6d45a", "#c08f1c"),
 
 def pawns():
     """Cut out of cardboard, each with two arms at either side, on a clear stand."""
-    sheet = Sheet(160, len(SUITS))
+    sheet = Sheet(160 * len(SUITS), 160)
     for at, (light, dark) in enumerate(SUITS):
         x, rim = at * 160 + 80, "#131a2c"
         sheet.add(path(circle(x, 148, 36, 9), "#0a0520", fill_opacity=.26), path(circle(x, 144, 35, 10), "#e6f6fa", fill_opacity=.62), line(circle(x, 144, 35, 10), "#ffffff", 2, stroke_opacity=.9))
@@ -377,102 +420,96 @@ def dice():
 SLIP_WIDE, SLIP_HIGH = 720, 432
 
 
-def scales(wide, high, r):
+def scales(sheet, top, wide, high, r, **more):
     """Orange circles over one another, row by row."""
-    found = []
-    for row in range(-1, int(high / r) + 2):
-        for column in range(-1, int(wide / r / 2) + 2):
-            x, y = column * 2 * r + (r if row % 2 else 0), row * r
-            found.append((y, path(circle(x, y, r), "url(#scale)") + line(circle(x, y, r), "#b8400c", r * .07) + line(circle(x, y, r * .62), "#ee7a2a", r * .06, stroke_opacity=.7)))
-    return path(box(0, 0, wide, high), "#e2661d") + "".join(shape for _, shape in sorted(found, key=lambda each: -each[0]))
+    sheet.add(path(box(0, top, wide, high), "#e2661d"))
+    found = [(column * 2 * r + (r if row % 2 else 0), top + row * r) for row in range(-1, int(high / r) + 2) for column in range(-1, int(wide / r / 2) + 2)]
+    for x, y in sorted(found, key=lambda each: -each[1]):
+        sheet.add(path(circle(x, y, r), sheet.tint("#f58434", "#d9560f", round_at=(x, y - .3 * r, 1.4 * r))), line(circle(x, y, r), "#b8400c", r * .07), line(circle(x, y, r * .62), "#ee7a2a", r * .06, stroke_opacity=.7), **more)
 
 
-def kelp(wide, high, chance, reach):
+def kelp(sheet, top, wide, high, chance, reach, **more):
     """Purple, with teal leaves that come in from either side."""
-    found = [path(box(0, 0, wide, high), "url(#purple)")]
+    sheet.add(path(box(0, top, wide, high), sheet.tint("#6d4690", "#40285f", across=(0, top, 0, top + high))))
     for side in (0, 1):
         for y in range(-10, high + 30, 15):
             far = reach * chance.uniform(.6, 1.05)
             lean = chance.uniform(-26, -8)
-            leaf = spline([(0, y), (far * .5, y + lean * .2 - 8), (far, y + lean), (far * .5, y + lean * .4 + 6)], closed=True)
-            found.append(f'<g transform="{f"translate({wide} 0) scale(-1 1)" if side else ""}">{line(leaf, "#1a1638", 4)}{path(leaf, chance.choice(["#3fa6ab", "#2f8b97", "#55bdb9"]))}</g>')
-    return "".join(found)
-
-
-def bouquet(x, y, r):
-    """The flower in each corner of a Bikini Bottom card."""
-    return path(flower(x, y, r, 6, .2), "url(#petal)", stroke="#14324e", stroke_width=r * .11) + path(circle(x, y, r * .2), "#d9ecc0", stroke="#14324e", stroke_width=r * .09)
-
-
-SLIP_DEFS = """<radialGradient id="scale" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#f58434"/><stop offset="1" stop-color="#d9560f"/></radialGradient>
-<linearGradient id="purple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d4690"/><stop offset="1" stop-color="#40285f"/></linearGradient>
-<linearGradient id="petal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8fc4"/><stop offset="1" stop-color="#8ccf9a"/></linearGradient>
-<linearGradient id="shallows" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd3cc"/><stop offset=".4" stop-color="#bfe6c4"/><stop offset=".75" stop-color="#f6efb0"/><stop offset="1" stop-color="#f3e59a"/></linearGradient>
-<filter id="haze" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>"""
-
-
-def svg(wide, high, *shapes):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{wide}" height="{high}" viewBox="0 0 {wide} {high}"><defs>{SLIP_DEFS}</defs>{"".join(shapes)}</svg>'
+            leaf = spline([(wide - x if side else x, top + v) for x, v in ((0, y), (far * .5, y + lean * .2 - 8), (far, y + lean), (far * .5, y + lean * .4 + 6))], closed=True)
+            sheet.add(line(leaf, "#1a1638", 4), path(leaf, chance.choice(["#3fa6ab", "#2f8b97", "#55bdb9"])), **more)
 
 
 def slips():
     """What Paper.FLOWERED, SCALES and KELP have around their words, one over another."""
-    wide, high, chance = SLIP_WIDE, SLIP_HIGH, random.Random(3)
-    squiggles = ""
+    wide, high, chance, sheet = SLIP_WIDE, SLIP_HIGH, random.Random(3), Sheet(SLIP_WIDE, 3 * SLIP_HIGH)
+    within = [dict(clip_path=sheet.within(box(0, i * high, wide, high))) for i in range(3)]
+    def panel(i, by): return box(by, i * high + by, wide - 2 * by, high - 2 * by, 22)
+
+    sheet.add(path(box(0, 0, wide, high), sheet.tint("#7fd3cc", "#bfe6c4", "#f6efb0", "#f3e59a", at=(0, .4, .75, 1), across=(0, 0, 2 * wide * high * high / (wide * wide + high * high), 2 * wide * wide * high / (wide * wide + high * high)))))
     for i in range(34):
         x, y = chance.uniform(0, wide), chance.choice([chance.uniform(0, 58), chance.uniform(high - 58, high)]) if i % 3 else chance.uniform(0, high)
         r = chance.uniform(12, 26)
-        squiggles += line(f"M{x - r * 1.6:.0f} {y:.0f}q{r * .8:.0f} {-r * 1.5:.0f} {r * 1.6:.0f} 0t{r * 1.6:.0f} 0", chance.choice(["#5fc3b4", "#e9c95a", "#8fd08a", "#f0b27a"]), 6, stroke_opacity=.5)
-    def panel(fill, by): return path(box(by, by, wide - 2 * by, high - 2 * by, 22), fill)
-    frames = [
-        path(box(0, 0, wide, high), "url(#shallows)") + squiggles + f'<g filter="url(#haze)">{panel("#ffffff", 54)}</g>' + panel("#ffffff", 60) + "".join(bouquet(x, y, 42) for x in (52, wide - 52) for y in (52, high - 52)),
-        scales(wide, high, 36) + panel("#8f3209", 43) + panel("#ffffff", 46),
-        kelp(wide, high, chance, 110) + panel("#1a1638", 43) + panel("#ffffff", 46),
-    ]
-    return svg(wide, 3 * high, *[f'<svg y="{i * high}" width="{wide}" height="{high}">{frame}</svg>' for i, frame in enumerate(frames)])
+        squiggle = f"M{x - r * 1.6:.0f} {y:.0f}q{r * .8:.0f} {-r * 1.5:.0f} {r * 1.6:.0f} 0t{r * 1.6:.0f} 0"
+        sheet.add(line(squiggle, chance.choice(["#5fc3b4", "#e9c95a", "#8fd08a", "#f0b27a"]), 6, stroke_opacity=.5), **within[0])
+    sheet.add(*[line(panel(0, 60), "#ffffff", 2 * (6 + width), stroke_opacity=f"{dense:.3f}") for width, dense in ((14, .03), (11, .07), (8, .12), (5, .18), (2, .25), (-1, .3), (-4, .4))], path(panel(0, 60), "#ffffff"))
+    for x in (52, wide - 52):
+        for y in (52, high - 52):
+            petal = sheet.tint("#3f8fc4", "#8ccf9a", across=(x - 42, y - 42, x + 42, y + 42))
+            sheet.add(path(flower(x, y, 42, 6, .2), petal, stroke="#14324e", stroke_width=4.6), path(circle(x, y, 8.4), "#d9ecc0", stroke="#14324e", stroke_width=3.8))
+
+    scales(sheet, high, wide, high, 36, **within[1])
+    sheet.add(path(panel(1, 43), "#8f3209"), path(panel(1, 46), "#ffffff"))
+    kelp(sheet, 2 * high, wide, high, chance, 110, **within[2])
+    sheet.add(path(panel(2, 43), "#1a1638"), path(panel(2, 46), "#ffffff"))
+    sheet.write(RES / "raw/slipframes.svg")
 
 
 def label(text, x, y, size, color, rim):
-    d = words(text, 0, 0, size, "Jost")
-    return f'<g transform="translate({x} {y}) skewX(-8)">{line(d, rim, size * .2, stroke_linejoin="round")}{path(d, color)}</g>'
+    d = written(parsed(words(text, 0, 0, size, "Jost"), Transform().translate(x, y).skew(math.radians(-8))))
+    return [line(d, rim, size * .2), path(d, color)]
 
 
 def escalators_back():
-    steps = [point for i in range(9) for point in ((178 + 14 * i, 62 + 12 * i), (192 + 14 * i, 62 + 12 * i))]
-    return svg(480, 288, scales(480, 288, 40), path(poly((178, 74), (178, 156), (300, 178)), "#f9b548", stroke="#7a2c08", stroke_width=3), line(flower(212, 142, 20), "#fff0b8", 4), path(poly(*steps, (304, 182), (286, 184), (172, 82)), "#1b120c"), label("ESCALATORS", 240, 238, 52, "#ffe98a", "#7a2c08"))
+    sheet, steps = Sheet(480, 288), [point for i in range(9) for point in ((178 + 14 * i, 62 + 12 * i), (192 + 14 * i, 62 + 12 * i))]
+    scales(sheet, 0, 480, 288, 40)
+    sheet.add(path(poly((178, 74), (178, 156), (300, 178)), "#f9b548", stroke="#7a2c08", stroke_width=3), line(flower(212, 142, 20), "#fff0b8", 4), path(poly(*steps, (304, 182), (286, 184), (172, 82)), "#1b120c"), *label("ESCALATORS", 240, 238, 52, "#ffe98a", "#7a2c08"))
+    return str(sheet)
 
 
 def eels_back():
+    sheet = Sheet(480, 288)
     body = tube([(118, 168), (152, 138), (186, 164), (222, 134), (262, 150), (300, 120)], [4, 20, 26, 28, 28, 28], steps=40)
     head = poly(*jaws(326, 106, 42, -.3))
-    return svg(480, 288, kelp(480, 288, random.Random(8), 128), *[line(d, EDGE, 9) for d in (body, head)], path(body, GREEN), path(head, GREEN), label("EELS", 240, 246, 70, "#ffffff", "#24123c"))
+    kelp(sheet, 0, 480, 288, random.Random(8), 128)
+    sheet.add(*[line(d, EDGE, 9) for d in (body, head)], path(body, GREEN), path(head, GREEN), *label("EELS", 240, 246, 70, "#ffffff", "#24123c"))
+    return str(sheet)
+
+
+def pictured(drawn, wide, high, quality):
+    """As the file of a WebP."""
+    with sync_playwright() as play, tempfile.TemporaryDirectory() as folder:
+        page, png, file = [Path(folder) / name for name in ("page.html", "shot.png", "shot.webp")]
+        page.write_text(f'<meta charset="utf-8"><style>body {{ margin: 0 }} svg {{ display: block }}</style>{drawn}')
+        browser = play.chromium.launch()
+        tab = browser.new_page(viewport={"width": wide, "height": high})
+        tab.goto(page.as_uri())
+        tab.screenshot(path=png, omit_background=True)
+        browser.close()
+        subprocess.run(["cwebp", "-quiet", "-m", "6", "-q", str(quality), "-sharp_yuv", str(png), "-o", str(file)], check=True)
+        return file.read_bytes()
 
 
 def main():
     asked = sys.argv[2:] or ["board", "rides", "pawns", "dice", "slips"]
-    shots = []
     if "board" in asked:
         outlines()
-        shots.append((RES / "drawable-nodpi/eels.webp", board().replace("<svg ", '<svg width="1440" height="1680" ', 1), (1440, 1680), 82))
-    for name, draw in (("rides", rides), ("pawns", pawns), ("dice", dice)):
+        board(pictured(sea(), WIDE * FINE, HIGH * FINE, 50))
+    for name, draw in (("rides", rides), ("pawns", pawns), ("dice", dice), ("slips", slips)):
         if name in asked:
             draw()
     if "slips" in asked:
-        shots.append((RES / "drawable-nodpi/slipframes.webp", slips(), (SLIP_WIDE, 3 * SLIP_HIGH), 76))
-        shots.append((CARDS / "escalators.webp", escalators_back(), (480, 288), 78))
-        shots.append((CARDS / "eels.webp", eels_back(), (480, 288), 78))
-
-    with sync_playwright() as play, tempfile.TemporaryDirectory() as folder:
-        browser = play.chromium.launch()
-        for file, drawn, (wide, high), quality in shots:
-            page, png = Path(folder) / "page.html", Path(folder) / "shot.png"
-            page.write_text(f'<meta charset="utf-8"><style>body {{ margin: 0 }} svg {{ display: block }}</style>{drawn}')
-            tab = browser.new_page(viewport={"width": wide, "height": high})
-            tab.goto(page.as_uri())
-            tab.screenshot(path=png, omit_background=True)
-            tab.close()
-            subprocess.run(["cwebp", "-quiet", "-m", "6", "-q", str(quality), "-sharp_yuv", str(png), "-o", str(file)], check=True)
-        browser.close()
+        for name, back in (("escalators", escalators_back()), ("eels", eels_back())):
+            (CARDS / f"{name}.webp").write_bytes(pictured(back, 480, 288, 60))
 
 
 main()

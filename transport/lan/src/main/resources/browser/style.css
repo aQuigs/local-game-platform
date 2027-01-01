@@ -2171,7 +2171,7 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 .slip:is(.RULED, .INKED) b { display: grid; place-items: center; flex: none; height: calc(var(--card) * .13); font-size: calc(var(--card) * var(--size)); font-weight: 400; }
 .slip.RULED b { color: #5b2a86; }
 /* In a frame, with a note at its foot, as the app's FramedFace */
-.card.slip.framed { padding: calc(var(--card) * .08) calc(var(--card) * .1); background: url(slipframes.webp) 0 0 / 100% 300%; line-height: 1.15; }
+.card.slip.framed { padding: calc(var(--card) * .08) calc(var(--card) * .1); background: url(slipframes.svg) 0 0 / 100% 300%; line-height: 1.15; }
 .card.slip.SCALES { background-position: 0 50%; }
 .card.slip.KELP { background-position: 0 100%; }
 .slip.framed b { order: 1; font-weight: 500; }

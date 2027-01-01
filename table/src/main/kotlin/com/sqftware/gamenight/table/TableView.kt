@@ -397,7 +397,7 @@ enum class PrintedBoard(val columns: Int, val rows: Int, val isFramed: Boolean =
     STRATEGO_LAKE_FOR_FOUR(200, 200, isFramed = false, abreast = 16, isDrawn = true),
 
     /** A path of red squares that winds up through the sea from START to FINISH, and bare table under it for three packs of cards and the dice. */
-    EELS(240, 280, isFramed = false, abreast = 12),
+    EELS(240, 280, isFramed = false, isDrawn = true),
 }
 
 /** Where something lies on a picture of a board, which shows through. */

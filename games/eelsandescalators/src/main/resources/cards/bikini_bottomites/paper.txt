@@ -1,0 +1,12 @@
+#161a28
+bikini_bottomites/gary frame,sky
+bikini_bottomites/jellyfish frame,sky
+bikini_bottomites/krabs frame,sky
+bikini_bottomites/larry frame,sky
+bikini_bottomites/patrick frame,sky
+bikini_bottomites/pearl frame,sky
+bikini_bottomites/plankton frame,sky
+bikini_bottomites/puff frame,sky
+bikini_bottomites/sandy frame,sky
+bikini_bottomites/spongebob frame,sky
+bikini_bottomites/squidward frame,sky

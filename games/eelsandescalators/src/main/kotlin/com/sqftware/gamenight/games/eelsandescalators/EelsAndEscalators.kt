@@ -47,6 +47,7 @@ object EelsAndEscalators : Game<EelsState> {
     override val usualMost = BOX
     override val options = listOf(show, youLose, long, exact, threes, clock)
     override val category = GameCategory.BOARD
+    override val isNiche = true
     override val wire = 308
     override val hasHands = true
 

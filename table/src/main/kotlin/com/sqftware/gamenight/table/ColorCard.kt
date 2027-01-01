@@ -145,7 +145,7 @@ enum class Deck(
     BIKINI_BOTTOM(isAllFace = true, back = ScannedCard(CardSet.BIKINI_BOTTOMITES, "bikini_bottom", "Bikini Bottom", isWide = true)),
     ESCALATORS(isAllFace = true, back = ScannedCard(CardSet.BIKINI_BOTTOMITES, "escalators", "Escalators", isWide = true)),
     EELS(isAllFace = true, back = ScannedCard(CardSet.BIKINI_BOTTOMITES, "eels", "Eels", isWide = true)),
-    BIKINI_BOTTOMITES(isAllFace = true, back = ScannedCard(CardSet.BIKINI_BOTTOMITES, "back", "Character")),
+    BIKINI_BOTTOMITES(isAllFace = true),
 }
 
 enum class CardColor {
