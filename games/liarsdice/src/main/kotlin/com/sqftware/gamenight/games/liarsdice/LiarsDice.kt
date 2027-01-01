@@ -64,7 +64,7 @@ data class LiarsDiceState(
  * than the last, until someone calls it a lie. Whoever is wrong loses a die, and the last seat with any wins.
  */
 object LiarsDice : Game<LiarsDiceState> {
-    val diceOption = RuleOption.Pick("liarsdice.dice", "Dice each", choices = listOf(3, 4, 5, 6), default = 5)
+    val diceOption = RuleOption.Pick("liarsdice.dice", "Dice each", choices = (15 downTo 3).toList(), default = 5, most = (7..15).associateWith { MOST_DICE / it })
     val wildOption = RuleOption.Switch("liarsdice.wild", "1s are wild", default = true)
     val onesOption = RuleOption.Switch("liarsdice.ones", "Bids on 1s", default = false, onlyWith = { it[wildOption] })
     val spotOnOption = RuleOption.Switch("liarsdice.spoton", "Bids can be called spot on", default = false)
@@ -85,6 +85,9 @@ object LiarsDice : Game<LiarsDiceState> {
     internal val roll = Move.Say("Roll the dice")
 
     private const val WILD = 1
+
+    /** As many as the most players have with six each. Every bid that can be made is in one message to each phone, which takes no more than those on some 400. */
+    private const val MOST_DICE = MOST_SEATED * 6
 
     override fun howToPlay(rules: Rules): List<Lesson> = lessons(rules)
 

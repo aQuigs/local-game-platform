@@ -17,6 +17,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.line
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.outcomeOf
+import com.sqftware.gamenight.table.playedBy
 import com.sqftware.gamenight.table.results
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -51,7 +52,15 @@ class LiarsDiceTest : GameContract<LiarsDiceState>(LiarsDice) {
     @Test
     fun everyoneStartsWithAsManyDiceAsTheHouseRuleSays() {
         assertEquals(listOf(5, 5, 5), LiarsDice.start(3, Rules.DEFAULT, seed = 1).held)
-        assertEquals(listOf(6, 6), LiarsDice.start(2, Rules.DEFAULT.with(LiarsDice.diceOption, 6), seed = 1).held)
+        assertEquals(listOf(15, 15), LiarsDice.start(2, Rules.DEFAULT.with(LiarsDice.diceOption, 15), seed = 1).held)
+    }
+
+    @Test
+    fun aCrowdWithTooManyDiceForEveryPhoneToBeToldOfTheBidsHasAsManyAsItCan() {
+        fun dice(players: Int, each: Int) = Rules.DEFAULT.with(LiarsDice.diceOption, each).playedBy(LiarsDice, players)[LiarsDice.diceOption]
+
+        assertEquals(listOf(15, 14, 6), listOf(16, 17, 40).map { dice(it, each = 15) })
+        assertEquals(5, dice(players = 40, each = 5))
     }
 
     @Test

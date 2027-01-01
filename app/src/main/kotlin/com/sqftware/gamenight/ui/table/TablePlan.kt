@@ -82,11 +82,11 @@ private const val LOOSE_APART = 0.28f
 /** The room a heap takes, in card widths. */
 internal val HeapSize = Size(1.9f, 2f)
 
-/** More pieces than this that cannot overlap, at one of several seats across the table, lie in two rows, which are so far apart, in widths of one. */
+/** More pieces than this that cannot overlap, at one of several seats across the table, lie in rows, which are so far apart, in widths of one. */
 private const val MOST_IN_ROW = 3
 internal const val ROWS_APART = 0.12f
 
-/** More than this that are to choose from in the middle lie in rows of at most so many. */
+/** More than this that are to choose from in the middle, or dice at a seat with the width of the table, lie in rows of at most so many. */
 private const val MOST_TO_CHOOSE = 8
 
 /** So many piles that everyone plays to make a row, and more lie in rows of no fewer. */
@@ -227,7 +227,7 @@ data class Spot(
     val shows: Float get() = if (rows > 1) minOf(rowStep, look.aspect) else look.aspect
 
     /** As it lies at one of several seats across the table. */
-    fun crowded() = copy(rows = if (!isAllFace || shown.size <= MOST_IN_ROW) 1 else if (isAllFaceCards) rowsOf(MOST_IN_ROW) else 2)
+    fun crowded() = copy(rows = if (!isAllFace || shown.size <= MOST_IN_ROW) 1 else if (isAllFaceCards || pile.kind.isRolled) rowsOf(MOST_IN_ROW) else 2)
 
     /** How far its own piece is turned, which between chains may lie along them. */
     val turn: Float get() = if (chains.isEmpty() || (pile.pieces.lastOrNull() as? Domino).isAcross) 0f else -90f
@@ -237,6 +237,9 @@ data class Spot(
 
     /** As it lies in the middle of the table, in as many rows as leave each piece to choose from large enough to tell from the rest. */
     fun laidOut() = if (isAllFace && isToChoose) copy(rows = rowsOf(MOST_TO_CHOOSE)) else this
+
+    /** As it lies at the near seat, or the only one across the table. */
+    fun uncrowded() = if (pile.kind.isRolled) copy(rows = rowsOf(MOST_TO_CHOOSE)) else this
 
     private fun rowsOf(most: Int) = maxOf((shown.size + most - 1) / most, 1)
 
@@ -567,7 +570,13 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
             // Beside a board, small as they are, a name would run into the next seat's, and over a grid those of the near seat's piles tell what they are
             val isNameless = isInRow && board != null || isInGrid || isByGrid && spot.stacked
 
-            (if (fanned || seat == near || far.size == 1) spot.copy(fanned = fanned) else spot.crowded()).copy(isNameless = isNameless, owner = seat.takeIf { isInGrid })
+            val laid = when {
+                fanned -> spot.copy(fanned = true)
+                seat == near || far.size == 1 -> spot.uncrowded()
+                else -> spot.crowded()
+            }
+
+            laid.copy(isNameless = isNameless, owner = seat.takeIf { isInGrid })
         }
 
         // The place of one who has played nothing yet, over their name

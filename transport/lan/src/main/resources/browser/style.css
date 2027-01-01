@@ -2176,8 +2176,25 @@ symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
 .dice strong { align-self: center; margin-right: 8px; font-size: 2rem; font-weight: 500; white-space: nowrap; }
 .far:has(:where(.seat):nth-child(2)):has(.dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 12px)); }
 .far.far:has(> .seat-row .dice) { --card: min(calc(var(--base) * .78), calc((100vw - 40px) / var(--seats) / 3 - 8px)); }
-.far:has(:where(.seat):nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc(var(--card) * 3 + var(--gap) * 2); }
+.far:has(:where(.seat):nth-child(2)) .dice .cards { flex-wrap: wrap; justify-content: center; gap: var(--gap); width: calc((var(--card) + var(--gap)) * var(--in-row, 3) - var(--gap)); }
 .far:has(:where(.seat):nth-child(2)) .dice .slot { width: var(--card); }
+/* As wide as a row of them, if that is wider than other seats in a row that scrolls */
+.far:has(> .seat-row .dice .slot:nth-child(3)) .seat { flex-basis: max(min(var(--base) * 2.7, (100vw - 40px) / var(--seats)), (var(--card) + var(--gap)) * var(--in-row, 3) + 6px); }
+/* More than six at any other seat are as wide as fits, and more than eight lie in two rows in an upright window, as in the app */
+:is(.near, .far .seat:only-child) .dice.row:has(.slot:nth-child(7)) {
+    --full: var(--card);
+    --in-row: var(--count);
+    .cards { --card: min(var(--full), (100vw - 40px) / var(--in-row) - var(--gap)); flex-wrap: wrap; justify-content: center; gap: var(--gap); max-width: calc((var(--card) + var(--gap)) * var(--in-row)); }
+    .slot { width: var(--card); }
+    @media (orientation: portrait) { &:has(.slot:nth-child(9)) { --in-row: calc((var(--count) + 1) / 2); } }
+}
+/* In rows of three, more than six at one of several seats would take the height that a phone on its side does not have */
+@media (orientation: landscape) and (max-height: 480px) {
+    .far.far:has(:where(.seat):nth-child(2)):has(.dice .slot:nth-child(7)) {
+        --in-row: 5;
+        --card: min(24px, (100vw - 40px) / var(--seats) / 5 - 8px);
+    }
+}
 
 .card.domino, .dominoes .card.empty { height: calc(var(--card) * 2); border-radius: calc(var(--card) * .14); }
 .card.domino { flex: none; border: 1px solid var(--domino-edge); background: linear-gradient(135deg, var(--domino-light), var(--domino-dark)); color: var(--domino-spot); }

@@ -391,10 +391,11 @@ class TablePlanTest {
 
     private fun dice(seat: Seat, count: Int) = PileView(PileId("dice", seat), "", PileLayout.ROW, List(count) { null }, kind = PieceKind.DIE)
 
+    /** Those of so many [players], the near one's first, with so many dice each. */
+    private fun spots(players: Int, count: Int) = plan(*seats(players).map { dice(it, count) }.toTypedArray(), players = players).run { nearTable.groups + farTable.groups }.map { it.spots.single() }
+
     @Test
     fun manyDiceAtOneOfSeveralSeatsAcrossTheTableLieInTwoRowsWithTheShortOneInTheMiddle() {
-        fun spots(players: Int, count: Int) = plan(*seats(players).map { dice(it, count) }.toTypedArray(), players = players).run { nearTable.groups + farTable.groups }.map { it.spots.single() }
-
         val (near, far) = spots(players = 3, count = 5)
         assertEquals(listOf(3, 5), listOf(far.places, near.places))
         assertEquals(listOf(Offset(0f, 0f), Offset(1f, 0f), Offset(2f, 0f), Offset(0.5f, 1f), Offset(1.5f, 1f)), (0..4).map(far::inRows))
@@ -403,6 +404,15 @@ class TablePlanTest {
 
         assertEquals("few enough for one row", 3, spots(players = 3, count = 3).last().places)
         assertEquals("the only seat across the table", 5, spots(players = 2, count = 5).last().places)
+    }
+
+    @Test
+    fun aHandfulOfDiceAtASeatLiesInRowsShortEnoughToReadThem() {
+        fun rows(players: Int, count: Int) = spots(players, count).map { it.places to it.rows }
+
+        assertEquals(listOf(8 to 2, 3 to 5, 3 to 5), rows(players = 3, count = 15))
+        assertEquals("the only seat across the table", listOf(8 to 2, 8 to 2), rows(players = 2, count = 15))
+        assertEquals("few enough for one row", listOf(8 to 1, 8 to 1), rows(players = 2, count = 8))
     }
 
     @Test
