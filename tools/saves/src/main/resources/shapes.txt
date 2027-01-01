@@ -1350,7 +1350,7 @@ rules.kickback kickback.decks=1 kickback.decks=2 kickback.decks=3 kickback.decks
 rules.kingsinthecorner kings.hand=5 kings.hand=7 kings.hand=10 kings.drawIfIdle=false kings.drawIfIdle=true showMoves=false showMoves=true
 rules.knockoutwhist whist.cards=5 whist.cards=7 whist.cards=10 whist.winnerNames=false whist.winnerNames=true
 rules.labyrinth labyrinth.rounds=1 labyrinth.rounds=3 labyrinth.rounds=5
-rules.liarsdice liarsdice.dice=3 liarsdice.dice=4 liarsdice.dice=5 liarsdice.dice=6 liarsdice.wild=false liarsdice.wild=true liarsdice.ones=false liarsdice.ones=true liarsdice.spoton=false liarsdice.spoton=true
+rules.liarsdice liarsdice.dice=15 liarsdice.dice=14 liarsdice.dice=13 liarsdice.dice=12 liarsdice.dice=11 liarsdice.dice=10 liarsdice.dice=9 liarsdice.dice=8 liarsdice.dice=7 liarsdice.dice=6 liarsdice.dice=5 liarsdice.dice=4 liarsdice.dice=3 liarsdice.wild=false liarsdice.wild=true liarsdice.ones=false liarsdice.ones=true liarsdice.spoton=false liarsdice.spoton=true
 rules.life life.officer=false life.officer=true life.tiles=false life.tiles=true
 rules.magicalathlete magicalathlete.tracks=0 magicalathlete.tracks=1 magicalathlete.tracks=2 magicalathlete.draft=false magicalathlete.draft=true magicalathlete.double=2 magicalathlete.double=3
 rules.mahjong mahjong.least=0 mahjong.least=1 mahjong.least=3 mahjong.rounds=1 mahjong.rounds=4 mahjong.flowers=false mahjong.flowers=true mahjong.stays=false mahjong.stays=true
