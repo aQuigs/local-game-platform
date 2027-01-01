@@ -156,6 +156,8 @@ object Shithead : CardGame<ShitheadState> {
         Due.BLIND_CARD -> state.copy(due = null).withTheBlindCardPlayedBy(checkNotNull(state.turn))
     }
 
+    override fun isStudied(state: ShitheadState) = false
+
     override fun outcome(state: ShitheadState): Outcome? {
         val holding = seats(state.players) - state.out
 

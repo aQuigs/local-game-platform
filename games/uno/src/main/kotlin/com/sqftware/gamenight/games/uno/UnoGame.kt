@@ -219,6 +219,8 @@ abstract class UnoGame : DeckGame<UnoState, ColorCard> {
         }
     }
 
+    override fun isStudied(state: UnoState) = false
+
     override fun outcome(state: UnoState): Outcome? = with(state) {
         when {
             stage != Stage.OVER -> null

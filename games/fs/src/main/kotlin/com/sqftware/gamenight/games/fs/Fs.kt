@@ -312,6 +312,8 @@ object Fs : DeckGame<FsState, Piece> {
         else -> able intersect setOf(state.toAct)
     }
 
+    override fun isStudied(state: FsState) = true
+
     override fun outcome(state: FsState): Outcome? = if (state.isOver) placedByHighest(state.players) { state.halves(it) } else null
 
     override val stats: Stats<FsState> = Stats(

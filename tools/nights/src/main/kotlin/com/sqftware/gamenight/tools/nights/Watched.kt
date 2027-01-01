@@ -95,7 +95,7 @@ internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
         val outcome = game.outcome(step.state)
         val premoves = if (outcome == null && seat !in toAct) game.premoves(step.state, seat) else emptyList()
 
-        Snapshot(version, seen, offered, offeredAt.at(version).getValue(seat).since, toAct, outcome, promptedSince, atOnce = atOnce, premoves = premoves)
+        Snapshot(version, seen, offered, offeredAt.at(version).getValue(seat).since, toAct, outcome, promptedSince, atOnce = atOnce, premoves = premoves, isStudied = isStudied(step))
     }
 
     private fun seen(version: Int, seat: Seat) = steps.getValue(version).let { view(it, seat).copy(bankrolls = bankrolls(it.state)) }
@@ -110,8 +110,10 @@ internal class Deal<S>(val game: Game<S>, players: Int, rules: Rules) {
     /** What someone without a seat is shown, which holds what was shown of each version before it. */
     @Synchronized
     fun watching(version: Int): Snapshot? = steps[version]?.let { step ->
-        Snapshot(version, watchedView(version), emptyList(), offeredSince = 0, toAct(version), game.outcome(step.state))
+        Snapshot(version, watchedView(version), emptyList(), offeredSince = 0, toAct(version), game.outcome(step.state), isStudied = isStudied(step))
     }
+
+    private fun isStudied(step: Step<S>) = game.outcome(step.state) == null && game.isStudied(step.state) == true
 
     /** What [make] makes of what those watching are shown at [version], made once for however many of them are told it. */
     @Synchronized
@@ -207,6 +209,8 @@ internal class Watched<S>(val game: Game<S>) : Game<Step<S>> {
     }
 
     override fun isContested(state: Step<S>) = game.isContested(state.state)
+
+    override fun isStudied(state: Step<S>) = game.isStudied(state.state)
 
     override fun premoves(state: Step<S>, seat: Seat) = game.premoves(state.state, seat)
 

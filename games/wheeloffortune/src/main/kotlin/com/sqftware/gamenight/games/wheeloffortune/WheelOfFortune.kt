@@ -211,6 +211,8 @@ object WheelOfFortune : Stocked<WheelState> {
         else -> 700.milliseconds
     }
 
+    override fun isStudied(state: WheelState) = state.isBonus
+
     override fun timer(state: WheelState) = TO_SOLVE.takeIf { state.isBonus && state.phase == Phase.SOLVING }
 
     override fun timeUp(state: WheelState) = state.over("The prize was ${state.prize.dollars}.", Sound.TIME_UP)

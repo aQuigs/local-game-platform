@@ -710,3 +710,4 @@
 306 PileView liked:list<Int>?= likes:map<Int,Int>=
 306 like isLiked:Boolean= pile:PileId position:Int
 306 type like
+307 FromHost.showing isStudied:Boolean=

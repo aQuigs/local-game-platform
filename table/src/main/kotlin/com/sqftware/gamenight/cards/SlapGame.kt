@@ -146,6 +146,8 @@ abstract class SlapGame<S> : CardGame<S> {
 
     override fun clocked(state: S, seat: Seat, took: Duration): S = withSlaps(state, slaps(state).clocked(seat, took))
 
+    override fun isStudied(state: S) = true
+
     /** Once a pile has been slapped, the slaps that were beaten to it are still to be timed. */
     final override fun isContested(state: S) = slaps(state).run { if (pile.isEmpty()) times != null else isSlappable(state) }
 

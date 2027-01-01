@@ -181,6 +181,8 @@ object HotHoops : Game<HoopsState> {
     override fun choices(state: HoopsState, seat: Seat): List<Choice<HoopsState>> =
         if (state.isPlaying) listOf(pull.then(prompt = state.hasLoaded(seat.index)) { state.pulled(seat.index, it) }) else emptyList()
 
+    override fun isStudied(state: HoopsState) = false
+
     // Alone nobody races, so what happens by itself is paced for anyone watching
     override fun isContested(state: HoopsState) = state.players > 1
 

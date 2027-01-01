@@ -303,6 +303,8 @@ a { color: var(--gold); }
 .asking p { margin: 0; color: var(--soft); }
 .asking .out { border-color: transparent; color: #ffb4ab; }
 @keyframes appear { from { opacity: 0; visibility: hidden; } }
+/* All but the marks is hidden, and keeps its place */
+.veiled > :not(header, .turn-rim, .over), .veiled > header > span { visibility: hidden; }
 .holding { pointer-events: none; }
 .holding p { margin: 0; text-align: center; }
 .countdown { font-size: 3.5rem; font-variant-numeric: tabular-nums; }

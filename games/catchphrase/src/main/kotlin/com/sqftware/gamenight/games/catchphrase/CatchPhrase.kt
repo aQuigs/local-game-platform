@@ -145,6 +145,8 @@ object CatchPhrase : Game<CatchPhraseState> {
 
     override fun waitingOn(state: CatchPhraseState, able: Set<Seat>) = able.filterTo(mutableSetOf()) { it == state.holder }
 
+    override fun isStudied(state: CatchPhraseState) = true
+
     override fun timer(state: CatchPhraseState) = state.pace?.run { seconds.random(Random(state.seed + state.round * Pace.entries.size + ordinal)).seconds }
 
     override fun showsTimer(state: CatchPhraseState) = false

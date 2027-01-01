@@ -141,11 +141,11 @@ class HeldUpTableTest {
         compose.onNodeWithText("Pause or end game").assertDoesNotExist()
     }
 
-    /** A table of three that holds for Bea, who is away, as [role] sees it. */
+    /** A table of three that is studied and holds for Bea, who is away, as [role] sees it. */
     private fun held(role: Role): WrittenLink {
         val table = HandTable(players = 3)
         val link = WrittenLink(table.me, table.view(hand = "3C 7H 7S"))
-        link.snapshots.value = link.snapshots.value.copy(hold = Hold(setOf(Seat(1))))
+        link.snapshots.value = link.snapshots.value.copy(hold = Hold(setOf(Seat(1))), isStudied = true)
 
         compose.setContent { GameNightTheme { TableScreen(table.players.map { it.copy(away = it.seat == Seat(1)) }, listOf(link), role, "War", Guide()) } }
         compose.mainClock.advanceTimeBy(1_000)
@@ -180,6 +180,48 @@ class HeldUpTableTest {
         link.snapshots.value = link.snapshots.value.copy(hold = null)
         compose.mainClock.advanceTimeBy(200)
         compose.onNodeWithText("Going on in").assertDoesNotExist()
+    }
+
+    // As it is read out, which what is hidden is not
+    private val card get() = compose.onNodeWithContentDescription("three of clubs", substring = true)
+
+    @Test
+    fun aStudiedTableIsCoveredWhileItHoldsAndSeenAgainInTheSecondsBeforeItGoesOn() {
+        val link = held(host)
+        card.assertDoesNotExist()
+        compose.onNodeWithContentDescription("Menu").assertIsDisplayed()
+
+        link.snapshots.value = link.snapshots.value.copy(hold = Hold(emptySet(), Timer(3.seconds, TimeSource.Monotonic.markNow() + 2_900.milliseconds)))
+        compose.mainClock.advanceTimeBy(200)
+        card.assertExists()
+    }
+
+    @Test
+    fun aStudiedTableIsCoveredWhileItsHostIsAskedWhetherToPauseIt() {
+        val link = held(host)
+        link.snapshots.value = link.snapshots.value.copy(hold = null)
+        compose.mainClock.advanceTimeBy(200)
+        card.assertExists()
+
+        compose.tap("Menu")
+        compose.tap("Pause or end game")
+        card.assertDoesNotExist()
+
+        compose.inDialog("Keep playing").performClick()
+        compose.mainClock.advanceTimeBy(200)
+        card.assertExists()
+    }
+
+    @Test
+    fun aStudiedTableIsCoveredOnThePhoneThatLostItsLine() {
+        val link = held(guest(returning = true))
+        link.snapshots.value = link.snapshots.value.copy(hold = null)
+        compose.mainClock.advanceTimeBy(200)
+        card.assertDoesNotExist()
+        compose.onNodeWithText("Reconnecting…").assertIsDisplayed()
+
+        compose.onNodeWithText("Leave").performClick()
+        compose.onNodeWithText("Leave Ann's table?").assertExists()
     }
 
     @Test

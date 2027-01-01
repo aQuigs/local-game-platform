@@ -158,6 +158,8 @@ object Boggle : Game<BoggleState> {
         )
     }
 
+    override fun isStudied(state: BoggleState) = true
+
     override fun isContested(state: BoggleState) = false
 
     /** Whoever is done may still find another, but nobody waits for that. */

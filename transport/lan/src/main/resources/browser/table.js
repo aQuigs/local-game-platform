@@ -285,8 +285,11 @@ function lastBeside(buttons, match) {
     });
 }
 
+/** Whether the table is covered, for nobody to study it for free, as the app's `Snapshot.isCovered`. */
+const isCovered = ({ hold, isStudied }, aside) => isStudied && (aside || hold && !hold.goesOn);
+
 /** Any game's table, with this seat nearest and the others across from it, its hand sorted by `order`, its notebook open if there are `notes`, and what it has `told` to look back on. */
-export function table({ place, showing, returning, nudges = {}, chat }, offer, { order, isAside, looked, notes, reading: read, told, played: sent, opened, draft }, act) {
+export function table({ place, showing, returning, nudges = {}, chat }, offer, { order, isAside, isLeaving, looked, notes, reading: read, told, played: sent, opened, draft }, act) {
     const named = (words) => namedAmong(place.players, words);
 
     const lettered = initials(place.players);
@@ -861,12 +864,17 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         return score && !others.length && h('small', {}, score);
     }
 
-    /** Who a game that holds is waiting for, or the seconds until it goes on, over a table that is still touched around it. */
+    const covered = isCovered(showing, returning || isLeaving);
+
+    /**
+     * Who a game that holds is waiting for, or the seconds until it goes on, over a table that is still touched around it unless it is covered. As in the app,
+     * a seat's own lost line comes before a hold it knows of only as it was then, and is said here only where the table, which says it too, is covered.
+     */
     function held() {
         const { awaiting = [], goesOn } = showing.hold ?? {};
-        const said = goesOn ? [h('p', {}, 'Going on in'), h('p', { class: 'countdown', ...timed(goesOn) })] : awaiting.length && [h('h1', {}, offlineOf(awaiting.map((seat) => place.players[seat]))), h('p', {}, 'The game goes on once they’re back.')];
+        const said = returning ? covered && h('h1', {}, 'Reconnecting…') : goesOn ? [h('p', {}, 'Going on in'), h('p', { class: 'countdown', ...timed(goesOn) })] : awaiting.length && [h('h1', {}, offlineOf(awaiting.map((seat) => place.players[seat]))), h('p', {}, 'The game goes on once they’re back.')];
 
-        return said && h('div', { class: 'over ending holding' }, h('section', { class: 'sheet' }, said));
+        return said && h('div', { class: 'over ending holding' }, h('section', { class: 'sheet', role: 'status' }, said));
     }
 
     function result() {
@@ -939,8 +947,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
     const replay = showing.hasLastMove !== undefined && h('button', { class: 'replays', 'aria-label': 'Replay the last move', title: 'Replay the last move', onclick: act.replay, disabled: returning || Boolean(showing.hold) || !showing.hasLastMove });
     const header = h('header', {}, h('strong', {}, place.game), h('span', { style: style({ letters: factsOf().length }) }, !isRead && factsOf()), chatButton(chat, act), view.notebook && h('button', { onclick: act.note }, 'Notebook'), replay, place.guide && h('button', { class: 'guides', 'aria-label': 'How to play', onclick: readGuide, disabled: pays && returning }, h('i', {}, 'How to play')), settingsButton(act), h('button', { onclick: act.leave }, 'Leave'));
     const over = [
-        // As in the app, a seat's own lost line comes before a hold it knows of only as it was then
-        !returning && held(),
+        held(),
         showing.places && !isAside && !showing.isReplay && result(),
         showing.isReplay && h('div', { class: 'over replaying', onclick: act.replay }, h('button', { class: 'main', 'aria-label': 'End the replay' }, 'Replay ✕')),
         read === 'told' && overAll('What happened', h('div', { class: 'guide' }, told.map((notice) => h('p', {}, spoken(place.players, notice)))), act.read),
@@ -955,11 +962,11 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
     const seatRows = Math.ceil(far.length / MOST_ABREAST);
     const farSeats = far.map((seat) => h('div', { class: `seat ${seat === up && !others.length ? 'up' : ''}` }, seatName(seat), group(pilesOf(seat.seat, ['seat'])), !grid.length && group(pilesOf(seat.seat, ['middle']), 'middle')));
 
-    if (looming) return h('div', { class: 'loom' }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
+    if (looming) return h('div', { class: `loom ${covered ? 'veiled' : ''}` }, rim, header, loom(looming, view.board, { drawn: board(), told: said, buttons: buttons(), hint: returning ? 'Reconnecting…' : offline || watching && 'Watching' }), over);
 
     const ways = act.isExample ? [] : waysToTurn(view.board);
 
-    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''} ${offer.isPending ? 'pending' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
+    return h('div', { class: `table ${isCrowded ? 'crowded' : ''} ${view.board ? 'pictured' : ''} ${hasOwnCards ? 'own-cards' : ''} ${offer.isPending ? 'pending' : ''} ${covered ? 'veiled' : ''}`, 'data-match': showing.match, style: view.ticks && style({ ticks: `${view.ticks}ms` }) },
         rim, header,
         view.sheet ? scoreSheet(view.sheet) : lanes.length ? h('section', { class: 'lanes', style: `--tall: ${tallOf(lanes.map(partedOf))}` }, inLanes()) : !matOf(mats, place.seat) && h('section', { class: 'far', style: style({ seats: isInRow ? IN_VIEW : far.length, abreast: Math.ceil(far.length / seatRows) }) },
             isInRow ? h('div', { class: 'seat-row', 'data-to': placeIn(far) }, farSeats) : farSeats),

@@ -98,6 +98,8 @@ object FourSouls : Game<Table> {
     }
 
     override fun waitingOn(state: Table, able: Set<Seat>) = state.waitsFor
+    override fun isStudied(state: Table) = state.seconds != null
+
     override fun isContested(state: Table) = state.isOpen
 
     override fun onward(state: Table) = if (state.isShowing) state.sawIt().settled() else null

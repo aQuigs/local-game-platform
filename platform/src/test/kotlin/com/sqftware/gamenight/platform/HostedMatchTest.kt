@@ -32,8 +32,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HostedMatchTest {
@@ -46,6 +48,7 @@ class HostedMatchTest {
     private val onTheClock = object : Game<Countdown.State> by Countdown {
         override fun timer(state: Countdown.State) = if (state.left > 2) 3.minutes else null
         override fun timeUp(state: Countdown.State) = state.copy(left = 2)
+        override fun isStudied(state: Countdown.State) = true
     }
 
     @Test
@@ -294,10 +297,15 @@ class HostedMatchTest {
         var away = emptySet<Seat>()
         val match = HostedMatch(Match.start(onTheClock, players = 2, Rules.DEFAULT, seed = 1), clock, pace = { _, next -> due += next }, away = { away })
         val onTurn = match.links[1]
+        suspend fun areCovered(aside: Boolean) = (match.links + match.watching).map { it.snapshots.first().isCovered(aside) }.distinct().single()
+
+        assertFalse(areCovered(aside = false))
+        assertTrue("for nobody to study it while away", areCovered(aside = true))
 
         clock += 1.minutes
         away = setOf(Seat(1))
         match.awayChanged()
+        assertTrue(areCovered(aside = false))
         clock += 10.minutes
         due.removeFirst()()
         onTurn.take(2, seen = 0)
@@ -311,6 +319,7 @@ class HostedMatchTest {
         away = emptySet()
         match.awayChanged()
         assertEquals(Hold(emptySet(), Timer(COUNTDOWN, clock.markNow() + COUNTDOWN)), onTurn.snapshots.first().hold)
+        assertFalse("to look back at it", areCovered(aside = false))
 
         due.removeFirst()()
         val going = onTurn.snapshots.first()
@@ -320,6 +329,17 @@ class HostedMatchTest {
         assertEquals("with the time it had left", 1.minutes, -checkNotNull(going.timer).end.elapsedNow())
         due.removeFirst()()
         assertEquals(2, onTurn.snapshots.first().left)
+    }
+
+    @Test
+    fun aTableThatNobodyGainsByStudyingIsInViewWhileItHolds() = runBlocking {
+        val toy = object : Game<Countdown.State> by onTheClock {
+            override fun isStudied(state: Countdown.State) = false
+        }
+        val held = HostedMatch(Match.start(toy, players = 2, Rules.DEFAULT, seed = 1), away = { setOf(Seat(1)) }).links[0].snapshots.first()
+
+        assertEquals(Hold(setOf(Seat(1))), held.hold)
+        assertFalse(held.isCovered(aside = true))
     }
 
     @Test

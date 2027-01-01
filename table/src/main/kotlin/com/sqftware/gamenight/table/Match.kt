@@ -28,6 +28,8 @@ data class Snapshot(
     /** The one of them that its player has set aside, which no device but their own is told. */
     val queued: Premove? = null,
     val hold: Hold? = null,
+    /** As [Game.isStudied]. Never once it is over, and an older host never says. */
+    val isStudied: Boolean = false,
     /** How each seat's hand lies that [PileView.isHandled] and has any cards, alike for everyone. */
     val handled: Map<Seat, Handling> = emptyMap(),
     /** The version to show the last move again from, just before it was made, and how far into the match this one comes as that is shown. Null in a game that is not [replayed][Game.isReplayed]. */
@@ -44,6 +46,12 @@ data class Snapshot(
     val raced: Set<Move> get() = prompted.keys
 
     val isAhead: Boolean get() = unsure != null
+
+    /**
+     * Whether the table is covered, for nobody to [study][isStudied] it for free: while it waits for someone to be back, and while its player is [aside], by
+     * a line that is down or to say whether to pause or leave, though time runs on then. Not in the seconds before it goes on, which are to look back at it.
+     */
+    fun isCovered(aside: Boolean): Boolean = isStudied && (aside || hold != null && hold.goesOn == null)
 
     /**
      * What its seat's screen shows on making [move] against the version numbered [seen], until the host answers: the table as the gesture
@@ -193,6 +201,8 @@ class Match<S> private constructor(
     /** Whether a seat that cannot move now loses by it, as its time runs out or others race it. Not while a result waits, which goes on without whoever is gone. */
     val isRealTime: Boolean get() = isRace || ready.isEmpty() && timer != null
 
+    private val isStudied: Boolean get() = outcome == null && game.isStudied(state) == true
+
     /** As [Game.isReplayed]. */
     val isReplayed: Boolean get() = game.isReplayed
 
@@ -271,7 +281,7 @@ class Match<S> private constructor(
         val offered = moves.getValue(seat)
         val promptedSince = if (isPrompted) offered.map { prompts.getValue(seat)[it]?.since } else emptyList()
 
-        return Snapshot(version, views[seat], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat], premoves = premoves[seat])
+        return Snapshot(version, views[seat], offered, offeredSince.getValue(seat), toAct, outcome, promptedSince, atOnce = atOnce[seat], premoves = premoves[seat], isStudied = isStudied)
     }
 
     /** [snapshot] for a player with some sense, who where moves are shown tries nothing else. */
@@ -282,7 +292,7 @@ class Match<S> private constructor(
      * What someone at the table without a seat is told, which has no moves. It holds what was shown of the match before, if that was watched,
      * so whoever runs a match for watchers has each one watched as it comes.
      */
-    val watching: Snapshot get() = Snapshot(version, watched, emptyList(), offeredSince = 0, toAct, outcome)
+    val watching: Snapshot get() = Snapshot(version, watched, emptyList(), offeredSince = 0, toAct, outcome, isStudied = isStudied)
 
     private fun view(seat: Seat): TableView {
         val view = shown[seat]

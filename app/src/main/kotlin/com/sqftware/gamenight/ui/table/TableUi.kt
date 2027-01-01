@@ -46,6 +46,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * What each seat has [chosen] or typed so far is kept there, if it is to outlast this table.
  * One that [isExample] is of a game that nobody here plays, whichever seat it is seen from.
  * Those the table waits on are nudged [onNudge], where any can be for now.
+ * All but its marks is hidden while it [isCovered].
  * The [notes] are those of its [Guide][com.sqftware.gamenight.platform.Guide].
  */
 data class TableUi(
@@ -73,6 +74,7 @@ data class TableUi(
     val chosen: MutableMap<Seat, Move>? = null,
     val notes: Map<String, List<String>> = emptyMap(),
     val onNudge: (() -> Unit)? = null,
+    val isCovered: Boolean = false,
 )
 
 /** What there is to read on the back of a [piece], if anything. */

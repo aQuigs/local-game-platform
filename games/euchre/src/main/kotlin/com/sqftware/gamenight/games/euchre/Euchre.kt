@@ -176,6 +176,8 @@ object Euchre : TrickGame<EuchreState>(partnered = true) {
     /** A deal out of turn may be called out while it goes out. */
     override fun canBeStopped(state: EuchreState) = state.dealing > 0
 
+    override fun isStudied(state: EuchreState) = false
+
     override fun outcome(state: EuchreState): Outcome? = if (state.scores.values.any { it >= state.rules[targetOption] }) state.scores.outcome() else null
 
     override val stats: Stats<EuchreState> = Stats(

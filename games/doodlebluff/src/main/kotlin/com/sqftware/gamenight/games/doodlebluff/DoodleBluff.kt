@@ -139,6 +139,8 @@ object DoodleBluff : Stocked<DoodleState> {
         Stage.READ, Stage.OVER -> emptyList()
     }
 
+    override fun isStudied(state: DoodleState) = true
+
     override fun timer(state: DoodleState) = when (state.stage) {
         Stage.DRAW -> state.rules[timeOption].seconds
         Stage.WRITE -> TO_WRITE

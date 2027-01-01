@@ -92,6 +92,8 @@ object WereDoomed : Stocked<DoomedState> {
     override fun waitingOn(state: DoomedState, able: Set<Seat>) =
         if (state.stage is Stage.Contribute && state.asks.isEmpty() && state.living.any { state.isHidden(it, Token.RESOURCE) }) emptySet() else state.awaited intersect able
 
+    override fun isStudied(state: DoomedState) = true
+
     /** Only who is first to the hourglass, and to what is looted. */
     override fun isContested(state: DoomedState) = state.stage == Stage.Flip || (state.asks.lastOrNull() as? Ask.Tokens)?.way == Way.LOOT
 
