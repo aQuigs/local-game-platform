@@ -69,6 +69,7 @@ import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Sketch
 import com.sqftware.gamenight.table.WordCard
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.pieces.Ink
 import com.sqftware.gamenight.ui.pieces.paint
 import com.sqftware.gamenight.ui.pieces.plastic
@@ -93,10 +94,10 @@ private val CardStock = Color(0xFFFBF5E2)
 /** What is drawn at a table, by the numbers of the sketches, and how to do more of one. */
 class Drawings(val all: State<Map<Int, Drawing>> = mutableStateOf(emptyMap()), val draw: (sketch: Int, more: List<Int>) -> Unit = { _, _ -> })
 
-/** These [pads], of which the first is the one to look at. The sand timer, what its owner draws with and any other pad are under it, or beside it in a place that [isWide]. */
-internal fun pads(pads: List<PileView>, isWide: Boolean): Whole {
+/** These [pads], of which the first is the one to look at. The sand timer, what its owner draws with and any other pad are under it, or beside it in a place that [isWide]. Nobody draws anymore once there is a list with them to read, and they [areRead]. */
+internal fun pads(pads: List<PileView>, isWide: Boolean, areRead: Boolean): Whole {
     // Whether they are to be drawn with now or not, for the sheet to stay where it is
-    val hasPens = pads.any { pad -> pad.pieces.any { it is Sketch && it.pens.isNotEmpty() } }
+    val hasPens = !areRead && pads.any { pad -> pad.pieces.any { it is Sketch && it.pens.isNotEmpty() } }
     val beside = BESIDE * pads.size + if (hasPens) PENS else 0f
 
     return Whole(if (isWide) 1 / (1 + beside) else 1 + UNDER, abreast = 0.7f) { pile, ui, _, modifier -> Pads(pile, ui, isWide, modifier) }
@@ -239,7 +240,7 @@ internal fun WordCardFace(card: WordCard, modifier: Modifier) = BoxWithConstrain
 
             Row(Modifier.fillMaxWidth(0.8f).then(ring).background(color.print, RoundedCornerShape(4.dp)).padding(width * 0.035f), Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
                 Text(mark.shown(), Modifier.weight(0.16f), style = TextStyle(Ink, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold), maxLines = 1)
-                Text(word.shown(), Modifier.weight(0.84f), style = TextStyle(Ink, fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, if (isChosen) 20.sp else 15.sp))
+                SizedText(word.shown(), Modifier.weight(0.84f), style = TextStyle(Ink, fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal), maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, if (isChosen) 20.sp else 15.sp))
             }
         }
     }

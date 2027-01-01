@@ -46,7 +46,7 @@ private val LuckState.isCrowd get() = rowsFor(seats.size) > 2
 internal fun LuckState.view(seat: Seat): TableView = TableView(
     (if (phase < Phase.READY) quiz(seat) else bigBoard(seat)) + seats.flatMap(if (isCrowd) ::tinyDesk else ::desk),
     notice,
-    listOfNotNull(Fact("Round", "${round + 1} of ${Slide.boards.size}"), Fact("Question", "${at % perRound + 1} of $perRound").takeIf { phase < Phase.READY }) + if (isCrowd) seats.flatMap(::told) else emptyList(),
+    listOfNotNull(Fact("Round", "${round + 1} of ${Slide.boards.size}"), Fact("Question", "${at % perRound + 1} of $perRound").takeIf { phase < Phase.READY }) + seats.flatMap(::told),
     board = PrintedBoard.STUDIO,
     ask = when (phase) {
         Phase.BUZZING -> "Buzz in if you know it"
@@ -118,9 +118,11 @@ private fun LuckState.bigBoard(seat: Seat): List<PileView> {
     }
 }
 
-/** What [tinyDesk] has no room for. */
+/** What [seat] has, as a desk among many is too small to read it on, and what a [tinyDesk] has no room for. */
 private fun LuckState.told(seat: Seat): List<Fact> = with(this[seat]) {
-    listOf("Spins" to earned, "Passed" to passed, "Whammies" to whammies).filter { (_, many) -> many > 0 }.map { (name, many) -> Fact(name, "$many", setOf(seat)) }
+    val rest = if (isCrowd) listOf("Spins" to earned, "Passed" to passed, "Whammies" to whammies) else emptyList()
+
+    listOf(Fact(money.dollars, seats = setOf(seat))) + rest.filter { (_, many) -> many > 0 }.map { (name, many) -> Fact(name, "$many", setOf(seat)) }
 }
 
 /** The desk of [seat]: what it has, its spins, and a card for each Whammy that it hit. */

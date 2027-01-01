@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +114,7 @@ import com.sqftware.gamenight.table.isNamed
 import com.sqftware.gamenight.table.pieces
 import com.sqftware.gamenight.table.turns
 import com.sqftware.gamenight.ui.LocalWording
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.chat.unread
 import com.sqftware.gamenight.ui.listed
@@ -129,7 +131,7 @@ fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1, words: Stri
     val tag = if (seat.toAct) LocalTableColors.current.playable else if (partner) MaterialTheme.colorScheme.secondary else null
     val shown = if (seat.away) 0.7f else 1f
 
-    Text(
+    SizedText(
         words ?: seat.name,
         // The tag fades by its color, since what is drawn within alpha() is cut off at the name's edges
         (if (tag == null) Modifier else Modifier.tagged(tag.copy(alpha = shown))).alpha(shown).semantics {
@@ -141,7 +143,7 @@ fun SeatName(seat: SeatUi, partner: Boolean = false, lines: Int = 1, words: Stri
         fontWeight = if (seat.toAct) FontWeight.Bold else FontWeight.Normal,
         maxLines = lines,
         overflow = TextOverflow.Ellipsis,
-        autoSize = MaterialTheme.typography.seatName.let { if (lines > 1) WholeWords(it, rememberTextMeasurer()) else TextAutoSize.StepBased(SmallestName, it.fontSize, 0.5.sp) },
+        autoSize = MaterialTheme.typography.seatName.let { if (lines > 1) WholeWords(it) else TextAutoSize.StepBased(SmallestName, it.fontSize, 0.5.sp) },
     )
 }
 
@@ -154,21 +156,23 @@ internal fun Modifier.tagged(color: Color, corner: Dp = Gap, share: () -> Float 
 
 /** A name shrinks to this before it is cut short. */
 private val SmallestName = 11.sp
+private const val LONGEST_UNBROKEN = 16
 
-/** A seat played elsewhere, by name, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others. Where it is [crowded], its tag alone says that it is a partner, unless it is waited on as others are. It is touched to point at it, if it can be. */
+/** A seat played elsewhere, by name, over what the table keeps of it in so many [lines], across that [share] of its width, as large as of the others in its row, which share its [print]. Where it is [crowded], its tag alone says that it is a partner, unless it is waited on as others are. It is touched to point at it, if it can be. */
 @Composable
-fun FarSeat(seat: SeatUi, ui: TableUi, lines: Int, share: Float, crowded: Boolean, onPoint: (() -> Unit)?, modifier: Modifier) {
+fun FarSeat(seat: SeatUi, ui: TableUi, print: EvenPrint, lines: Int, share: Float, crowded: Boolean, onPoint: (() -> Unit)?, modifier: Modifier) {
     val away = stringResource(R.string.table_away)
     val partner = stringResource(R.string.table_partner)
 
     fun isPartner(of: SeatUi) = of.seat in ui.view.partners
-    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) && (!crowded || of.toAct && ui.seats.count { it.toAct } > 1) }) + ui.view.factsOf(of.seat)
+    // One too long for a line in print that can be read is broken between its words
+    fun facts(of: SeatUi) = listOfNotNull(away.takeIf { of.away }, partner.takeIf { isPartner(of) && (!crowded || of.toAct && ui.seats.count { it.toAct } > 1) }) + ui.view.factsOf(of.seat).map { if (it.length > LONGEST_UNBROKEN) it.replace(UNBROKEN, ' ') else it }
 
     Column(modifier.testTag(seatTag(seat.seat)).pointing(onPoint), horizontalAlignment = Alignment.CenterHorizontally) {
         // A name that shrinks to fit is not always as high to the pixel
         Box(Modifier.ringed(isPointedAt = onPoint != null).height(MaterialTheme.typography.seatName.height()).wrapContentHeight(unbounded = true)) { SeatName(seat, isPartner(seat)) }
         val isSecret = ui.view.facts.any { it.isSecret && seat.seat in it.seats }
-        SmallPrint(facts(seat), Modifier.fillMaxWidth(share).drawnAs(purse(seat.seat)), lines = lines, isSecret = isSecret, beside = ui.seats.filterNot { it.here }.map(::facts))
+        SmallPrint(facts(seat), Modifier.fillMaxWidth(share).drawnAs(purse(seat.seat)), lines = lines, isSecret = isSecret, print = print, beside = ui.seats.filterNot { it.here }.map(::facts))
     }
 }
 
@@ -177,39 +181,58 @@ private fun Modifier.pointing(onPoint: (() -> Unit)?) = if (onPoint == null) thi
 @Composable
 private fun Modifier.ringed(isPointedAt: Boolean) = if (isPointedAt) ringed(Ring, MaterialTheme.colorScheme.primary, corner = 12.dp, inset = 1.dp).padding(horizontal = 5.dp) else this
 
-/** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks, to more lines than that, before it is cut short, and so do those [beside] it. */
+/** The room of so many [lines], kept even with nothing to say, so that nothing shifts as that changes. Each of the [facts] has its own where they allow. It shrinks, to more lines than that, before it is cut short, and so do those [beside] it, which share its [print]. */
 @Composable
-fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1, isSecret: Boolean = false, beside: List<List<String>> = emptyList()) {
+fun SmallPrint(facts: List<String>, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Center, lines: Int = 1, isSecret: Boolean = false, print: EvenPrint? = null, beside: List<List<String>> = emptyList()) {
     val style = MaterialTheme.typography.smallPrint.copy(lineHeight = 1.15.em)
     val wording = LocalWording.current
 
     fun said(facts: List<String>) = facts.map(wording::of).joinToString(if (facts.size <= lines) "\n" else "$UNBROKEN· ")
 
-    Text(
+    SizedText(
         said(facts),
         modifier.height(MaterialTheme.typography.smallPrint.height() * lines),
         style = style,
         color = if (isSecret) LocalTableColors.current.playable else MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = align,
         overflow = TextOverflow.Ellipsis,
-        autoSize = WholeWords(style, rememberTextMeasurer(), beside.map(::said)),
+        autoSize = WholeWords(style, print, beside.map(::said).toSet()),
     )
 }
 
-/** As large as in [style] while every line ends between words, of which a fact is one, as do those of what is [beside] it. Compose's own sizing would sooner break one in two than shrink it. */
-private data class WholeWords(private val style: TextStyle, private val measurer: TextMeasurer, private val beside: List<String> = emptyList()) : TextAutoSize {
+/** As large as in [style] while every line ends between words, of which a fact is one, as do those of what is [beside] it by the same [print]. Compose's own sizing would sooner break one in two than shrink it. */
+private data class WholeWords(private val style: TextStyle, private val print: EvenPrint? = null, private val beside: Set<String> = emptySet()) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit =
-        generateSequence(style.fontSize.value) { it - 0.5f }.first { size -> size <= SMALLEST / fontScale || performLayout(constraints, text, size.sp).isWhole && beside.all { measurer.measure(it, style.copy(fontSize = size.sp), constraints = constraints).isWhole } }.sp
+        largest(print?.size(beside, style, constraints, fontScale) ?: style.fontSize, fontScale) { performLayout(constraints, text, it).isWhole }
+}
 
-    private val TextLayoutResult.isWhole: Boolean get() {
-        val last = lineCount - 1
+/** How large all of several texts can be and still be whole in as much room each, worked out once for all who say one of them. */
+@Stable
+class EvenPrint(private val measurer: TextMeasurer) {
+    private var texts = emptySet<String>()
+    private val sizes = mutableMapOf<Pair<TextStyle, Constraints>, TextUnit>()
 
-        return !hasVisualOverflow && !isLineEllipsized(last) && (0 until last).all { layoutInput.text[getLineEnd(it) - 1] in " \n" }
+    internal fun size(texts: Set<String>, style: TextStyle, constraints: Constraints, fontScale: Float): TextUnit {
+        if (texts != this.texts) sizes.clear()
+        this.texts = texts
+
+        return sizes.getOrPut(style to constraints) {
+            largest(style.fontSize, fontScale) { size -> texts.all { measurer.measure(it, style.copy(fontSize = size), constraints = constraints).isWhole } }
+        }
     }
+}
 
-    private companion object {
-        const val SMALLEST = 5f
-    }
+@Composable
+fun rememberEvenPrint(): EvenPrint = rememberTextMeasurer().let { remember(it) { EvenPrint(it) } }
+
+private const val SMALLEST = 5f
+
+private fun largest(most: TextUnit, fontScale: Float, fits: (TextUnit) -> Boolean) = generateSequence(most.value) { it - 0.5f }.first { it <= SMALLEST / fontScale || fits(it.sp) }.sp
+
+private val TextLayoutResult.isWhole: Boolean get() {
+    val last = lineCount - 1
+
+    return !hasVisualOverflow && !isLineEllipsized(last) && (0 until last).all { layoutInput.text[getLineEnd(it) - 1] in " \n" }
 }
 
 /** Seats narrower than this have what they can say over their names, so many words to a line. */
@@ -441,7 +464,7 @@ private fun Hint(words: String, isSecret: Boolean, onNudge: (() -> Unit)?, modif
     var end by remember { mutableStateOf(Offset.Zero) }
     val nudges = if (onNudge == null) Modifier else Modifier.padding(end = TrailRoom).wrapContentWidth(Alignment.Start).clickable(onClickLabel = stringResource(R.string.table_nudge), role = Role.Button, onClick = onNudge).trailed(painterResource(R.drawable.ic_nudge)) { end }
 
-    Text(
+    SizedText(
         words,
         modifier.fillMaxWidth().then(nudges).then(if (isSecret) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite }),
         style = style.copy(lineHeight = 1.2.em),
@@ -628,7 +651,7 @@ private fun Buttons(presses: List<Press>, room: Dp, modifier: Modifier = Modifie
             // As much of the line as its words need of it, so that all of them shrink alike
             val fit = Modifier.drawnAs(press).testTag(press.tag).unread(press.unread).weight((words + margin * 2).value, fill = false).widthIn(min = ButtonWidth).draining(press.timer)
             val margins = PaddingValues(horizontal = margin)
-            val label: @Composable RowScope.() -> Unit = { Text(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
+            val label: @Composable RowScope.() -> Unit = { SizedText(press.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest)) }
 
             val ahead = LocalPremoves.current.look(press.move)
 
@@ -647,7 +670,7 @@ private fun Swings(ways: List<Press>, room: Dp) = CompositionLocalProvider(Local
             Column(Modifier.weight(1f), Arrangement.spacedBy(Gap)) {
                 pair.forEach { way ->
                     OutlinedButton(way.onClick, Modifier.fillMaxWidth().height(LeastButton), contentPadding = PaddingValues(horizontal = ButtonMargin.start)) {
-                        Text(way.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest))
+                        SizedText(way.words, softWrap = false, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = largest))
                     }
                 }
             }
@@ -682,7 +705,7 @@ private val WordEdge = Color.White.copy(alpha = 0.35f)
 /** Words no larger than they have the width for. */
 @Composable
 private fun Fitted(words: String, style: TextStyle, lines: Int, modifier: Modifier = Modifier) =
-    Text(words, modifier, style = style, textAlign = TextAlign.Center, softWrap = lines > 1, maxLines = lines, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize))
+    SizedText(words, modifier, style = style, textAlign = TextAlign.Center, softWrap = lines > 1, maxLines = lines, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize))
 
 /** As large as any other, with the first of several words over what may be a name. */
 @Composable

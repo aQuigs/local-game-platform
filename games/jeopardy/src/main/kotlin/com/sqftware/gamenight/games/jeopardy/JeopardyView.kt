@@ -28,7 +28,7 @@ private const val ABREAST = 6
 internal fun JeopardyState.view(seat: Seat): TableView = TableView(
     (if (phase == Phase.PICKING) board() else screen()) + seats(before.size).flatMap { if (before.size > ABREAST) smallPodium(it) else podium(it) },
     notice,
-    listOf(if (isLast) Fact("Final Jeopardy") else Fact("Clues left", "${Jeopardy.clues.count() - gone.size}")),
+    listOf(if (isLast) Fact("Final Jeopardy") else Fact("Clues left", "${Jeopardy.clues.count() - gone.size}")) + seats(before.size).map { Fact(scores[it.index].dollars, seats = setOf(it)) },
     board = PrintedBoard.STUDIO,
     ask = when (phase) {
         Phase.PICKING -> "Pick a clue"
