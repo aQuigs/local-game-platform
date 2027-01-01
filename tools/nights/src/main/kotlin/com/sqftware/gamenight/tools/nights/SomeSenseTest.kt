@@ -54,7 +54,7 @@ class SomeSenseTest {
         }
     }
 
-    /** One that takes more sense at least never waits for that player. */
+    /** One that takes more sense at least never waits for that player. One that never holds for them has nothing to go on without. */
     @Test
     fun soDoesOneThatGoesOnWithoutAPlayer() {
         for (game in gamesHere.filter { it.players.last > 1 }) {
@@ -62,8 +62,8 @@ class SomeSenseTest {
             val most = if (game.name in DEMANDING) A_WHILE else PATIENCE
 
             for (seed in 1L..(if (isThorough) 5L else 1L)) {
-                val gone = Seat(Random(seed).nextInt(players))
-                assertTrue("${game.name}, $players players, seed $seed, without $gone", game.ends(players, seed, setOf(gone), most))
+                val leaving = Seat(Random(seed).nextInt(players))
+                assertTrue("${game.name}, $players players, seed $seed, without $leaving", game.ends(players, seed, leaving, most))
             }
         }
     }
@@ -74,13 +74,15 @@ class SomeSenseTest {
     @Test
     fun theGamesThatOfferPremovesAreNamedHere() = gamesHere.forEach { assertEquals(it.name, it.name in PREMOVED, it.offersPremoves()) }
 
-    /** Whether it comes to its end, or to [most] moves where that is enough, without ever waiting for the player who is [gone]. */
-    private fun <S> Game<S>.ends(players: Int, seed: Long, gone: Set<Seat> = emptySet(), most: Int = PATIENCE): Boolean {
+    /** Whether it comes to its end, or to [most] moves where that is enough, without waiting for the player who is [leaving] from when it would first hold for them. */
+    private fun <S> Game<S>.ends(players: Int, seed: Long, leaving: Seat? = null, most: Int = PATIENCE): Boolean {
         val random = Random(seed)
         var match = Match.start(this, players, movesShown, seed)
+        var gone = emptySet<Seat>()
         var awaited = 0
 
         while (match.outcome == null && match.version < most) {
+            if (leaving != null && leaving in match.toAct && match.isRealTime) gone = setOf(leaving)
             awaited = if (match.toAct.any(gone::contains)) awaited + 1 else 0
             match = match.onward ?: if (match.isTimeUp(random)) match.timeUp() else {
                 val play = match.standIn(gone) ?: match.sensiblePlay(random, gone)
