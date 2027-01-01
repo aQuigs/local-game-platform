@@ -20,7 +20,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -54,6 +53,7 @@ import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Sheet
 import com.sqftware.gamenight.table.SheetLine
 import com.sqftware.gamenight.table.Suit
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /** How tall a line is at the most, and how short before the sheet lies in two halves side by side, if it is wide enough. */
@@ -118,7 +118,7 @@ fun ScoreSheet(sheet: Sheet, seats: List<SeatUi>, modifier: Modifier = Modifier,
         if (isCrowded) Following(scroll, lookedAt, columns) { seats.indexOfFirst { it.seat == lookedAt }.takeIf { it >= 0 }?.let(columns::scrollTo) }
 
         @Composable
-        fun Words(words: String, modifier: Modifier, align: TextAlign, bold: Boolean, ink: Color = colors.cardInk) = Text(
+        fun Words(words: String, modifier: Modifier, align: TextAlign, bold: Boolean, ink: Color = colors.cardInk) = SizedText(
             words,
             // Read out with the rest of its line
             modifier.padding(horizontal = 3.dp).clearAndSetSemantics {},

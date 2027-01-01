@@ -44,7 +44,7 @@ internal fun TallyLine(name: String, columns: List<String>, style: TextStyle, mo
         Text(name, Modifier.weight(columns.size - 1f), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
         for (column in columns) {
-            Text(column, Modifier.weight(1f), style = style, textAlign = TextAlign.End, maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, style.fontSize))
+            SizedText(column, Modifier.weight(1f), style = style, textAlign = TextAlign.End, maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, style.fontSize))
         }
     }
 }

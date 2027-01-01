@@ -89,6 +89,7 @@ import com.sqftware.gamenight.table.pieces
 import com.sqftware.gamenight.ui.LocalWording
 import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.MarkSize
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.Wording
 import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
@@ -307,12 +308,13 @@ private fun OpenTable(
         val lines = minOf(ui.view.linesOver(strip, plan), most)
         // No wider than over the longest row, so that what is said over each is as large
         val share = groups.size / plan.farRows.last().groups.size.toFloat()
+        val print = rememberEvenPrint()
 
         Row(horizontalArrangement = Arrangement.spacedBy(Gap * 2)) {
             for (group in groups) {
                 val seat = checkNotNull(group.seat)
 
-                if (seat.here) Controls(seat, Modifier.weight(1f).turned(group.turned)) else FarSeat(seat, ui, lines, share, plan.isCrowded, touches.pointing(seat.seat), Modifier.weight(1f))
+                if (seat.here) Controls(seat, Modifier.weight(1f).turned(group.turned)) else FarSeat(seat, ui, print, lines, share, plan.isCrowded, touches.pointing(seat.seat), Modifier.weight(1f))
             }
         }
     }
@@ -490,9 +492,10 @@ private const val AMPLE = 0.9f
 
 /**
  * How many lines what is said of a seat has over [strip]: the more seats there are, the less width each has. A printed board needs the room, and
- * cards that are all picture, or that pieces lie by, need all of it.
+ * cards that are all picture, or that pieces lie by, need all of it, but for what two facts of each in a narrow row take to be read.
  */
 private fun TableView.linesOver(strip: Strip, plan: TablePlan) = when {
+    plan.scrolls && plan.isWordy -> 2
     facts.isEmpty() || deck in Print.sheets || plan.isAllDrawn || plan.hasOwnCards -> 1
     plan.scrolls -> 2
     board != null -> if (plan.farRows.size > 1) 1 else 2
@@ -536,8 +539,10 @@ private fun saidOver(strip: Strip, plan: TablePlan, ui: TableUi, density: Densit
 private fun saidInMiddle(plan: TablePlan, ui: TableUi, density: Density): Dp = with(density) {
     val type = MaterialTheme.typography
     val lines = plan.aside.size + if (ui.view.hasFactsAmid(plan)) 1 else 0
+    // A list scrolls, so it can spare a second line, which would else come from what is said of the seats
+    val noticed = if (plan.wholes.hasList) 2 else 1
 
-    type.titleMedium.lineHeight.toDp() + (type.smallPrint.lineHeight.toDp() + Gap) * lines
+    type.titleMedium.lineHeight.toDp() * noticed + (type.smallPrint.lineHeight.toDp() + Gap) * lines
 }
 
 /** The height of the cards on the table before the near seat, beside the rest of the table, where they keep their size. */
@@ -600,9 +605,10 @@ private fun Strips(plan: TablePlan, all: List<Strip>, board: Board?, ui: TableUi
             if (plan.scrolls) {
                 val words = saidOver(plan.farTable, plan, ui, LocalDensity.current)
                 val high = words + plan.farTable.height(this@BoxWithConstraints.maxWidth, name, middle)
+                val print = rememberEvenPrint()
 
                 SeatRow(plan.farTable, ui.lookedAt, touches.piles, name, middle, words, Margin, Modifier.weight(high.value)) {
-                    FarSeat(it, ui, ui.view.linesOver(plan.farTable, plan), share = 1f, plan.isCrowded, touches.pointing(it.seat), Modifier.fillMaxWidth())
+                    FarSeat(it, ui, print, ui.view.linesOver(plan.farTable, plan), share = 1f, plan.isCrowded, touches.pointing(it.seat), Modifier.fillMaxWidth())
                 }
             } else {
                 Across(plan.farTable, Alignment.TopCenter)
@@ -671,7 +677,7 @@ private fun Words(notice: Notice?, seats: List<SeatUi>, lines: Int?, onTouch: ((
     val room = if (lines != null) Modifier.height(style.height() * lines).wrapContentHeight(unbounded = true) else Modifier
     val opens = if (onTouch == null) Modifier else Modifier.clickable(onClickLabel = told, onClick = onTouch).trailed(painterResource(R.drawable.ic_history), isAlone) { end }
 
-    Text(
+    SizedText(
         words,
         modifier.fillMaxWidth().then(opens).then(room).semantics { if (isAlone) contentDescription = told else liveRegion = LiveRegionMode.Polite }.then(if (cheered) Modifier.bumped(words) else Modifier),
         color = if (cheered) LocalTableColors.current.playable else Color.Unspecified,

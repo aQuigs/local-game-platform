@@ -434,8 +434,13 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     // A sheet of scores, the lanes or a mat of one's own say who is at the table anyway, and take all the room there is
     private val across = if ((view.sheet != null || lanes.isNotEmpty() || view.piles.any { it.isMatOf(near.seat) }) && seats.count { it.here } <= 1) emptyList() else far
 
+    private val factCounts = seats.map { seat -> view.facts.count { seat.seat in it.seats } }
+
     /** Whether there is no more than a line to say of each player. */
-    private val isBrief: Boolean = seats.all { seat -> view.facts.count { seat.seat in it.seats } <= 1 }
+    private val isBrief: Boolean = factCounts.all { it <= 1 }
+
+    /** Whether there is always more than that to say of each. */
+    val isWordy: Boolean = factCounts.all { it > 1 }
 
     /** Whether what is drawn, and any words under it, is all that the middle of the table has to leave room for, with no more than a line to say of each player. */
     val isAllDrawn: Boolean = (isFine || wholes.any { it.kind == PieceKind.PAD }) && piles.none { it.id.seat == null } && isBrief

@@ -51,6 +51,16 @@ class PressYourLuckTest : GameContract<LuckState>(PressYourLuck) {
     }
 
     @Test
+    fun whatEachHasIsToldByTheirNameTooAndInACrowdTheirSpins() {
+        fun told(players: Int) = PressYourLuck.start(players, Rules.DEFAULT, seed = 1).run {
+            PressYourLuck.view(copy(contestants = contestants.map { Contestant(money = 1_200, earned = 2) }), ann).facts.filter { ann in it.seats }.map { it.words }
+        }
+
+        assertEquals(listOf("$1,200"), told(3))
+        assertEquals(listOf("$1,200", "Spins 2"), told(21))
+    }
+
+    @Test
     fun buzzingInWithTheRightAnswerEarnsThreeSpinsAndPickingItOne() {
         val told = start.typed("HONEY").picked(bea, "HONEY").picked(cy, "SILK")
 

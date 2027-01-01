@@ -102,7 +102,7 @@ fun Page(title: String, back: (() -> Unit)? = null, game: String? = null, beside
         Column(Modifier.readable(widest)) {
             Box(Modifier.padding(start = 16.dp, top = Margin, end = 16.dp)) { PageTitle(title, back, game, beside) }
             Column(
-                Modifier.weight(1f).fillMaxWidth().fadingScroll(scroll, view).padding(horizontal = 16.dp, vertical = Margin).onPlaced { view.content = it },
+                Modifier.weight(1f).fillMaxWidth().fadingScroll(scroll) { view.fading.toFloat() }.padding(horizontal = 16.dp, vertical = Margin).onPlaced { view.content = it },
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 CompositionLocalProvider(LocalPageView provides view) { content() }
@@ -141,7 +141,7 @@ val ShortWindow = 480.dp
 
 /** Scrolls what does not fit, with [fadingEdges]. A bar beside it stays in view, since a fade alone is easy to miss. */
 @Composable
-private fun Modifier.fadingScroll(scroll: ScrollState, view: PageView): Modifier {
+internal fun Modifier.fadingScroll(scroll: ScrollState, atStart: DrawScope.() -> Float = { Fade.toPx() }): Modifier {
     val bar = MaterialTheme.colorScheme.onSurfaceVariant
 
     return nonInteractiveScrollbar(
@@ -154,7 +154,7 @@ private fun Modifier.fadingScroll(scroll: ScrollState, view: PageView): Modifier
         mainAxisTrackInset = 24.dp,
         crossAxisTrackInset = 4.dp,
     )
-        .fadingEdges(scroll, Orientation.Vertical) { view.fading.toFloat() }
+        .fadingEdges(scroll, Orientation.Vertical, atStart = atStart)
         .verticalScroll(scroll)
 }
 
@@ -205,7 +205,7 @@ fun Modifier.staysInView(top: Int): Modifier {
         .drawBehind { drawRect(Color.Black, blendMode = BlendMode.Clear) }
 }
 
-/** Fades what [scroll] moves at an edge there is more of it past, for so [deep] in, or [atStart] from the first. */
+/** Fades what [scroll] moves at an edge there is more of it past, for so [deep] in, or [atStart] from the first, but never for more than there is. */
 fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation, deep: Dp = Fade, atStart: DrawScope.() -> Float = { deep.toPx() }): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
     drawContent()
 
@@ -222,8 +222,8 @@ fun Modifier.fadingEdges(scroll: ScrollState, orientation: Orientation, deep: Dp
         }
     }
 
-    if (scroll.canScrollBackward) fade(from = 0f, to = atStart())
-    if (scroll.canScrollForward) fade(from = end, to = end - deep.toPx())
+    if (scroll.canScrollBackward) fade(from = 0f, to = minOf(atStart(), scroll.value.toFloat()))
+    if (scroll.canScrollForward) fade(from = end, to = end - minOf(deep.toPx(), (scroll.maxValue - scroll.value).toFloat()))
 }
 
 /** What a page is called, after the way [back] from it if it has one and the picture of the [game] it is for, if any, with something more [beside] it, or under it where both do not fit. */

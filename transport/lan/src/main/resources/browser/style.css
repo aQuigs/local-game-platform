@@ -389,7 +389,7 @@ header .replays::before { width: 18px; height: 18px; margin-top: -2px; }
 .seat-row > .held { border-radius: 12px; background: var(--felt-raised); box-shadow: 0 0 0 1px #d9b26a88, 0 0 10px 2px #0008; }
 @media (max-width: 600px) { .seat-row { --edge: 8px; } }
 /* What is said of them leaves the rest what height a phone's browser has */
-@media (max-width: 600px) and (max-height: 800px) { .table .far > .seat-row .name.name { height: auto; min-height: 2.4rem; font-size: .85rem; line-height: 1.2; small { font-size: .7rem; line-height: 1.2; } } }
+@media (max-width: 600px) and (max-height: 800px) { .table .far > .seat-row .name.name { height: auto; min-height: 2.4rem; font-size: .85rem; line-height: 1.2; } }
 /* What each of them plays, over their name, in view whatever of the row is */
 .grid { display: flex; flex-direction: column; gap: 6px; --card: min(var(--base), calc((100vw - 40px) / var(--abreast) - 12px)); }
 .grid > div { display: flex; justify-content: center; }
@@ -1608,7 +1608,7 @@ button.slideboard { cursor: pointer; }
 
                 & header span { height: 2rem; font-size: .8rem; line-height: 1.2; }
                 .far .name.name { flex-flow: column; align-items: center; gap: 0; height: 2.1rem; font-size: .85rem; line-height: 1.2; }
-                .far .facts { font-size: .65rem; white-space: nowrap; }
+                .far .facts { font-size: .75rem; white-space: nowrap; }
                 .group.group { --slip: min(60px, (100vw - 40px) / 5 - 8px); --card: var(--slip); display: grid; justify-content: center; align-content: end; height: calc(var(--slip) * 1.01); }
                 .group > * { grid-area: 1 / 1; align-self: end; }
                 .group > .slips:first-child { margin-bottom: calc(var(--slip) * .41); }
@@ -1643,8 +1643,8 @@ button.slideboard { cursor: pointer; }
                     .group.group { --slip: min(84px, 8vw - 14px, 12dvh); }
                 }
                 @media (orientation: landscape) and (max-height: 480px) {
-                    .far .name.name { height: 1.5rem; font-size: .75rem; }
-                    .far .facts { margin-top: -2px; font-size: .55rem; }
+                    .far .name.name { height: 1.75rem; font-size: .75rem; }
+                    .far .facts { margin-top: -2px; }
                     .controls { min-height: 48px; }
                     .controls > .name { flex: none; }
                 }
@@ -1732,8 +1732,8 @@ button.slideboard { cursor: pointer; }
         .far .pile > small { display: none; }
         /* The first seat's cards, for whoever watches: a player's own lie on the board and in their hand */
         .near > .group.group { flex-wrap: nowrap; --card: clamp(26px, 5dvh, 44px); }
-        /* What is said of a seat fits one line with up to three others, and breaks between two of its facts with more */
-        .far .facts { font-size: clamp(.65rem, 100vw / var(--seats) / 11.5, .8rem); text-wrap: balance; }
+        /* What is said of a seat breaks between two of its facts where a line is too short for them */
+        .far .facts { font-size: .75rem; text-wrap: balance; }
         /* With four or five others, or as much as Cities & Knights gives each, a row for its stone or dice and its hand, and one for the rest */
         .far { --each: clamp(20px, 3.2dvh, 100vw / var(--seats) / 3); }
         .seat-row > .seat, &:has(.knights, .knights_large) .far > .seat {
@@ -2434,7 +2434,7 @@ symbol[id$=_HEARTS] path[stroke-width="12"] { stroke-opacity: var(--wash, 1); }
         &:not(.own-cards, :has(.worded)) :is(.far .group, .hint) { display: none; }
         &:has(.worded) .far { flex-wrap: nowrap; }
         &:has(.worded) .far > .seat { flex: 1 1 0; }
-        &:has(.worded) .far .facts { font-size: .7rem; line-height: 1.15; }
+        &:has(.worded) .far .facts { font-size: .75rem; line-height: 1.15; }
         .notice > small { min-height: 1.25em; }
         .hand:has(.mahjongs .slot) { --card: 30px; }
         .far .name { font-size: .85rem; white-space: nowrap; }
@@ -2493,7 +2493,7 @@ button.strewn .card { pointer-events: auto; }
 .lane { display: flex; align-items: center; gap: 8px; min-height: var(--tall); }
 .lane > .name { flex: none; flex-flow: column; align-items: flex-start; gap: 0; width: clamp(104px, 22vw, 150px); line-height: 1.1; }
 .lane > .name > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lane > .name small { font-size: .7rem; }
+.lane > .name small { font-size: .75rem; }
 .lane .pile { --card: calc(var(--tall) * .5); }
 .lane .pile > small { display: none; }
 /* Its lane has said it */
@@ -2695,7 +2695,7 @@ button.card.can:hover { transform: translateY(-4px); }
     .far .name { flex-direction: column; align-items: center; text-align: center; }
     .far:has(.name small) .name { min-height: 2.7rem; justify-content: flex-start; }
     .far:has(> :nth-child(5)) .name { font-size: .8rem; }
-    .far:has(> :nth-child(5)) .name small { font-size: .65rem; }
+    .far:has(> :nth-child(5)) .name small { font-size: .75rem; }
     /* Dice are read across the table once a bid is called, so those of many seats take two rows, as in the app */
     .far:has(> :nth-child(4)):has(.dice) { flex-wrap: wrap; --card: min(calc(var(--base) * .78), calc((100vw - 40px) / 9 - 5px)); }
     .far:has(> :nth-child(4)):has(.dice) .seat { flex-basis: 30%; }
@@ -2896,12 +2896,12 @@ button.card.can:hover { transform: translateY(-4px); }
 .clues-card .PURPLE { --fill: #eac3e5; --rim: #883a93; }
 .clues-card .ORANGE { --fill: #f8b44c; --rim: #ec6a2d; }
 
-/* Strips of paper under what is drawn, which has the room that they leave, or beside it where there is the width, as the app's PaperStrips */
-.shared:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) * .62 / var(--strips)); }
-.shared:has(.strips) :is(.desk, .clues-card) { --room: calc(100cqh - 3.8rem - var(--strips) * (var(--row) + 5px)); }
+/* Strips of paper under what is drawn, which has the room that they leave, or beside it where there is the width, as the app's PaperStrips. Where they take more than that, they scroll */
+.shared:has(.strips) > * { --list: min(var(--strips) * 3rem, (100cqh - 3.2rem) * .62); }
+.shared:has(.strips) :is(.desk, .clues-card) { --room: calc(100cqh - 3.8rem - var(--list)); }
 /* A card is read to tell which of them is true, so they leave it that much, and the page is as long as both take */
-.table:has(.clues-card) .shared { --least: 150px; flex-basis: calc(3.8rem + var(--least) + var(--strips) * 25px); }
-.shared:has(.clues-card) > * { --row: min(2.75rem, (100cqh - 3.8rem - var(--least)) / var(--strips) - 5px); }
+.table:has(.clues-card) .shared { --least: 150px; flex-basis: calc(3.8rem + var(--least) + min(var(--strips), 3) * 3rem); }
+.shared:has(.clues-card) > * { --list: min(var(--strips) * 3rem, 100cqh - 3.8rem - var(--least)); }
 /* Too many of them to leave any room under it */
 .shared:has(.strip + .strip) .desk { --side: min(var(--room), 100cqw - 70px); grid: auto / auto auto; width: auto; height: var(--side); }
 .shared:has(.strip + .strip) .desk > :first-child { grid-area: 1 / 1; }
@@ -2909,7 +2909,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .shared:has(.strip + .strip) .pencil { min-width: 34px; }
 @media (min-aspect-ratio: 4/3) {
     .shared:has(.strip + .strip) { display: grid; grid: 1fr auto / auto minmax(0, 1fr); gap: 8px 16px; }
-    .shared:has(.strip + .strip) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }
+    .shared:has(.strip + .strip) > * { --list: min(var(--strips) * 3rem, 100cqh - 3.2rem); }
     .shared:has(.strip + .strip) .desk { --side: min(100cqh - 3.8rem, 50cqw - 70px); }
     .table .shared:has(.strip + .strip) { --least: 0px; }
     .shared:has(.strip + .strip) .clues-card { --w: min(50cqw - 16px, 280px, (100cqh - 3.8rem) / 1.4); }
@@ -2917,28 +2917,26 @@ button.card.can:hover { transform: translateY(-4px); }
 }
 /* Or with all the room, where they are all there is */
 .shared.all-strips:has(.strips) { flex: 1 0 190px; container: shared / size; display: flex; }
-.shared.all-strips:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }
-.strips { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; width: min(100%, 560px); }
-.strip, .strip:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--row); padding: 0 10px; border: 0; border-radius: 3px; background: var(--paper); box-shadow: 0 2px 4px #0007; color: var(--ink); line-height: 1.1; text-align: center; }
-.strip > * { max-width: 100%; font-size: min(var(--most), var(--row) * var(--high), var(--wide) * var(--narrowed, 1) / var(--letters)); }
-.strip b { position: relative; --most: .95rem; --high: .6; --wide: 165cqw; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
-.strip.long b { --high: .42; --wide: 300cqw; }
-.strip b:not(:last-child) { --most: .85rem; --high: .45; }
-.strip.long b:not(:last-child) { --most: .78rem; --high: .29; }
-.strip small { --most: .66rem; --high: .27; --wide: 190cqw; overflow: hidden; color: inherit; opacity: .8; text-overflow: ellipsis; white-space: nowrap; }
+.shared.all-strips:has(.strips) > * { --list: min(var(--strips) * 3rem, 100cqh - 3.2rem); }
+/* Around them is room for the ring of one that is picked */
+.strips { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 5px; align-self: center; width: calc(min(100%, 560px) + 10px); max-height: calc(100% + 10px); margin: -5px; padding: 5px; overflow: hidden auto; overscroll-behavior-y: contain; scrollbar-width: thin; mask: linear-gradient(#0000, #000 var(--above, 0px), #000 calc(100% - var(--below, 0px)), #0000); }
+.strip, .strip:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: max(2.25rem, var(--list) / var(--strips) - 8px); padding: 2px 10px; border: 0; border-radius: 3px; background: var(--paper); box-shadow: 0 2px 4px #0007; color: var(--ink); line-height: 1.1; text-align: center; }
+.strip > * { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+.strip b { position: relative; font-size: .95rem; font-weight: 600; }
+.strip small { color: inherit; font-size: .75rem; opacity: .8; }
 /* One word that is shown among letter dice */
-.table:has(.shaker) .strip b { --most: 1.4rem; --high: .5; }
-.table:has(.shaker) .strip small { --most: .9rem; --high: .32; }
+.table:has(.shaker) .strip b { font-size: 1.4rem; }
+.table:has(.shaker) .strip small { font-size: .9rem; }
 .strip.crossed b::after { content: ""; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px; border-radius: 1px; background: currentColor; }
 @media (prefers-reduced-motion: no-preference) { .strip.crossed b::after { transform-origin: left; animation: crossing .3s ease-in-out; } }
 @keyframes crossing { from { scale: 0 1; } }
 .strip.dim { opacity: .6; }
 .strip.picked { box-shadow: 0 0 0 4px var(--gold), 0 0 0 5px #0007; }
 /* With a heart at the end of each, for its player to like it, or how many do */
-.hearted > * { grid-column: 1; }
-.hearted .strip { padding-right: 44px; --narrowed: .87; }
-.heart, .heart:hover { justify-self: end; display: flex; align-items: center; justify-content: center; gap: 2px; width: 44px; height: var(--row); padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--ink); font: 600 .8rem/1 Jost, sans-serif; }
-.heart svg { flex: none; width: min(20px, var(--row) * .8); fill: none; stroke: #0009; stroke-width: 2; }
+.strips > * { grid-column: 1; }
+.strip.hearted { padding-right: 44px; }
+.heart, .heart:hover { justify-self: end; display: flex; align-items: center; justify-content: center; gap: 2px; width: 44px; padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--ink); font: 600 .8rem/1 Jost, sans-serif; }
+.heart svg { flex: none; width: 20px; fill: none; stroke: #0009; stroke-width: 2; }
 .heart:is([aria-pressed=true], span) svg { fill: var(--red); stroke: var(--red); }
 
 /* A cardboard board, printed in soft inks */

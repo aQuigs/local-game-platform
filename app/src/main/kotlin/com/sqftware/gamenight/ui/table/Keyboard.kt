@@ -41,6 +41,7 @@ import com.sqftware.gamenight.R
 import com.sqftware.gamenight.table.Draft
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
+import com.sqftware.gamenight.ui.SizedText
 
 /** With digits on top, and any other sign after the L, where there is room for one. Signs alone have larger keys, for which the last row has room for a key as wide as two. */
 private fun rows(signs: String, hasLetters: Boolean): List<String> {
@@ -125,7 +126,7 @@ private fun RowScope.Key(key: Char, label: String, words: String, isLive: Boolea
 fun TypedLine(typed: Move.Write?) = Box(Modifier.height(36.dp), Alignment.Center) {
     if (typed == null) return@Box
 
-    Text(
+    SizedText(
         Move.Write.readable(typed.line),
         Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag(TYPED_TAG).semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.titleLarge,

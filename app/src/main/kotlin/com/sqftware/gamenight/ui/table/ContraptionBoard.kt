@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +46,7 @@ import com.sqftware.gamenight.table.Contraption
 import com.sqftware.gamenight.table.LoosePiece
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.capitalized
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.pieces.LocalInLesson
 import kotlin.math.roundToInt
 import kotlinx.coroutines.channels.Channel
@@ -130,7 +130,7 @@ private fun PieceTabs(step: Step, isSet: Boolean, onTurn: (Step) -> Unit) = Prim
         val isOpen = tab != Step.Crank || isSet
 
         Tab(tab == step, { onTurn(tab) }, Modifier.height(RowHigh).alpha(if (isOpen) 1f else 0.38f), isOpen, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
-            Text(if (tab is Step.Loose) capitalized(tab.piece.name) else "Crank", Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, MaterialTheme.typography.titleSmall.fontSize))
+            SizedText(if (tab is Step.Loose) capitalized(tab.piece.name) else "Crank", Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.titleSmall, maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, MaterialTheme.typography.titleSmall.fontSize))
         }
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -45,6 +44,7 @@ import com.sqftware.gamenight.table.PileId
 import com.sqftware.gamenight.table.PilePlace
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.ui.SizedText
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 private val TallLane = 52.dp
@@ -163,7 +163,7 @@ private fun LaneName(lane: Lane, view: TableView, lines: Int, modifier: Modifier
     val said = (listOf(if (seat?.toAct == true) waitingWords(listOf(seat)) else name) + facts).joinToString()
 
     Box(modifier.semantics(mergeDescendants = true) { contentDescription = said }, Alignment.CenterStart) {
-        Text(
+        SizedText(
             buildAnnotatedString {
                 if (seat?.toAct == true) {
                     withStyle(SpanStyle(colors.cardInk, fontWeight = FontWeight.Bold, background = colors.playable)) { append("$UNBROKEN$name$UNBROKEN") }
