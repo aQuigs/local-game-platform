@@ -76,11 +76,11 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
     override val usualMost = 6
     override val options = limits.options
     override val inPlay get() = recorded
-    override val glimpse = MidGame(7, deal = 1, seats = 1)
+    override val glimpse = MidGame(5, deal = 7, seats = 1)
     override val hasHands = true
     override val wire = 212
 
-    private const val EACH = 3
+    internal const val EACH = 3
 
     internal val queenHigh = Hand(Kind.HIGH_CARD, listOf(Rank.QUEEN))
 
@@ -143,13 +143,18 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
     override fun onward(state: ThreeCardPokerState): ThreeCardPokerState? = with(state) {
         when {
             !isPlaying || toAnswer.isNotEmpty() -> null
-            table[dealer].isEmpty() -> dealtNext()
+            !isDealt -> dealtNext()
             !isShown -> copy(table = dealtIn.fold(table.turned(dealer, Faces.UP)) { left, seat -> left.turned(cards(seat), Faces.UP) })
             else -> settled()
         }
     }
 
-    override fun pause(state: ThreeCardPokerState) = if (state.isShown) 2.seconds else 400.milliseconds
+    /** Shorter for a card than where there are fewer to deal. */
+    override fun pause(state: ThreeCardPokerState) = when {
+        state.isShown -> 2.seconds
+        !state.isDealt -> 250.milliseconds
+        else -> 400.milliseconds
+    }
 
     override val stats: Stats<ThreeCardPokerState> = houseStats(
         count("Hands folded") { seat -> moveOf(seat) == fold },
@@ -234,10 +239,13 @@ object ThreeCardPoker : HouseGame<Bet, ThreeCardPokerState>() {
     /** Whether [seat] is up against the dealer, once the cards are shown. */
     private fun ThreeCardPokerState.hasPlayed(seat: Seat) = seat in dealtIn && Bet.ANTE in stakes.before.getValue(seat)
 
-    private fun ThreeCardPokerState.dealtNext(): ThreeCardPokerState {
-        val next = (bettors - dealtIn.toSet()).firstOrNull() ?: return copy(table = table.moveTop(deck, EACH, dealer), toAnswer = bettors.filterTo(mutableSetOf()) { stakes.on(it, Bet.ANTE) > 0 })
+    private val ThreeCardPokerState.isDealt get() = table[dealer].size == EACH
 
-        return copy(table = table.moveTop(deck, EACH, cards(next)))
+    private fun ThreeCardPokerState.dealtNext(): ThreeCardPokerState {
+        val next = checkNotNull(table.nextToDeal(bettors.map(::cards) + dealer, EACH))
+        val dealt = copy(table = table.moveTop(deck, 1, next))
+
+        return if (dealt.isDealt) dealt.copy(toAnswer = bettors.filterTo(mutableSetOf()) { stakes.on(it, Bet.ANTE) > 0 }) else dealt
     }
 
     /** 1 where the cards of [seat] beat the dealer's or those don't qualify, -1 where they are beaten, and 0 where they tie. */

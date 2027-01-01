@@ -19,6 +19,7 @@ import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.dealtOut
 import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.leaveToCiWhenQuick
 import com.sqftware.gamenight.table.legalMoves
@@ -26,6 +27,7 @@ import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.next
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.sameBets
 import kotlin.random.Random
@@ -94,13 +96,13 @@ class HandTest {
     }
 }
 
-/** Cards are written in the order they are dealt: three to each seat with a bet, and three to the dealer. */
+/** Cards are written hand by hand: three of each seat with a bet, and three of the dealer. */
 class ThreeCardPokerTest {
     private val low = ThreeCardPoker.limits.lowStakes
     private val ann = Seat(0)
     private val bea = Seat(1)
 
-    private fun game(cards: String, players: Int = 1) = ThreeCardPoker.laidOut(players, cards(cards).reversed(), low)
+    private fun game(cards: String, players: Int = 1) = ThreeCardPoker.laidOut(players, cards(cards).dealtOut(3).flatten().reversed(), low)
 
     private fun ThreeCardPokerState.offered(seat: Seat = ann) = ThreeCardPoker.legalMoves(this, seat)
 
@@ -250,6 +252,14 @@ class ThreeCardPokerTest {
 
         assertEquals(listOf(false, true), listOf(19, 20).map { sameBets in lost(it).offered() })
         assertTrue(deal in lost(20).saying(sameBets).offered())
+    }
+
+    @Test
+    fun cardsAreDealtOneAtATimeAroundTheTableAndToTheDealerLast() {
+        val begun = ThreeCardPoker.play(game("KC 7H 2D 2C 4H 9S $queen", players = 2).betting().betting(seat = bea).saying(deal), bea, deal)
+        val steps = generateSequence(begun, ThreeCardPoker::onward).map { state -> listOf(ThreeCardPoker.cards(ann), ThreeCardPoker.cards(bea), dealer).map { state.table[it].size } }.toList()
+
+        assertEquals(listOf("000", "100", "110", "111", "211", "221", "222", "322", "332", "333"), steps.map { it.joinToString("") })
     }
 
     @Test

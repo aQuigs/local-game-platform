@@ -3,21 +3,39 @@ package com.sqftware.gamenight.cards
 import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Deck
+import com.sqftware.gamenight.table.GameCategory
 import com.sqftware.gamenight.table.GameContract
 import com.sqftware.gamenight.table.Match
 import com.sqftware.gamenight.table.MatchCheck
 import com.sqftware.gamenight.table.Piece
 import com.sqftware.gamenight.table.PileId
+import com.sqftware.gamenight.table.PileLayout
 import com.sqftware.gamenight.table.PileView
 import com.sqftware.gamenight.table.RuleOption
 import com.sqftware.gamenight.table.Rules
+import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.tables
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-abstract class CardGameContract<S>(game: CardGame<S>) : DeckGameContract<S, Card>(game) {
+abstract class CardGameContract<S>(private val game: CardGame<S>) : DeckGameContract<S, Card>(game) {
     override fun pack(players: Int, rules: Rules): List<Card> = standardDeck()
+
+    override fun checks(playthrough: Playthrough<S>) = super.checks(playthrough) + if (game.category == GameCategory.GAMBLING) listOf(cardsAreDealtOneAtATime()) else emptyList()
+
+    /** As a dealer does, for everyone to see each land: no step adds more than one to what lies side by side. */
+    private fun cardsAreDealtOneAtATime(): MatchCheck<S> {
+        var before: Map<PileId, Int>? = null
+
+        return { match, told ->
+            val now = game.table(match.state).viewFor(Seat(0)).filter { it.layout != PileLayout.STACK }.associate { it.id to it.pieces.size }
+            val dealt = before?.let { last -> now.entries.sumOf { (pile, size) -> (size - (last[pile] ?: 0)).coerceAtLeast(0) } } ?: 0
+
+            assertTrue("$told: $dealt cards dealt at once", dealt <= 1)
+            before = now
+        }
+    }
 }
 
 /** What every card game must hold to on top of [GameContract], checked at every step of every random game. */
