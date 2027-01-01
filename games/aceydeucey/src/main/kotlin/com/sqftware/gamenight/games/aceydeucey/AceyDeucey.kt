@@ -42,6 +42,7 @@ import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
 import com.sqftware.gamenight.table.within
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.serialization.Serializable
 
@@ -215,7 +216,12 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
         }
     }
 
-    override fun pause(state: AceyDeuceyState) = if (state.table[middle].isNotEmpty() || state.isConsecutive || state.isSplit) 2.seconds else 1.seconds
+    override fun pause(state: AceyDeuceyState) = when {
+        state.table[middle].isNotEmpty() || state.isConsecutive || state.isSplit -> 2.seconds
+        // The second card, with nothing said that is yet to be read
+        state.values.size == 1 && state.said == null -> 400.milliseconds
+        else -> 1.seconds
+    }
 
     override fun outcome(state: AceyDeuceyState): Outcome? = if (state.isOver) placedByHighest(state.chips.size, score = state.chips::getValue) else null
 
@@ -296,12 +302,12 @@ object AceyDeucey : CardGame<AceyDeuceyState>, GamblingGame<AceyDeuceyState> {
         return when {
             next.playing.size < 2 -> next.split()
             pot == 0 -> next.anted()
-            else -> next.copy(said = null).dealing(left) { if (isAceToCall || table[deck].isEmpty()) this else dealingSecond() }
+            else -> next.copy(said = null).dealing(left)
         }
     }
 
     /** Turns the top card of the deck onto [pile], or where the deck has run out, shuffles the discards into it first, as a step of its own. */
-    private fun AceyDeuceyState.dealing(pile: PileId, then: AceyDeuceyState.() -> AceyDeuceyState): AceyDeuceyState =
+    private fun AceyDeuceyState.dealing(pile: PileId, then: AceyDeuceyState.() -> AceyDeuceyState = { this }): AceyDeuceyState =
         if (table[deck].isEmpty()) shuffled().copy(said = Notice("The discards are shuffled into the deck")) else copy(table = table.moveTop(deck, 1, pile)).then()
 
     private fun AceyDeuceyState.dealingSecond() = dealing(right) { if (isConsecutive) copy(said = Notice("has two cards in a row, so no bet", turn)) else this }

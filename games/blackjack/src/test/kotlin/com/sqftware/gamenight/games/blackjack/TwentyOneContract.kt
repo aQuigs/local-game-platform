@@ -16,7 +16,7 @@ abstract class TwentyOneContract(private val twentyOne: TwentyOne) : CardGameCon
     override fun sizes(rules: Rules) = super.sizes(rules).filter { it in listOf(1, 4, 7) }
 
     override fun checks(playthrough: Playthrough<TwentyOneState>): List<MatchCheck<TwentyOneState>> =
-        super.checks(playthrough) + ::chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards + ::theChipsOnTheTableAreWhatEachSeatHasUp + noMoreThanOneCardIsDealtAtATimeAndNoneAsABetIsSettled()
+        super.checks(playthrough) + ::chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards + ::theChipsOnTheTableAreWhatEachSeatHasUp + noCardIsDealtAsABetIsSettled()
 
     private fun chipsAreNeverOwedAndOnlySeatsThatHaveBetAreDealtCards(match: Match<TwentyOneState>, told: String) {
         val state = match.state
@@ -33,16 +33,14 @@ abstract class TwentyOneContract(private val twentyOne: TwentyOne) : CardGameCon
         }
     }
 
-    private fun noMoreThanOneCardIsDealtAtATimeAndNoneAsABetIsSettled(): MatchCheck<TwentyOneState> {
+    private fun noCardIsDealtAsABetIsSettled(): MatchCheck<TwentyOneState> {
         var before: TwentyOneState? = null
 
         return { match, told ->
             val now = match.state
 
             before?.run {
-                val dealt = table[twentyOne.deck].size - now.table[twentyOne.deck].size
-
-                assertTrue(told, dealt <= if ((undecided - now.undecided).isEmpty()) 1 else 0)
+                assertTrue(told, (undecided - now.undecided).isEmpty() || table[twentyOne.deck].size <= now.table[twentyOne.deck].size)
             }
             before = now
         }

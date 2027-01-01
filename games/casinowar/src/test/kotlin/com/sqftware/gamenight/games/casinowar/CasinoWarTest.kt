@@ -24,6 +24,7 @@ import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
 import com.sqftware.gamenight.table.mostlyStaying
+import com.sqftware.gamenight.table.play
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.sameBets
 import kotlin.random.Random
@@ -146,6 +147,21 @@ class CasinoWarTest {
         assertEquals(listOf("It's a tie with the dealer", "ties the dealer"), listOf(tied.told(ann), tied.told(bob)).map { it?.text })
         assertEquals(ann, tied.told(bob)?.seat)
         assertEquals("the card each was up against", listOf("The dealer has a queen", "The dealer has a 9"), listOf(over.told(ann), over.told(bob)).map { it?.text })
+    }
+
+    @Test
+    fun cardsAreDealtOneAtATimeAndToTheDealerLast() {
+        fun CasinoWarState.steps() = generateSequence(this, CasinoWar::onward).map { state -> listOf(CasinoWar.cards(ann), CasinoWar.cards(bob), CasinoWar.dealer).joinToString("") { "${state.table[it].size}" } }.distinct().toList()
+
+        val ready = game("9C 9H 9D 2C 3C 4C KC QC JC", players = 2).betting().betting(seat = bob).saying(deal)
+        assertEquals(listOf("000", "100", "110", "111"), CasinoWar.play(ready, bob, deal).steps())
+
+        val answered = ready.saying(deal, bob).saying(goToWar)
+        assertEquals(listOf("111", "211", "221", "222"), CasinoWar.play(answered, bob, goToWar).steps())
+
+        val alone = CasinoWar.play(answered, bob, surrender)
+        assertEquals("three are burned though the last to answer does not fight", 3, alone.table[CasinoWar.discard].size)
+        assertEquals(listOf("111", "211", "212"), alone.steps())
     }
 
     @Test
