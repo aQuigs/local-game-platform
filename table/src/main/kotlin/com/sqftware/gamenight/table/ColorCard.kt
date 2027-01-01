@@ -140,6 +140,12 @@ enum class Deck(
 
     /** What sets of cards to finish, each by its name in poker over an example of it. */
     GOALS(isAllFace = true, isDrawn = true, head = 43 / 140f),
+
+    /** What moves the eels, the escalators and whoever rides them, as a [Phrase] on each, and the characters who do. */
+    BIKINI_BOTTOM(isAllFace = true, back = ScannedCard(CardSet.BIKINI_BOTTOMITES, "bikini_bottom", "Bikini Bottom", isWide = true)),
+    ESCALATORS(isAllFace = true, back = ScannedCard(CardSet.BIKINI_BOTTOMITES, "escalators", "Escalators", isWide = true)),
+    EELS(isAllFace = true, back = ScannedCard(CardSet.BIKINI_BOTTOMITES, "eels", "Eels", isWide = true)),
+    BIKINI_BOTTOMITES(isAllFace = true, back = ScannedCard(CardSet.BIKINI_BOTTOMITES, "back", "Character")),
 }
 
 enum class CardColor {

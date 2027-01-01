@@ -547,13 +547,13 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
-    /** The page draws none that is not. */
+    /** One that is not could be cut off, but for that of a token which has room to turn about a point of it, whose corners are empty. */
     fun everyPlaceOnAPrintedBoardIsWithinIt(match: Match<S>, told: String) {
         for (view in match.able.map { match.snapshot(it).view }) {
-            val board = view.board ?: continue
-            val places = view.piles.map { it.place }.filterIsInstance<PilePlace.Cell>()
+            val whole = view.board?.run { bare(0, 0, columns, rows) } ?: continue
+            val turning = view.piles.filter { it.pieces.singleOrNull() is Token }.map { it.place }
 
-            assertEquals(told, emptyList<PilePlace>(), places.filterNot { it.column >= 0 && it.row >= 0 && it.column + it.columns <= board.columns && it.row + it.rows <= board.rows })
+            assertEquals(told, emptyList<PilePlace>(), view.piles.map { it.place }.filterIsInstance<PilePlace.Cell>().filterNot { it in whole || it.shade == Shade.SPACE && it in turning && it.middle.let { (x, y) -> x in 0.0..whole.columns.toDouble() && y in 0.0..whole.rows.toDouble() } })
         }
     }
 

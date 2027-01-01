@@ -518,6 +518,17 @@ The app reads this file itself, so it holds only symbols made of paths that each
         <path fill="#1e1b16" stroke="none" d="M12.2 14A1.8 1.8 0 1 1 15.8 14A1.8 1.8 0 1 1 12.2 14ZM24.2 14A1.8 1.8 0 1 1 27.8 14A1.8 1.8 0 1 1 24.2 14ZM36.2 14A1.8 1.8 0 1 1 39.8 14A1.8 1.8 0 1 1 36.2 14ZM48.2 14A1.8 1.8 0 1 1 51.8 14A1.8 1.8 0 1 1 48.2 14ZM12.2 26A1.8 1.8 0 1 1 15.8 26A1.8 1.8 0 1 1 12.2 26ZM24.2 26A1.8 1.8 0 1 1 27.8 26A1.8 1.8 0 1 1 24.2 26ZM36.2 26A1.8 1.8 0 1 1 39.8 26A1.8 1.8 0 1 1 36.2 26ZM48.2 26A1.8 1.8 0 1 1 51.8 26A1.8 1.8 0 1 1 48.2 26ZM12.2 38A1.8 1.8 0 1 1 15.8 38A1.8 1.8 0 1 1 12.2 38ZM24.2 38A1.8 1.8 0 1 1 27.8 38A1.8 1.8 0 1 1 24.2 38ZM36.2 38A1.8 1.8 0 1 1 39.8 38A1.8 1.8 0 1 1 36.2 38ZM48.2 38A1.8 1.8 0 1 1 51.8 38A1.8 1.8 0 1 1 48.2 38ZM12.2 50A1.8 1.8 0 1 1 15.8 50A1.8 1.8 0 1 1 12.2 50ZM24.2 50A1.8 1.8 0 1 1 27.8 50A1.8 1.8 0 1 1 24.2 50ZM36.2 50A1.8 1.8 0 1 1 39.8 50A1.8 1.8 0 1 1 36.2 50ZM48.2 50A1.8 1.8 0 1 1 51.8 50A1.8 1.8 0 1 1 48.2 50Z"/>
     </symbol>
 
+    <symbol id="EelsandEscalators" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#8c5a33" stroke="#1e1b16" d="M4 60V50H14V41H24V32H34V23H44V14H60V60Z"/>
+        <path fill="none" stroke="#f0d9a8" stroke-width="3.4" d="M4 47.5H11.5V38.5H21.5V29.5H31.5V20.5H41.5V11.5H60"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="1.4" d="M4 50H14V41H24V32H34V23H44V14H60M4 45H9V36H19V27H29V18H39V9H60"/>
+        <path fill="none" stroke="#1e1b16" stroke-width="11.5" d="M58 55C48 62 44 46 35 51C26 56 24 44 17 36C12 30 10 24 12 17"/>
+        <path fill="none" stroke="#3f8f4d" stroke-width="8" d="M58 55C48 62 44 46 35 51C26 56 24 44 17 36C12 30 10 24 12 17"/>
+        <path fill="#3f8f4d" stroke="#1e1b16" d="M6 21C3 14 5 5 13 4C21 3 26 9 24 14L16 13.5L21 18.5C18 22 10 24 6 21Z"/>
+        <path fill="#fbf7ec" stroke="#1e1b16" stroke-width="1.4" d="M9.4 9.5A2.9 2.9 0 1 1 15.2 9.5A2.9 2.9 0 1 1 9.4 9.5Z"/>
+        <path fill="#1e1b16" stroke="none" d="M11.7 9.5A1.2 1.2 0 1 1 14.1 9.5A1.2 1.2 0 1 1 11.7 9.5Z"/>
+    </symbol>
+
     <symbol id="Euchre" viewBox="0 0 64 64" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path fill="#fbf7ec" stroke="#1e1b16" d="M6.5 14L27.3 9.6Q30.6 8.9 31.3 12.2L38.1 44Q38.8 47.3 35.5 48L14.7 52.4Q11.4 53.1 10.7 49.8L3.9 18Q3.2 14.7 6.5 14Z"/>
         <path fill="none" stroke="#1e1b16" stroke-width="2.8" d="M13.6 17.4L15 24.1C15.9 28 11.1 29 10.3 25.3"/>

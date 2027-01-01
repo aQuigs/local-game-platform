@@ -30,7 +30,7 @@ private val DEMANDING = setOf("Abalone", "Bionicle: Quest for Makuta", "Canasta"
 private val LONG_IN_A_CROWD = setOf("Bananagrams", "Kickback", "Scoundrel", "Snap", "Solitaire")
 
 private val RACES = setOf(
-    "52 Card Pickup", "BS", "CharDee MacDennis", "Coup", "Egyptian Rat Screw", "Exploding Kittens", "FS", "Family Feud", "Isaac: Four Souls", "Jeopardy!", "Kemps", "Mahjong", "Munchkin", "Perfection", "Pictionary",
+    "52 Card Pickup", "BS", "CharDee MacDennis", "Coup", "Eels and Escalators", "Egyptian Rat Screw", "Exploding Kittens", "FS", "Family Feud", "Isaac: Four Souls", "Jeopardy!", "Kemps", "Mahjong", "Munchkin", "Perfection", "Pictionary",
     "Press Your Luck", "Puppy Racers", "Shithead", "Slapjack", "Snap", "Speed", "Spoons", "The Mole", "Uno", "Uno No Mercy", "We're Doomed!", "Who Wants to Be a Millionaire",
 )
 

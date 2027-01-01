@@ -2,7 +2,7 @@ package com.sqftware.gamenight.games.munchkin
 
 import com.sqftware.gamenight.table.Notice
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.after
+import com.sqftware.gamenight.table.around
 import com.sqftware.gamenight.table.with
 import kotlinx.serialization.Serializable
 
@@ -104,7 +104,7 @@ data class Table(
     fun with(seat: Seat, change: Player.() -> Player): Table = copy(players = players.with(seat, this[seat].change()))
 
     /** Everyone in turn from [seat]. */
-    fun around(seat: Seat = active): List<Seat> = List(players.size) { seat.after(players.size, steps = it) }
+    fun around(seat: Seat = active): List<Seat> = seat.around(players.size)
 
     fun others(seat: Seat): List<Seat> = around(seat).drop(1)
 

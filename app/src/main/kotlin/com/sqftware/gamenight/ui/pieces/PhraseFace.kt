@@ -54,13 +54,18 @@ private const val BULBS = 4
 
 /** What is printed on one may be whatever another phone sends. */
 private const val LONGEST = 160
+private const val LONGEST_FRAMED = 240
 private const val LONGEST_PAGE = 600
 
 /** What is over its words, and those, as they are shown. */
 @Composable
 internal fun Phrase.lines(): List<String> = listOf(lead, words).map { LocalWording.current.of(it).cutToShow(longest) }
 
-private val Phrase.longest get() = if (paper.isPage) LONGEST_PAGE else LONGEST
+private val Phrase.longest get() = if (paper.isPage) LONGEST_PAGE else if (paper.isFramed) LONGEST_FRAMED else LONGEST
+
+/** In the order of their frames, as `tools/eelsandescalators.py` draws them. */
+private val Framed = Paper.entries.filter { it.isFramed }
+private val frames = PictureSheet(R.drawable.slipframes, rows = Framed.size)
 
 private val BackInk = Color(0xFFDCD016)
 internal val PosterInk = Color(0xFF1F35C4)
@@ -70,7 +75,9 @@ private val Poster = TextStyle(fontWeight = FontWeight.Black, fontFamily = Lette
 
 internal class PhraseLook(aspect: Float) : PieceLook(aspect, corner = 0.04f, R.plurals.pile_described) {
     override val isAllFace get() = true
-    override val inRack get() = 64.dp
+
+    /** Wide enough to read the sentence or two on a framed one. */
+    override fun inRack(pieces: List<Piece?>) = if (pieces.any { it is Phrase && it.paper.isFramed }) 80.dp..112.dp else Enough..64.dp
     override val pick get() = R.string.table_pick_card
 
     @Composable
@@ -84,6 +91,7 @@ internal class PhraseLook(aspect: Float) : PieceLook(aspect, corner = 0.04f, R.p
             when {
                 phrase != null -> PhraseFace(phrase, width)
                 deck in Print.sheets -> PrintFace(deck, print)
+                deck.back != null -> deck.back?.let { ScannedFace(it, width) }
                 else -> deckPictures(deck, card = null).ifEmpty { null }?.forEach { Picture(it, Modifier.matchParentSize()) } ?: MarqueeBack(width)
             }
         }
@@ -97,6 +105,8 @@ private fun BoxScope.PhraseFace(phrase: Phrase, width: Dp) {
 
     if (phrase.paper == Paper.RULED || phrase.paper == Paper.INKED) {
         ScrawledFace(lead, words, width, phrase.paper)
+    } else if (phrase.paper.isFramed) {
+        FramedFace(lead, words, width, Modifier.matchParentSize().pictured(frames, Framed.indexOf(phrase.paper)))
     } else if (phrase.paper.isPage) {
         Page(lead.lines(), words, if (phrase.paper == Paper.BLACK) Color(0xFFF4F1EA) else Ink, width, card)
     } else if (phrase.paper == Paper.POSTER) {
@@ -150,6 +160,9 @@ internal val Paper.color get() = when (this) {
     Paper.INKED -> Color(0xFF17151A)
     Paper.CREAM -> Color(0xFFF9F0DD)
     Paper.BLACK -> Color(0xFF1D1C1C)
+    Paper.FLOWERED -> Color(0xFFBFE6C4)
+    Paper.SCALES -> Color(0xFFE2661D)
+    Paper.KELP -> Color(0xFF54367A)
 }
 
 /** Written on with a marker. */
@@ -171,6 +184,15 @@ private fun BoxScope.ScrawledFace(lead: String, words: String, width: Dp, paper:
     Column(lines.padding(horizontal = width * 0.05f), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.height(width * 0.13f), Alignment.Center) { PlainText(lead, width * minOf(0.075f, 1.3f / maxOf(lead.length, 1)), FontWeight.Normal, if (isRuled) Color(0xFF5B2A86) else ink, Scrawl) }
         Box(Modifier.fillMaxSize(), Alignment.Center) { PlainText(words, width * minOf(0.085f, 0.56f / sqrt(words.length.toFloat())), FontWeight.Normal, ink, Scrawl) }
+    }
+}
+
+/** With a small [note] at its foot, as the framed `.slip` in style.css. */
+@Composable
+private fun FramedFace(note: String, words: String, width: Dp, modifier: Modifier) {
+    Column(modifier.padding(width * 0.1f, width * 0.08f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) { PlainText(words, width * minOf(0.085f, 0.62f / sqrt(words.length.toFloat())), FontWeight.Medium) }
+        if (note.isNotEmpty()) PlainText(note, width * 0.045f, FontWeight.Medium)
     }
 }
 

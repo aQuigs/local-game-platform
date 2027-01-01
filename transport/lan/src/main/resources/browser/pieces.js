@@ -2,7 +2,7 @@ import { sum } from './chips.js';
 import { contraptionOn, contraptionOver } from './contraption.js';
 import { DEEDS } from './deeds.js';
 import { FIREWORKS } from './fireworks.js';
-import { ALL_FACE, BACKS, PAGES, PRINTS, SHEETS, SHUFFLED, TOKENS } from './prints.js';
+import { ALL_FACE, BACKS, FRAMED, PAGES, PICTURED_DICE, PRINTS, SHEETS, SHUFFLED, TOKENS } from './prints.js';
 import { h, style } from './dom.js';
 import { isHand, keyOf } from './offer.js';
 import { drawPanel, spokenPanel } from './panels.js';
@@ -357,7 +357,7 @@ function drawOddDie({ shape, color, face = '', ink }, looks, onclick, place) {
 
     return h(onclick ? 'button' : 'div', { class: `card odd ${shape} ${color} ${looks}`, style: dyes, onclick, 'aria-label': face ? `${name} showing ${face}` : name, 'data-die': place, 'data-face': face || undefined },
         carved(`DIE_${isSpotted(shape) ? 'CUBE' : shape}`),
-        face && (shape === 'ROUNDED' || /^(ship|gate)$/.test(face) ? h('span', { class: 'face pictured' }, carved(`DIE_${face.toUpperCase()}`)) : ink ? pokerFace(face) : oddFace(shape, face)),
+        face && (shape === 'ROUNDED' || PICTURED_DICE.includes(face) ? h('span', { class: 'face pictured' }, carved(`DIE_${face.toUpperCase()}`)) : ink ? pokerFace(face) : oddFace(shape, face)),
     );
 }
 
@@ -556,7 +556,7 @@ function drawPhrase(pile, position, looks = '', onclick = undefined) {
 
 /** One that is wide, likewise. */
 function drawSlip(pile, position, looks = '', onclick = undefined) {
-    if (!pile.pieces[position]?.words) return drawDeckCard(pile, pile.pieces[position], `slip ${looks}`, onclick);
+    if (!pile.pieces[position]?.words) return drawCard(pile, position, `slip ${looks}`, onclick);
 
     const { lead = '', words, paper } = pile.pieces[position];
     const said = LOOKS.SLIP.spoken(pile.pieces[position]);
@@ -564,10 +564,12 @@ function drawSlip(pile, position, looks = '', onclick = undefined) {
 
     // In marker, as the app's ScrawledFace
     const isScrawled = paper === 'RULED' || paper === 'INKED';
+    const isFramed = FRAMED.includes(paper);
     const [first, rest] = isScrawled ? [Math.min(.075, 1.3 / lead.length), Math.min(.085, .56 / Math.sqrt(words.length))]
+        : isFramed ? [.045, Math.min(.085, .62 / Math.sqrt(words.length))]
         : [isAmount ? Math.min(.15, 1.6 / lead.length) : Math.min(.095, 1.3 / lead.length), Math.min(isAmount ? .2 : .09, .6 / Math.sqrt(words.length))];
 
-    return h(onclick ? 'button' : 'div', { class: `card slip ${paper} ${looks}`, onclick, 'aria-label': said, ...followed(pile, said) },
+    return h(onclick ? 'button' : 'div', { class: `card slip ${paper} ${isFramed ? 'framed' : ''} ${looks}`, onclick, 'aria-label': said, ...followed(pile, said) },
         h('b', { style: `--size: ${first}` }, lead),
         h('span', { style: `--size: ${rest}` }, words),
     );

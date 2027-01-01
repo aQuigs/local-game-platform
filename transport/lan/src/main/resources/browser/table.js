@@ -124,6 +124,15 @@ const PRINT = { DOUBLE_LETTER: 'DL', TRIPLE_LETTER: 'TL', DOUBLE_WORD: 'DW', TRI
 const halves = ({ columns, picture, lower, seam }) => [[1, seam.above + 1, '0%'], [1 + seam.above, seam.under, '100%']].map(([row, rows, end]) =>
     h('div', { 'aria-hidden': 'true', style: `grid-area: ${lower + row} / 1 / span ${rows} / -1; background: url(${picture}) 50% ${end} / ${seam.columns / columns * 100}% ${seam.rows / rows * 100}%` }));
 
+/** Where a place is on the grid of its board. A grid has no lines past its edges, so what reaches past them, as a piece that lies askew with room to turn, does so by its margins. */
+function areaOf({ column, row, columns: wide = 1, rows: tall = 1 }, columns, rows) {
+    const past = [-row, column + wide - columns, row + tall - rows, -column].map((cells) => Math.max(cells, 0));
+    const [above, right, below, left] = past;
+    const area = `grid-area: ${row + above + 1} / ${column + left + 1} / span ${tall - above - below} / span ${wide - left - right}`;
+
+    return past.some(Boolean) ? `${area}; margin: ${past.map((cells) => `calc(var(--space) * -${cells})`).join(' ')}` : area;
+}
+
 /** A board in two parts to lie beside each other, each with its own of the `cells`, as `cell` draws them: all down to where its print folds, and all under that. */
 const folded = ({ columns, rows: all, picture, fold }, sort, cells, cell) => [['folded', 0, fold], ['under-fold', fold, all]].map(([part, top, foot]) => {
     const rows = foot - top;
@@ -520,7 +529,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
 
         const outlineOf = ({ id, place, spot = id.name }, turned = 0) => (printed && place.shade === 'OUTLINED' ? cornersOf(view.board, spot, turned) : undefined);
         const isOutlined = cells.some((pile) => outlineOf(pile));
-        const isLit = (pile) => !lookOf(pile).isInSquare && /^whole can/.test(touch(pile)[0]);
+        const isLit = (pile) => !lookOf(pile).isInSquare && outlineOf(pile) && /^whole can/.test(touch(pile)[0]);
         /** Whether it is a square that the last move went from or to, which tints what is printed there. */
         const isMoved = (pile) => Boolean(lookOf(pile).isInSquare && pile.glow?.[0] === 'MOVED' && outlineOf(pile));
 
@@ -532,9 +541,9 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         function cell(pile) {
             const { row, column, shade, rows: tall, columns: wide, part } = pile.place;
             const say = offer.inPlace.get(keyOf(pile.id));
-            if (say) return litKey(say, `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}; --wide: ${wide}; `, say.word !== say.token.name && h('b', {}, named(say.word)));
+            if (say) return litKey(say, `${areaOf(pile.place, columns, rows)}; --wide: ${wide}; `, say.word !== say.token.name && h('b', {}, named(say.word)));
 
-            if (pile.pieces[0]?.type === 'slideBoard') return h('div', { class: 'cell bare', style: `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`, 'data-at': keyOf(pile.id) }, slideBoard(pile, offer.presses, showing.timer, act));
+            if (pile.pieces[0]?.type === 'slideBoard') return h('div', { class: 'cell bare', style: areaOf(pile.place, columns, rows), 'data-at': keyOf(pile.id) }, slideBoard(pile, offer.presses, showing.timer, act));
 
             const long = tall * (tallest || (sort === 'laid' ? shape : 1));
             if (pile.layout === 'ROW') return h('div', { class: 'cell lined', style: `grid-area: ${row + 1} / 1 / auto / -1` }, spot(pile));
@@ -587,7 +596,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
             const via = pile.via?.map(({ column: across, row: down, columns = 1, rows = 1 }) => [(across + columns / 2 - column - wide / 2) / wide, (down + rows / 2 - row - tall / 2) / tall]);
             const held = isBet ? spokenBets(pile) : !pile.pieces.length ? 'empty' : isHeap ? `${last + 1}` : ['SPREAD', 'SUPPLY', 'FAN'].includes(pile.layout) ? listed(pile.pieces.map(spoken)) : `${last ? `${last + 1} ` : ''}${spoken(pile.pieces[last])}`.toLowerCase();
             const whose = pile.id.seat === undefined ? '' : pile.id.seat === place.seat ? 'your ' : `${seats[pile.id.seat].name}'s `;
-            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; --breadth: ${breadth}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces)) : `grid-area: ${row + 1} / ${column + 1} / span ${tall} / span ${wide}`}; --turn: ${pile.place.turn ?? 0}deg`;
+            const lies = `--column: ${column}; --wide: ${wide}; ${isBare ? `--each: ${isAcross ? across : upright}; --breadth: ${breadth}; ` : ''}${slant ? style(slant.lies(pile.place, pile.pieces)) : areaOf(pile.place, columns, rows)}; --turn: ${pile.place.turn ?? 0}deg`;
             // Its part of a picture as large as the board
             const own = isAdded ? `; background: url(${print.picture.replace('.', 'added.')}) ${column / (columns - wide) * 100}% ${row / (rows - tall) * 100}% / ${columns / wide * 100}% ${rows / tall * 100}%` : '';
             // Clear of the frame around the middle
@@ -611,7 +620,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         const sort = printed ? `printed ${view.board.toLowerCase()} ${print.isFramed ? '' : 'unframed'} ${print.isSteady ? 'steady' : ''} ${columns > rows ? 'wide' : ''} ${print.fold ? 'cabinet' : ''}` : slant ? 'slanted' : PICTURED[cells[0].place.shade] ?? (isLong ? 'long' : cells.some(({ place }) => place.dye) ? 'cardboard' : cells.every(({ place }) => ['BARE', 'SPACE', 'CHOICE'].includes(place.shade)) ? 'laid' : cells.some(({ kind }) => kind === 'FLAP') ? 'box' : cells.some(({ place }) => place.shade.endsWith('_TRAY')) ? 'tray' : cells.some(({ place }) => place.shade === 'PRINTED') ? 'poster' : 'squares');
 
         /** What of a pile stands over the pieces of the board, those on their way among them. */
-        const overhead = (pile) => h('div', { class: 'overhead', style: `grid-area: ${pile.place.row + 1} / ${pile.place.column + 1} / span ${pile.place.rows} / span ${pile.place.columns}` }, lookOf(pile).over(pile));
+        const overhead = (pile) => h('div', { class: 'overhead', style: areaOf(pile.place, columns, rows) }, lookOf(pile).over(pile));
 
         // In the room of the board that they take the place of, for all to stay where it is
         if (isChoosing) return h('div', { class: 'board around', style: style(print), ...purse() }, h('div', { class: 'choices', style: style({ columns, rows, tall: tallest }) }, cells.map(cell)));

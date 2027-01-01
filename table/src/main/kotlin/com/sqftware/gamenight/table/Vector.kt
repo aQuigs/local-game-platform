@@ -1,8 +1,11 @@
 package com.sqftware.gamenight.table
 
+import com.sqftware.gamenight.exact.atan2
 import com.sqftware.gamenight.exact.cos
 import com.sqftware.gamenight.exact.hypot
 import com.sqftware.gamenight.exact.sin
+import kotlin.math.PI
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.serialization.Serializable
 
@@ -10,6 +13,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Vector(val x: Double, val y: Double) {
     val length get() = hypot(x, y)
+
+    /** Which way it goes, clockwise from straight to the right, or counterclockwise where that is fewer than none. */
+    val degrees: Int get() = (atan2(y, x) * 180 / PI).roundToInt()
 
     /** So long, the same way, or any way at all if it is no way. */
     fun to(length: Double) = if (this.length == 0.0) Vector(0.0, length) else this * (length / this.length)

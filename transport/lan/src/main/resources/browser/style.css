@@ -1532,18 +1532,23 @@ button.slideboard { cursor: pointer; }
                 .far .name { font-size: .8rem; }
             }
 
+            &:has(.mildmile, .wildwilds, :where(.hand) > .slips) {
+                & header span:empty { display: none; }
+                .far .group.group, .near > .group.group { flex-wrap: nowrap; }
+                .controls { flex-wrap: wrap; align-content: center; }
+                .hint { white-space: normal; }
+                .near { grid-template-columns: auto minmax(0, 1fr); }
+            }
+
             /* A track is so wide and low that it leaves the height for each seat's racers to be made out. Nothing moves as they come and go */
             &:has(.mildmile, .wildwilds) {
-                & header span:empty { display: none; }
                 .far { --card: min(64px, 8.4dvh, calc((100vw - 40px) / var(--seats) * .52)); }
                 .far > .seat { flex: 1 1 0; min-width: 0; }
                 .far .name { height: 4em; }
-                .far .group.group { flex-wrap: nowrap; --card: inherit; min-height: calc(var(--card) * 1.4); }
+                .far .group.group { --card: inherit; min-height: calc(var(--card) * 1.4); }
                 .shared { justify-content: flex-start; }
-                .controls { flex-wrap: wrap; align-content: center; row-gap: 4px; min-height: 80px; }
-                .hint { white-space: normal; }
-                .near { grid-template-columns: auto minmax(0, 1fr); }
-                .near > .group.group { flex-wrap: nowrap; --card: min(72px, 9dvh); min-height: calc(var(--card) * 1.4); }
+                .controls { row-gap: 4px; min-height: 80px; }
+                .near > .group.group { --card: min(72px, 9dvh); min-height: calc(var(--card) * 1.4); }
                 /* Up to eight, each on the one before */
                 .near > .hand { align-self: end; --card: clamp(44px, 8dvh, 60px); }
                 .hand .cards { flex-wrap: nowrap; padding-right: 0; }
@@ -1558,6 +1563,39 @@ button.slideboard { cursor: pointer; }
                 @media (orientation: landscape) {
                     .far { --card: min(64px, 12dvh, calc(300px / var(--seats) * .6)); }
                     .near > .group.group { --card: min(84px, 13dvh); }
+                }
+            }
+
+            /* A hand of cards with a line or two to read on each, beside its player's character, with as much room whether there are few or many */
+            &:has(.hand > .slips) {
+                --hand: clamp(84px, 14dvh, 190px); --rest: calc(268px + var(--hand));
+
+                .notice > small:empty { display: none; }
+                .far .seat > .name.name { flex-flow: column; align-items: center; gap: 0; height: 2.3rem; line-height: 1.2; }
+                .far .facts { font-size: .7rem; white-space: nowrap; }
+                .far .group.group { --card: 34px; min-height: 48px; }
+                .far .slips { --card: 48px; }
+                .near > .group .slips { --card: calc(var(--hand) * .8); }
+                :is(.far, .near) .pile:has(> .cards > .slot:only-child > .empty) { display: none; }
+                .controls { row-gap: 2px; min-height: 84px; }
+                .hint { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+                .buttons { min-height: 42px; }
+                .near { align-items: start; gap: 6px 10px; min-height: calc(var(--hand) + 92px); padding-bottom: 0; }
+                .near > .group.group { --card: calc(var(--hand) * .52); align-self: start; }
+                .near > .hand {
+                    --card: min(calc((100cqw - var(--hand) * .52 - 16px) / var(--abreast, 1)), calc(var(--hand) / var(--deep, 1) / .6 - 4px));
+                    align-self: start; padding: 0;
+
+                    &:has(.slot:nth-child(2)) { --abreast: 2.06; }
+                    &:has(.slot:nth-child(3)) { --abreast: 3.1; --deep: 2; }
+                    .cards.cards { gap: 4px; justify-content: flex-start; }
+                }
+
+                @media (orientation: landscape) {
+                    --rest: 64px; --hand: 24dvh;
+
+                    .far .group.group { --card: clamp(34px, 9dvh, 76px); }
+                    .far .slips { --card: clamp(48px, 10dvh, 84px); }
                 }
             }
 
@@ -2129,6 +2167,12 @@ button.main.draining { background: linear-gradient(90deg, var(--gold) calc(var(-
 .slip.INKED { --paper: #17151a; color: #fff; }
 .slip:is(.RULED, .INKED) b { display: grid; place-items: center; flex: none; height: calc(var(--card) * .13); font-size: calc(var(--card) * var(--size)); font-weight: 400; }
 .slip.RULED b { color: #5b2a86; }
+/* In a frame, with a note at its foot, as the app's FramedFace */
+.card.slip.framed { padding: calc(var(--card) * .08) calc(var(--card) * .1); background: url(slipframes.webp) 0 0 / 100% 300%; line-height: 1.15; }
+.card.slip.SCALES { background-position: 0 50%; }
+.card.slip.KELP { background-position: 0 100%; }
+.slip.framed b { order: 1; font-weight: 500; }
+.card.scanned.slip { height: calc(var(--card) * .6); padding: 0; }
 /* All of each is there to read */
 .hand .slips .cards:has(> .slot) { flex-wrap: wrap; justify-content: center; gap: 4px; padding-right: 0; }
 .hand .slips .cards:has(> .slot) > .slot:nth-child(n) { flex: none; width: var(--card); }

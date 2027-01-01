@@ -1,6 +1,5 @@
 package com.sqftware.gamenight.games.catan
 
-import com.sqftware.gamenight.exact.atan2
 import com.sqftware.gamenight.table.Hex
 import com.sqftware.gamenight.table.PieceKind
 import com.sqftware.gamenight.table.PileLayout
@@ -74,7 +73,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun cloth(corner: Corner, land: Set<Hex>) = cell(toward(corner, corner.hexes.first(land::contains), CLOTH) + Vector(0.0, -CLOTH_UP), PIECE)
 
     /** How far the fishing ground at a corner of the coast is turned clockwise from one that lies above its own. */
-    fun turn(island: Island, notch: Corner): Int = turn(at(notch.hexes.single { it !in island.land }.middle) - at(notch)) + 90
+    fun turn(island: Island, notch: Corner): Int = (at(notch.hexes.single { it !in island.land }.middle) - at(notch)).degrees + 90
 
     /** For one turned so far, with its tip at that corner, and for the number on it. */
     fun ground(notch: Corner, turn: Int) = cell(at(notch) + Vector(0.0, -9.5).turnedBy(turn), GROUND)
@@ -114,7 +113,7 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
     fun merchant(hex: Hex) = cell(at(hex.middle) + Vector(8.0, -3.0), PIECE)
 
     /** How far a road on [side] is turned clockwise from level, and a ship with its sail up. */
-    fun turn(side: Side, build: Build): Int = side.ends.map(::at).let { (one, other) -> turn(other - one) }.mod(180).let { if (build == Build.SHIP && it > 90) it - 180 else it }
+    fun turn(side: Side, build: Build): Int = side.ends.map(::at).let { (one, other) -> (other - one).degrees }.mod(180).let { if (build == Build.SHIP && it > 90) it - 180 else it }
 
     private fun at(corner: Corner) = at(Vector(corner.x.toDouble(), corner.y.toDouble()))
 
@@ -123,8 +122,6 @@ internal abstract class Frame(val printed: PrintedBoard, places: Places, private
 
     /** What is so many half breadths of a hex right of the middle one and quarter lengths below it, by the rules. */
     protected fun at(place: Vector) = middle + Vector(HALF * place.x, QUARTER * place.y).turned(quarters)
-
-    protected fun turn(way: Vector) = (atan2(way.y, way.x) * 180 / PI).roundToInt()
 
     protected fun cell(middle: Vector, columns: Int, rows: Int = columns, shade: Shade = Shade.SPACE) =
         PilePlace.Cell((middle.x - columns / 2.0).roundToInt(), (middle.y - rows / 2.0).roundToInt(), shade, columns, rows)
@@ -200,7 +197,7 @@ private class SeaFrame(printed: PrintedBoard, tall: Int, places: Places = if (ta
         val land = side.hexes.first(island.land::contains)
         val out = at(side.middle) - at(land.middle)
 
-        return harbor(side, listOf(Token(TokenSheet.SEAFARERTOKENS.picture(HARBOR), "Harbor", turn(out) + 90), trading(resource)), cell(at(side.middle) + out.to(PIERS), HARBOR_WIDE))
+        return harbor(side, listOf(Token(TokenSheet.SEAFARERTOKENS.picture(HARBOR), "Harbor", out.degrees + 90), trading(resource)), cell(at(side.middle) + out.to(PIERS), HARBOR_WIDE))
     }
 
     private companion object {

@@ -40,6 +40,9 @@ enum class CardSet(
     DOMINION(wide = 493),
     MUNCHKIN(wide = 493),
     EXPLODING_KITTENS(wide = 403),
+
+    /** Besides the characters of Eels and Escalators, its three backs: its other fronts are each a [Phrase]. */
+    BIKINI_BOTTOMITES(wide = 480),
     ;
 
     /** Where the picture of [card] is on the class path. */

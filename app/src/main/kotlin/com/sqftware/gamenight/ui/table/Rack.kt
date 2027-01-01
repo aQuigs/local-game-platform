@@ -14,9 +14,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import com.sqftware.gamenight.ui.pieces.PieceLook
 
-/** How wide a piece on a rack may be before it is worth another row. */
-private val Enough = 34.dp
-
 private const val MOST_ROWS = 3
 
 /** How many more have their places in each row of a rack with several at a time, so that few of those that come or go move the others. */
@@ -45,15 +42,15 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
     }
 
     companion object {
-        fun of(count: Int, look: PieceLook, width: Dp, height: Dp): RackPlan {
+        fun of(count: Int, look: PieceLook, width: Dp, height: Dp, sizes: ClosedRange<Dp> = look.inRack(emptyList())): RackPlan {
             val gap = look.gap
 
             // One that is too low for all its rows has only those it needs
-            val tiers = if (height < look.inRack * look.aspect * look.tiers * LOW) 1 else look.tiers
+            val tiers = if (height < sizes.endInclusive * look.aspect * look.tiers * LOW) 1 else look.tiers
 
             return (tiers..MOST_ROWS).map { rows ->
-                RackPlan(count, rows, minOf(look.inRack, (width + gap) / look.perRow(count, rows) - gap, ((height + Gap) / rows - Gap) / look.aspect), look)
-            }.maxBy { min(it.piece, Enough) }
+                RackPlan(count, rows, minOf(sizes.endInclusive, (width + gap) / look.perRow(count, rows) - gap, ((height + Gap) / rows - Gap) / look.aspect), look)
+            }.maxBy { min(it.piece, sizes.start) }
         }
 
         private val PieceLook.gap get() = if (rack == null) Gap else Upright
@@ -69,7 +66,7 @@ data class RackPlan(private val count: Int, val rows: Int, val piece: Dp, privat
 /** A hand of pieces that cannot lie on each other, no higher than [tallest], with room for those it has yet to draw. One that is laid on the table has no rack of any [color]. */
 @Composable
 fun Rack(spot: Spot, owner: SeatUi?, touch: Touch?, width: Dp, tallest: Dp, color: Color? = spot.look.rack) {
-    val plan = RackPlan.of(spot.shown.size + spot.pile.gaps.size, spot.look, width - HandMargin * 2, tallest)
+    val plan = RackPlan.of(spot.shown.size + spot.pile.gaps.size, spot.look, width - HandMargin * 2, tallest, spot.look.inRack(spot.pile.pieces))
 
     val rack = color?.let { Modifier.rack(it, plan) } ?: Modifier
 

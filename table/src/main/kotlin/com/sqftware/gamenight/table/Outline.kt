@@ -41,7 +41,7 @@ data class Outline(val corners: List<Point>) {
     }
 }
 
-/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py`, `tools/peggame.html`, `tools/threechess.html` and `tools/strategofields.html` make their files. */
+/** `tools/darktower.py`, `tools/shelves.html`, `tools/parcheesi.py`, `tools/peggame.html`, `tools/threechess.html`, `tools/strategofields.html` and `tools/eelsandescalators.py` make their files. */
 private val darktower by lazy { outlinesIn("board/darktower.txt") }
 private val shelves by lazy { outlinesIn("board/shelves.txt") }
 private val shelfSets by lazy { outlinesIn("board/shelf_sets.txt") }
@@ -50,6 +50,7 @@ private val peggame by lazy { outlinesIn("board/peggame.txt") }
 private val chessForThree by lazy { outlinesIn("board/chess_for_three.txt") }
 private val strategoForThree by lazy { outlinesIn("board/stratego_for_three.txt") }
 private val strategoForFour by lazy { outlinesIn("board/stratego_for_four.txt") }
+private val eels by lazy { outlinesIn("board/eels.txt") }
 
 /** Without the wall and the tower of the castle. */
 private val strategoLakeForThree by lazy { strategoForThree - setOf("h8", "h9") }
@@ -86,6 +87,7 @@ val PrintedBoard.outlines: Map<String, Outline> get() = when (this) {
     PrintedBoard.STRATEGO_FOR_FOUR -> strategoForFour
     PrintedBoard.STRATEGO_LAKE_FOR_THREE -> strategoLakeForThree
     PrintedBoard.STRATEGO_LAKE_FOR_FOUR -> strategoLakeForFour
+    PrintedBoard.EELS -> eels
     else -> emptyMap()
 }
 
