@@ -1049,7 +1049,7 @@ private fun AtOnce.isBorneOutBy(before: TableView, next: TableView, unmarked: (P
     val changed = view.piles.filter { it.pieces != before.pile(it.id)?.pieces }.map { it.id }
     fun TableView.lost(id: PileId) = before.faceUp(id).without(faceUp(id))
     fun TableView.gained(id: PileId) = faceUp(id).without(before.faceUp(id))
-    val going = changed.filter { view.lost(it).isNotEmpty() }.flatMap { next.timeLost(it) }
+    val going = changed.filter { view.lost(it).isNotEmpty() }.flatMap { next.lost(it) }
     val coming = changed.filter { view.gained(it).isNotEmpty() }.flatMap { next.gained(it) }
     val carried = going.without(going.without(coming))
 
