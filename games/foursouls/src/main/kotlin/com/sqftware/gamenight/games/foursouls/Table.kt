@@ -3,7 +3,7 @@ package com.sqftware.gamenight.games.foursouls
 import com.sqftware.gamenight.table.Deck
 import com.sqftware.gamenight.table.Die
 import com.sqftware.gamenight.table.Seat
-import com.sqftware.gamenight.table.after
+import com.sqftware.gamenight.table.around
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
@@ -221,7 +221,7 @@ data class Table(
     val active: Seat get() = turn.seat
 
     /** Everyone in turn from [seat]. */
-    fun around(seat: Seat = active): List<Seat> = List(seats.size) { seat.after(seats.size, steps = it) }
+    fun around(seat: Seat = active): List<Seat> = seat.around(seats.size)
 
     operator fun get(seat: Seat): Player = seats[seat.index]
 

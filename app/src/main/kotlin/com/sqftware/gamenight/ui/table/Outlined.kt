@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -38,6 +39,7 @@ private val Dim = Color(0x5706140D)
 private val Wash = Color(0x26FFD54A)
 private val Aim = Color(0x66FFD54A)
 private val Edge = Color(0xFFFFE9A8)
+private val Behind = Color(0xB306140D)
 
 /** The [spaces] of a board, with their outlines as it lies, on one of this [size]. */
 internal class Outlines(private val spaces: Map<PileId, Outline>, private val size: Size) {
@@ -86,6 +88,20 @@ internal fun LitPrint(print: PrintedBoard, turned: Int, outlines: Outlines, lit:
             }.pictured(print, emptySet()),
         )
     }
+}
+
+/** Those of its spaces that are [lit] over what lies on them, each in a wider line of light with a dark one behind it, to be told from any piece. */
+@Composable
+internal fun LitOver(outlines: Outlines, lit: List<PileId>, line: Dp) {
+    val around = remember(outlines, lit) { outlines.around(lit) }
+
+    if (lit.isEmpty()) return
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            drawPath(around, Aim)
+            for ((color, wide) in listOf(Behind to 4, Edge to 2)) drawPath(around, color, style = Stroke(line.toPx() * wide, join = StrokeJoin.Round))
+        },
+    )
 }
 
 /** Has a tap do what there is [touchedAt] that place, ahead of all that stands there. */

@@ -84,6 +84,9 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /** Whether who is on a side is a secret, for nobody to pick one before the deal. */
     protected open val hasSecretSides: Boolean = false
 
+    /** Whether the place of a pile may reach past the [whole] of a printed board, as where only its empty corners do. */
+    protected open fun mayReachPast(pile: PileView, whole: PilePlace.Cell): Boolean = false
+
     /** All that [seat] may look at whenever it likes, its own table too, in a game where each has one that the others may look at. None of it is a secret from it. */
     protected open fun inReach(state: S, seat: Seat): List<TableView> = emptyList()
 
@@ -547,13 +550,13 @@ abstract class GameContract<S>(private val game: Game<S>) {
         }
     }
 
-    /** The page draws none that is not. */
+    /** One that is not could be cut off. */
     fun everyPlaceOnAPrintedBoardIsWithinIt(match: Match<S>, told: String) {
         for (view in match.able.map { match.snapshot(it).view }) {
-            val board = view.board ?: continue
-            val places = view.piles.map { it.place }.filterIsInstance<PilePlace.Cell>()
+            val whole = view.board?.run { bare(0, 0, columns, rows) } ?: continue
+            val places = view.piles.filterNot { mayReachPast(it, whole) }.map { it.place }.filterIsInstance<PilePlace.Cell>()
 
-            assertEquals(told, emptyList<PilePlace>(), places.filterNot { it.column >= 0 && it.row >= 0 && it.column + it.columns <= board.columns && it.row + it.rows <= board.rows })
+            assertEquals(told, emptyList<PilePlace>(), places.filterNot { it in whole })
         }
     }
 

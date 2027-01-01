@@ -52,7 +52,7 @@ private val Down = triangle(isUp = false)
 internal object TriominoLook : PieceLook(aspect = sqrt(3f) / 2, corner = 0.06f, R.plurals.tiles_described) {
     override val isAllFace get() = true
     override val rack get() = Color(0xFF4A3A2C)
-    override val inRack get() = 60.dp
+    override fun inRack(pieces: List<Piece?>) = Enough..60.dp
     override val tiers get() = 2
     override val abreast get() = 5
     override val pick get() = R.string.table_pick_tile

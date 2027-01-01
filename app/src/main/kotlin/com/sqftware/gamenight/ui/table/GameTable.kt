@@ -95,6 +95,7 @@ import com.sqftware.gamenight.ui.chat.ChatMark
 import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.phone.phone
 import com.sqftware.gamenight.ui.phone.screenHeight
+import com.sqftware.gamenight.ui.pieces.CARD_ASPECT
 import com.sqftware.gamenight.ui.pieces.ColorsMark
 import com.sqftware.gamenight.ui.pieces.LocalDeck
 import com.sqftware.gamenight.ui.pieces.LocalTicks
@@ -351,18 +352,24 @@ private fun OpenTable(
         }
         ui.watching?.let { Watching(it, ui, Margin) }
         plan.hand?.let {
-            if (it.look.isAllFace) {
-                Rack(it, plan.near, touches.piles[it.pile.id], width, tallest)
-                return@let
-            }
-
             val aside = when {
                 !plan.isBesideHand -> 0.dp
+                it.look.isAllFace -> min(tallest / CARD_ASPECT + Gap, width * MOST_BESIDE_HAND)
                 // What was played from the hand has its place once that is empty
                 it.shown.isEmpty() && plan.playedBeside > 0 -> width
                 else -> min(BesideHand * plan.playedBeside.coerceAtLeast(1), width * MOST_BESIDE_HAND)
             }
             val room = width - aside
+
+            if (it.look.isAllFace) {
+                // As high however many there are, for what is over them to stay where it is
+                Row(if (plan.isBesideHand) Modifier.height(tallest) else Modifier, verticalAlignment = Alignment.CenterVertically) {
+                    if (plan.isBesideHand) Band(plan.nearTable, touches.piles, name = 0.dp, TableCard * NEARER, Modifier.size(aside, tallest), Alignment.Center)
+                    Rack(it, plan.near, touches.piles[it.pile.id], room, tallest)
+                }
+                return@let
+            }
+
             // Those that overlap are as wide beside a board however many there are, for that to stay where it is
             val (smallest, apart) = if (it.isAllFace) HandCard to SIDE_BY_SIDE.endInclusive else (if (plan.isTight) largest else TableCard) to OVERLAP.start
             val card = if (it.isSpent && !plan.isTight) 1.dp else handCard(it.shown.size, room - HandMargin * 2, smallest, largest, apart)

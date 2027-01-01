@@ -101,6 +101,7 @@ import com.sqftware.gamenight.table.Shade
 import com.sqftware.gamenight.table.SlideBoard
 import com.sqftware.gamenight.table.Timer
 import com.sqftware.gamenight.table.Token
+import com.sqftware.gamenight.table.Vector
 import com.sqftware.gamenight.table.inHand
 import com.sqftware.gamenight.table.outlines
 import com.sqftware.gamenight.table.seenAt
@@ -225,6 +226,12 @@ private const val PRINT = 0.42f
 
 /** How wide the line along the edge of a space is, for the width of a cell, and the corner with the way to all of a board. */
 private const val EDGE = 0.4f
+
+/** How many times as wide as a space what reaches far past it is. */
+private const val FAR_PAST = 2
+
+/** How far from the middle of its length something long still hides a space, in lengths. */
+private const val SLIM = 0.15
 private val Beside = 40.dp
 
 /** The circle that fits in the middle of a cell, however long that is. */
@@ -287,6 +294,16 @@ class Board(cells: Map<PilePlace.Cell, PileView>, private val print: PrintedBoar
 
     /** Those of them that are squares, which the last move went from or to. */
     val moved = cells.values.filter { it.id in outlines && it.kind.look.isInSquare && it.glow[0] == Glow.MOVED }.map { it.id }
+
+    /** Whether something long lies across [space] and others, as an escalator does, and could hide it. What is in a space of its own only stands before the one behind. */
+    fun isCovered(space: PilePlace.Cell): Boolean = cells.any { (cell, pile) ->
+        val token = pile.pieces.lastOrNull() as? Token
+        if (token == null || cell.shade == Shade.OUTLINED || cell.columns < space.columns * FAR_PAST) return@any false
+        val (across, down) = cell.middle
+        val (along, aside) = space.middle.let { (x, y) -> Vector(x - across, y - down) }.spun(-token.turn * PI / 180)
+
+        abs(along) < cell.columns / 2.0 && abs(aside) < cell.columns * SLIM
+    }
 
     /** Whether a hand keeps one height under it, so that it stays where it is. */
     val isSteady = print?.isSteady == true
@@ -651,8 +668,11 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
             val tapped = if (board.outlines.isEmpty() && !board.isMeshed) Modifier else Modifier.tapped(ground::touchedAt)
 
             Box(seen.then(if (board.slant == null) framed else Modifier.size(whole)).then(tapped).dragging(drag, ground, touches.piles), AbsoluteAlignment.TopLeft) {
+                val lit = board.cells.filterValues { it.isLit && it.id in board.outlines && (touches.piles[it.id] as? Touch.Whole)?.isRinged == true }
+                val line = max(size.width * EDGE, 1.dp)
+
                 if (board.printed != null && board.outlines.isNotEmpty()) {
-                    LitPrint(board.printed, board.turned, outlines, board.cells.values.filter { it.isLit && it.id in board.outlines && (touches.piles[it.id] as? Touch.Whole)?.isRinged == true }.map { it.id }, board.moved, { drag.over }, max(size.width * EDGE, 1.dp))
+                    LitPrint(board.printed, board.turned, outlines, lit.values.map { it.id }, board.moved, { drag.over }, line)
                 }
                 // The spaces of a printed board have nothing to paint, and are too small to do without a touch beside them
                 if (board.printed == null) {
@@ -755,6 +775,7 @@ fun BoardCells(board: Board, seats: List<SeatUi>, touches: Touches, timer: Timer
                         }
                     }
                 }
+                LitOver(outlines, lit.filterKeys(board::isCovered).values.map { it.id }, line)
                 CompositionLocalProvider(LocalViewConfiguration provides LocalViewConfiguration.current.exact()) {
                     for ((_, pile, spread) in spreads) touches.inPlace[pile.id]?.let { KeyTab(it, pressing(pile), at(spread.all)) }
                 }

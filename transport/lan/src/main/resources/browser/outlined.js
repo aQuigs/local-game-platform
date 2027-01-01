@@ -42,13 +42,18 @@ export function farFromSpace(space, clientX, clientY) {
     })) * width / WIDE;
 }
 
+const traced = (spaces) => spaces.map((corners) => `M${corners.join(' ')}Z`).join('');
+const drawn = (board, looks, d) => h('svg', { class: looks, viewBox: `0 ${-above(board)} ${WIDE} ${WIDE + above(board)}` }, h('path', { d }));
+
+/** Those of its spaces that are `lit` over what lies on them, each by its corners, in a wider line of light with a dark one behind it. */
+export const litOver = (board, lit) => lit.length > 0 && h('div', { class: 'ground litover', 'aria-hidden': 'true' }, ['backing', 'wash'].map((looks) => drawn(board, looks, traced(lit))));
+
 /** What is printed on a `board`, `turned` so many of its sides clockwise, with all but the spaces that are `lit` dimmed if there are any, and those that the last move `moved` a piece from or to tinted, each by its corners before that. */
 export function litPrint(board, turned, lit, moved) {
     const high = WIDE + above(board);
-    const [around, last] = [lit, moved].map((spaces) => spaces.map((corners) => `M${corners.join(' ')}Z`).join(''));
-    const drawn = (looks, d) => h('svg', { class: looks, viewBox: `0 ${-above(board)} ${WIDE} ${high}` }, h('path', { d }));
+    const [around, last] = [lit, moved].map(traced);
 
     return h('div', { class: 'ground', 'aria-hidden': 'true' },
         h('div', { style: `rotate: ${turned * 360 / PRINTED[board].sides}deg; transform-origin: 50% ${100 - 50 * WIDE / high}%` },
-            last && drawn('last', last), around && [drawn('unlit', `M0 ${-above(board)}H${WIDE}V${WIDE}H0Z${around}`), drawn('wash', around)]));
+            last && drawn(board, 'last', last), around && [drawn(board, 'unlit', `M0 ${-above(board)}H${WIDE}V${WIDE}H0Z${around}`), drawn(board, 'wash', around)]));
 }

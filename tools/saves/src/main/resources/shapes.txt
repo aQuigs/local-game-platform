@@ -426,6 +426,36 @@ games.doodlebluff.DoodleState rules:kotlinx.serialization.ContextualSerializer<R
 games.doodlebluff.Prompt line:kotlin.String title:kotlin.String others:list<kotlin.String>
 games.doodlebluff.Stage TITLE DRAW WRITE PICK READ SCORED OVER
 games.dotsandboxes.DotsState boxes:kotlin.Int players:kotlin.Int turn:table.Seat lines:list<table.Square>= taken:map<table.Square,table.Seat>= last:table.Square?= run:kotlin.Int= said:table.Notice?= aimed:table.Square?=
+games.eelsandescalators.Act games.eelsandescalators.Act.Discards games.eelsandescalators.Act.DrawsFrom games.eelsandescalators.Act.EndsTurn games.eelsandescalators.Act.Goes games.eelsandescalators.Act.Lays games.eelsandescalators.Act.Picks games.eelsandescalators.Act.PicksSeat games.eelsandescalators.Act.Plays games.eelsandescalators.Act.Rolls games.eelsandescalators.Act.Says games.eelsandescalators.Act.Uses
+games.eelsandescalators.Act.Discards copy:games.eelsandescalators.Copy
+games.eelsandescalators.Act.DrawsFrom pack:games.eelsandescalators.Pack
+games.eelsandescalators.Act.EndsTurn
+games.eelsandescalators.Act.Goes seat:table.Seat space:kotlin.Int
+games.eelsandescalators.Act.Lays ride:games.eelsandescalators.Ride square:kotlin.Int
+games.eelsandescalators.Act.Picks ride:games.eelsandescalators.Ride
+games.eelsandescalators.Act.PicksSeat seat:table.Seat
+games.eelsandescalators.Act.Plays copy:games.eelsandescalators.Copy on:table.Seat?=
+games.eelsandescalators.Act.Rolls
+games.eelsandescalators.Act.Says word:kotlin.String
+games.eelsandescalators.Act.Uses on:table.Seat?=
+games.eelsandescalators.Answer by:table.Seat act:games.eelsandescalators.Act
+games.eelsandescalators.Ask says:kotlin.String acts:list<games.eelsandescalators.Act>
+games.eelsandescalators.Asked question:games.eelsandescalators.Question act:games.eelsandescalators.Answer from:games.eelsandescalators.EelsState answers:list<games.eelsandescalators.Answer?>
+games.eelsandescalators.Card DOLPHIN LITTER_BOX POOR_OLD_HEART PLANKTONS_REVENGE COLLISION EELS_FOR_THE_REST EELS_TO_ESCALATORS GAME_OVER HIYA LOST_EEL RIDE_UP SCREECH VISIT TOUGH_LUCK TOO_BAD OUT_OF_ORDER RIDE_AND_DRAW SWAP_PLACES ONE_SPACE THIRTEEN_WORDS BOATING_SCHOOL LAST_PLACE ONE_OF_EACH GO_BACKWARD JELLYFISH_JAM BUBBLE_BUDDY CHUM_BUCKET TWO_LESS SAME_ROW ESCALATORS_TO_EELS WOOOO LAST_RIDES ALL_RIDE ESCALATORS_BY_ONE ESCALATORS_BY_TWO ESCALATORS_BY_THREE ESCALATORS_BY_FOUR EACH_ESCALATOR PASSING_BY OUT_OF_SERVICE SWAP_RIDES REALLY_LOVE RIDE_THE_NEAREST EELS_BY_ONE EELS_BY_TWO EELS_BY_SIX ONE_EEL EVERY_EEL ANOTHER_ROW DOWN_THE_NEAREST DOWN_ANY EEL_UNDER SWEET_VICTORY
+games.eelsandescalators.Copy card:games.eelsandescalators.Card number:kotlin.Int=
+games.eelsandescalators.EelsState rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long players:list<games.eelsandescalators.Player> turn:games.eelsandescalators.Turn first:table.Seat toLay:list<games.eelsandescalators.Ride> laid:list<games.eelsandescalators.Laid>= packs:map<games.eelsandescalators.Pack,list<games.eelsandescalators.Copy>>= used:list<games.eelsandescalators.Copy>= sailors:list<games.eelsandescalators.Sailor>= shown:games.eelsandescalators.Copy?= isRead:kotlin.Boolean= inForce:list<games.eelsandescalators.InForce>= dice:games.eelsandescalators.Throw?= rolls:kotlin.Int= sponge:kotlin.Int?= spongeRolls:kotlin.Int= gone:games.eelsandescalators.Gone?= acts:kotlin.Int= asked:games.eelsandescalators.Asked?= told:table.Notice?= winner:table.Seat?=
+games.eelsandescalators.Face EEL ESCALATOR ONE TWO THREE ANOTHER_THREE
+games.eelsandescalators.Gone seat:table.Seat by:list<kotlin.Int>=
+games.eelsandescalators.InForce copy:games.eelsandescalators.Copy by:table.Seat during:table.Seat ride:games.eelsandescalators.Ride?=
+games.eelsandescalators.Laid ride:games.eelsandescalators.Ride entry:kotlin.Int exit:kotlin.Int?=
+games.eelsandescalators.Pack BIKINI_BOTTOM ESCALATORS EELS
+games.eelsandescalators.Phase BEFORE ROLLED AFTER
+games.eelsandescalators.Player space:kotlin.Int= hand:list<games.eelsandescalators.Copy>= sailor:games.eelsandescalators.Sailor?= hasUsed:kotlin.Boolean= drawsEach:kotlin.Boolean= isOut:kotlin.Boolean= misses:kotlin.Int= again:kotlin.Int= extra:kotlin.Int= climbs:kotlin.Int= hasClimbed:kotlin.Boolean=
+games.eelsandescalators.Question asks:map<table.Seat,games.eelsandescalators.Ask>= waitsFor:list<table.Seat>= hurries:kotlin.Boolean= isLong:kotlin.Boolean= alone:table.Seat?=
+games.eelsandescalators.Ride FIRST_ESCALATOR SECOND_ESCALATOR THIRD_ESCALATOR FIRST_EEL SECOND_EEL THIRD_EEL FOURTH_EEL YOU_LOSE LONG_EEL
+games.eelsandescalators.Sailor SPONGEBOB PATRICK SQUIDWARD KRABS SANDY PLANKTON GARY PEARL LARRY PUFF JELLYFISH
+games.eelsandescalators.Throw green:games.eelsandescalators.Face orange:games.eelsandescalators.Face
+games.eelsandescalators.Turn seat:table.Seat phase:games.eelsandescalators.Phase= hasPlayed:kotlin.Boolean= passed:list<table.Seat>= throws:list<games.eelsandescalators.Throw>=
 games.euchre.EuchreState tricks:cards.Tricks rules:kotlinx.serialization.ContextualSerializer<Rules> seed:kotlin.Long dealer:table.Seat passes:kotlin.Int trump:table.Suit? maker:games.euchre.Maker? scores:map<list<table.Seat>,kotlin.Int> said:table.Notice? calledOff:kotlin.Boolean= farmed:kotlin.Boolean= due:table.Seat?= dealing:kotlin.Int=
 games.euchre.Maker seat:table.Seat alone:kotlin.Boolean?=
 games.explodingkittens.Card EXPLODING_KITTEN DEFUSE ATTACK SKIP FAVOR SHUFFLE SEE_THE_FUTURE NOPE TACOCAT CATTERMELON HAIRY_POTATO_CAT BEARD_CAT RAINBOW_RALPHING_CAT
@@ -1316,6 +1346,7 @@ rules.dontbreaktheice dontbreaktheice.oneRound=false dontbreaktheice.oneRound=tr
 rules.dontwakedaddy
 rules.doodlebluff doodlebluff.drawings=1 doodlebluff.drawings=2 doodlebluff.drawings=3 doodlebluff.time=60 doodlebluff.time=90 doodlebluff.time=120 doodlebluff.adult=false doodlebluff.adult=true
 rules.dotsandboxes dotsandboxes.boxes=3 dotsandboxes.boxes=4 dotsandboxes.boxes=5 dotsandboxes.boxes=6 dotsandboxes.boxes=8 dotsandboxes.boxes=10
+rules.eelsandescalators eels.show=false eels.show=true eels.youLose=false eels.youLose=true eels.long=false eels.long=true eels.exact=false eels.exact=true eels.threes=false eels.threes=true eels.clock=3 eels.clock=5 eels.clock=8 eels.clock=0
 rules.egyptianratscrew ratscrew.sandwiches=false ratscrew.sandwiches=true ratscrew.marriages=false ratscrew.marriages=true ratscrew.tens=false ratscrew.tens=true ratscrew.runs=false ratscrew.runs=true ratscrew.penalty=1 ratscrew.penalty=2 ratscrew.penalty=3
 rules.euchre euchre.stickTheDealer=false euchre.stickTheDealer=true euchre.alone=false euchre.alone=true euchre.sureWinners=false euchre.sureWinners=true euchre.joker=false euchre.joker=true euchre.farmer=false euchre.farmer=true euchre.steal=false euchre.steal=true euchre.target=5 euchre.target=7 euchre.target=10
 rules.explodingkittens explodingkittens.fives=false explodingkittens.fives=true explodingkittens.faster=false explodingkittens.faster=true explodingkittens.clock=3 explodingkittens.clock=5 explodingkittens.clock=8 explodingkittens.clock=0
@@ -1450,7 +1481,7 @@ table.Agent RED BLUE BYSTANDER ASSASSIN
 table.Answer words:kotlin.String writers:list<table.Seat>= isReal:kotlin.Boolean=
 table.Bid count:kotlin.Int face:kotlin.Int?= suit:table.Suit?=
 table.CardColor RED YELLOW GREEN BLUE
-table.CardSet FOUR_SOULS FOUR_SOULS_GOLD_BOX FOUR_SOULS_PLUS FOUR_SOULS_REQUIEM UNO_NO_MERCY NETRUNNER HANABI MAGICAL_ATHLETE QUIDDLER WERE_DOOMED DOMINION MUNCHKIN EXPLODING_KITTENS
+table.CardSet FOUR_SOULS FOUR_SOULS_GOLD_BOX FOUR_SOULS_PLUS FOUR_SOULS_REQUIEM UNO_NO_MERCY NETRUNNER HANABI MAGICAL_ATHLETE QUIDDLER WERE_DOOMED DOMINION MUNCHKIN EXPLODING_KITTENS BIKINI_BOTTOMITES
 table.CardSign NUMBER LUCKY UNLUCKY PLUS TIMES MINUS DIVIDE SKIP SKIP_ALL REVERSE DISCARD_ALL WILD WILD_REVERSE_DRAW WILD_DRAW WILD_ROULETTE FREEZE FLIP HEART ONE_MORE SWAP STEAL DISCARD
 table.ChessRole PAWN KNIGHT BISHOP ROOK QUEEN KING
 table.Clack SNAP KICK TIP STEP TUB BOARD DIVE TOOTH CAGE FALL
@@ -1458,7 +1489,7 @@ table.Clacked clack:table.Clack at:kotlin.Int loud:kotlin.Int=
 table.Contenders players:kotlin.Int out:list<list<table.Seat>>=
 table.Dartboard.Dart x:kotlin.Int y:kotlin.Int turn:kotlin.Int
 table.Dartboard.Flight millis:kotlin.Int from:kotlin.Int
-table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM DUNGEON_DOORS DUNGEON_TREASURES KITTENS GOALS
+table.Deck PLAYING OVAL MERCILESS BANDED NUMERAL DECO COURT LOYALTY MISSION TABLEAU CAMELOT QUEST REGALIA WEIMAR ARTICLES BALLOTS VILLAGE CAREER SALARY HOME STOCK PAPER NOISE PACE CANDY RESOURCE DEVELOPMENT PROGRESS INVASION TRADERS EVENT CLUES LOOT TREASURE MONSTER ROOM CORP RUNNER FIREWORKS RACERS DOOM ILLUMINATED SCRAWLED KINGDOM DUNGEON_DOORS DUNGEON_TREASURES KITTENS GOALS BIKINI_BOTTOM ESCALATORS EELS
 table.DeedGroup BROWN LIGHT_BLUE PINK ORANGE RED YELLOW GREEN DARK_BLUE RAILROAD UTILITY
 table.Desk.Football x:kotlin.Int y:kotlin.Int z:kotlin.Int= turned:kotlin.Int= tipped:kotlin.Int= rolled:kotlin.Int=
 table.DieShape SMALL MEDIUM LARGE CUBE FOUR EIGHT TEN TWELVE TWENTY ROUNDED
@@ -1491,7 +1522,7 @@ table.MissionStage.Voting
 table.MovingPart SIGN BOOT BUCKET MARBLE HAND SECOND_MARBLE BOARD DIVER POST CAGE
 table.Notice text:kotlin.String seat:table.Seat?= sound:table.Sound?= isPassing:kotlin.Boolean=
 table.PanelMake PLAIN CASE OPEN_CASE SUM CLOCK SPARE_TILE LETTER_TILE LIT_TILE CAPTION SCREEN PRICE LIGHT QUESTION ANSWER FINAL_ANSWER RIGHT_ANSWER WINNINGS RUNG SAFE_RUNG LIT_RUNG BAR HELP AUDIENCE PHONE CROSS SLOT OPEN_SLOT COUNT FRAME STRIKE BALL YELLOW_BALL RED_BALL PLATE DISH STAGE DOORS RED_LECTERN GREEN_LECTERN GOLD_LECTERN BLUE_LECTERN TAG SHELF CHIP DARK_SCREEN GREEN_SCREEN RED_SCREEN YELLOW_SCREEN PRINT DARK_PRINT TRAPDOOR JOURNAL PAGE WINDOW TIMER DIAL ENTRY ODDS GOLD_TAPE BLUE_TAPE STOPWATCH TORN_PAPER PICKED_PAPER LIT_PAPER
-table.Paper POSTER ORANGE YELLOW GREEN BLUE RED WHITE CREAM BLACK RULED INKED
+table.Paper POSTER ORANGE YELLOW GREEN BLUE RED WHITE CREAM BLACK RULED INKED FLOWERED SCALES KELP
 table.Patch MEDALLIONS SQUARES OGEES VINES PLAID TRELLIS SUNFLOWERS LILACS PINSTRIPES WAVES DAISIES SCALES ROSETTES BUTTERCUPS LINEN ARGYLE VALENTINES CANDY_STRIPES PEACHES SNOWFLAKES PETALS POLKA_DOTS PINWHEELS CIRCLES LILIES TILES SPECKLES RINGS RIBBONS DIAMONDS MOSS HEARTS LEAVES LEATHER
 table.Pawn seat:table.Seat index:kotlin.Int
 table.Pegboard target:kotlin.Int pegs:map<list<table.Seat>,list<kotlin.Int>>
@@ -1510,7 +1541,7 @@ table.Pond.Marble x:kotlin.Int y:kotlin.Int isGold:kotlin.Boolean=
 table.PondLook HIPPOS GRAPES
 table.PoolTable.Pocket LOWER_LEFT LEFT UPPER_LEFT UPPER_RIGHT RIGHT LOWER_RIGHT
 table.Print DUKE ASSASSIN CAPTAIN AMBASSADOR CONTESSA INQUISITOR LOYALIST REFORMIST SPY_A SPY_B SPY_C SPY_D LOYAL_A LOYAL_B LOYAL_C LOYAL_D LOYAL_E LOYAL_F SUCCESS FAIL MISSION_2 MISSION_3 MISSION_4 MISSION_5 MISSION_4_TWICE MISSION_5_TWICE SUCCEEDED FAILED LEADER TEAM APPROVE REJECT MERLIN PERCIVAL SERVANT_A SERVANT_B SERVANT_C SERVANT_D SERVANT_E MERLINS_ASSASSIN MORGANA MORDRED OBERON MINION_A MINION_B MINION_C QUEST_SUCCESS QUEST_FAIL QUEST_2 QUEST_3 QUEST_4 QUEST_5 QUEST_4_TWICE QUEST_5_TWICE QUEST_SUCCEEDED QUEST_FAILED CROWN SHIELD WHITE_BALL BLACK_BALL LADY_OF_THE_LAKE GOOD EVIL LIBERAL_A LIBERAL_B LIBERAL_C LIBERAL_D LIBERAL_E LIBERAL_F FASCIST_A FASCIST_B FASCIST_C HITLER PARTY_CARD LIBERAL_PARTY FASCIST_PARTY LIBERAL_POLICY FASCIST_POLICY JA NEIN PRESIDENT CHANCELLOR WEREWOLF VILLAGER SEER DOCTOR HUNTER WITCH TRAVEL_AGENT ATHLETE SALESPERSON POLICE_OFFICER PHYSICIAN ARTIST TEACHER SUPERSTAR ACCOUNTANT SALARY_20 SALARY_30 SALARY_40 SALARY_50 SALARY_60 SALARY_70 SALARY_80 SALARY_90 SALARY_100 SPLIT_LEVEL MOBILE_HOME LOG_CABIN COUNTRY_COTTAGE DUTCH_COLONIAL BEACH_HOUSE FARMHOUSE TUDOR VICTORIAN STOCK_1 STOCK_2 STOCK_3 STOCK_4 STOCK_5 STOCK_6 STOCK_7 STOCK_8 STOCK_9 CAR_INSURANCE HOME_INSURANCE SKATES BASEBALL BABY TELEVISION DOG TRICYCLE VASE CUCKOO_CLOCK PARROT PICTURE_FRAME KEYBOARD FRUIT_BOWL CAT CAKE RADIO POTS PACE_1 PACE_2 PACE_3 PACE_4 PACE_5 PACE_7 PACE_8 PACE_10 PACE_11 PACE_12 PACE_SORRY RED_SINGLE PURPLE_SINGLE YELLOW_SINGLE BLUE_SINGLE ORANGE_SINGLE GREEN_SINGLE RED_DOUBLE PURPLE_DOUBLE YELLOW_DOUBLE BLUE_DOUBLE ORANGE_DOUBLE GREEN_DOUBLE CANDY_HEART PEPPERMINT_STICK GINGERBREAD GUMDROP PEANUT_BRITTLE LOLLIPOP ICE_CREAM_FLOAT BRICK LUMBER WOOL GRAIN ORE PAPER CLOTH COIN KNIGHT LIBRARY MARKET CHAPEL GREAT_HALL UNIVERSITY ROAD_BUILDING YEAR_OF_PLENTY MONOPOLY LONGEST_ROAD LARGEST_ARMY HARBORMASTER SCIENCE_CARD POLITICS_CARD TRADE_CARD ALCHEMIST CRANE ENGINEER INVENTOR IRRIGATION MEDICINE MINING PRINTER ROADS SMITH BISHOP CONSTITUTION DESERTER DIPLOMAT INTRIGUE SABOTEUR SPY WARLORD WEDDING COMMERCIAL_HARBOR MASTER_MERCHANT MERCHANT MERCHANT_FLEET RESOURCE_MONOPOLY TRADE_MONOPOLY DEFENDER KNIGHTHOOD SWIFT_KNIGHT TREASON CAPTURE PATROL SWIFT_JOURNEY TOOLMAKING GLASSMAKING QUARRY TRAIN_BACK_2 TRAIN_BACK_3 TRAIN_BACK_4 TRAIN_BACK_5 TRAIN_1 TRAIN_2 TRAIN_3 TRAIN_4 TRAIN_5 PLENTIFUL_YEAR CONFLICT ROBBER_FLEES TOURNAMENT TRADE_ADVANTAGE EARTHQUAKE GOOD_NEIGHBORS EPIDEMIC_6 ROBBER_ATTACKS EPIDEMIC_8 CALM_SEAS_9 NEIGHBORLY_ASSISTANCE_10 NEIGHBORLY_ASSISTANCE_11 CALM_SEAS_12 LABOR_3 LABOR_4 LABOR_5 LABOR_6 LABOR_8 LABOR_9 LABOR_10 LABOR_11 NEW_YEAR TWO_PAIR THREE_OF_A_KIND STRAIGHT FLUSH FULL_HOUSE STRAIGHT_OF_4 FLUSH_OF_4 THREE_PAIR SUITED_21 EIGHT_OF_ONE_COLOR FOUR_FACE_CARDS SIX_EVENS KICKER JUMP_AHEAD
-table.PrintedBoard MANSION STREETS WORLD ROAD CARDMAT HORSESHOE DISC BEDROOM PERFECTION SLIDES CHUTES CANDYLAND CRAPS ROULETTE ROULETTE_SINGLE CASINO_WAR BACCARAT THREE_CARD_POKER HORSE_RACING POPPER DARKTOWER TOWERPAD STUDIO BATTLESHIP OCEAN_GRID ABALONE BALDERDASH CATAN CATAN_LARGE KNIGHTS KNIGHTS_LARGE CATAN_TALL CATAN_LARGE_TALL CATAN_LARGEST_TALL SEA_9 SEA_11 SEA_7 SEA_8 SEA_10 SEA_12 OCEAN_13 OCEAN_11 OCEAN_12 SEA_9_CARDS SEA_11_CARDS SHELVES SHELF_SETS PARCHEESI OCEAN_MAGIC OCEAN_MAGIC_GRAND CASH_MACHINE GREEN_MACHINE TRIPLE_RED_HOT MOUSETRAP MILDMILE WILDWILDS PLANK BROKEN_BOTTLE REICHSTAG REICHSTAG_7 REICHSTAG_9 TSURO THEATER THEATER_RED THEATER_DARK THEATER_DOOR PEGGAME CHESS_FOR_THREE CHESS_FOR_FOUR STRATEGO_FOR_THREE STRATEGO_FOR_FOUR STRATEGO_LAKE_FOR_THREE STRATEGO_LAKE_FOR_FOUR
+table.PrintedBoard MANSION STREETS WORLD ROAD CARDMAT HORSESHOE DISC BEDROOM PERFECTION SLIDES CHUTES CANDYLAND CRAPS ROULETTE ROULETTE_SINGLE CASINO_WAR BACCARAT THREE_CARD_POKER HORSE_RACING POPPER DARKTOWER TOWERPAD STUDIO BATTLESHIP OCEAN_GRID ABALONE BALDERDASH CATAN CATAN_LARGE KNIGHTS KNIGHTS_LARGE CATAN_TALL CATAN_LARGE_TALL CATAN_LARGEST_TALL SEA_9 SEA_11 SEA_7 SEA_8 SEA_10 SEA_12 OCEAN_13 OCEAN_11 OCEAN_12 SEA_9_CARDS SEA_11_CARDS SHELVES SHELF_SETS PARCHEESI OCEAN_MAGIC OCEAN_MAGIC_GRAND CASH_MACHINE GREEN_MACHINE TRIPLE_RED_HOT MOUSETRAP MILDMILE WILDWILDS PLANK BROKEN_BOTTLE REICHSTAG REICHSTAG_7 REICHSTAG_9 TSURO THEATER THEATER_RED THEATER_DARK THEATER_DOOR PEGGAME CHESS_FOR_THREE CHESS_FOR_FOUR STRATEGO_FOR_THREE STRATEGO_FOR_FOUR STRATEGO_LAKE_FOR_THREE STRATEGO_LAKE_FOR_FOUR EELS
 table.Property MEDITERRANEAN BALTIC ORIENTAL VERMONT CONNECTICUT ST_CHARLES STATES VIRGINIA ST_JAMES TENNESSEE NEW_YORK KENTUCKY INDIANA ILLINOIS ATLANTIC VENTNOR MARVIN_GARDENS PACIFIC NORTH_CAROLINA PENNSYLVANIA PARK_PLACE BOARDWALK READING PENNSYLVANIA_RAILROAD B_AND_O SHORT_LINE ELECTRIC WATER_WORKS
 table.Quaternion w:kotlin.Double x:kotlin.Double y:kotlin.Double z:kotlin.Double
 table.Quilt buttons:kotlin.Int laid:list<table.Laid>= at:kotlin.Int= hasTile:kotlin.Boolean=

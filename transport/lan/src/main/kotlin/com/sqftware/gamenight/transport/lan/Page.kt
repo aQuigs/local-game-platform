@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.LitSum
 import com.sqftware.gamenight.table.MarbleLook
 import com.sqftware.gamenight.table.MarbleMake
 import com.sqftware.gamenight.table.Outline
+import com.sqftware.gamenight.table.OddDie
 import com.sqftware.gamenight.table.Paper
 import com.sqftware.gamenight.table.Patch
 import com.sqftware.gamenight.table.PieceKind
@@ -302,6 +303,8 @@ private val prints get() = """
     export const ALL_FACE = [${Deck.entries.filter { it.isAllFace }.joinToString { "'$it'" }}];
     export const HEADS = { ${Deck.entries.filter { it.head > 0 }.joinToString { "$it: ${it.head}" }} };
     export const PAGES = [${Paper.entries.filter { it.isPage }.joinToString { "'$it'" }}];
+    export const FRAMED = [${Paper.entries.filter { it.isFramed }.joinToString { "'$it'" }}];
+    export const PICTURED_DICE = [${OddDie.pictures.joinToString { "'$it'" }}];
     export const SHUFFLED = [${Deck.entries.filter { it.isShuffled }.joinToString { "'$it'" }}];
     export const BACKS = { ${Deck.entries.mapNotNull { deck -> deck.back?.let { "$deck: { set: '${it.set}', card: '${it.card}', isWide: ${it.isWide} }" } }.joinToString()} };
     export const TOKENS = { room: ${TokenSheet.ROOM}, sheets: [${TokenSheet.entries.joinToString { "['${it.picture}', ${it.columns}, ${it.rows}, ${it.breadth}, ${it.spots?.written}, ${it.hangs}]" }}], solid: ${TokenSheet.entries.flatMap { it.solids }}, turned: { ${TokenSheet.entries.flatMap { it.turned.entries }.joinToString { (side, picture) -> "'${side.first} ${side.second}': $picture" }} } };

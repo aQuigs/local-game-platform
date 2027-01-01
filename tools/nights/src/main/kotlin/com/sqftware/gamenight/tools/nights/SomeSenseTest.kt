@@ -30,12 +30,12 @@ private val DEMANDING = setOf("Abalone", "Bionicle: Quest for Makuta", "Canasta"
 private val LONG_IN_A_CROWD = setOf("Bananagrams", "Kickback", "Scoundrel", "Snap", "Solitaire")
 
 private val RACES = setOf(
-    "52 Card Pickup", "BS", "CharDee MacDennis", "Coup", "Egyptian Rat Screw", "Exploding Kittens", "FS", "Family Feud", "Isaac: Four Souls", "Jeopardy!", "Kemps", "Mahjong", "Munchkin", "Perfection", "Pictionary",
+    "52 Card Pickup", "BS", "CharDee MacDennis", "Coup", "Eels and Escalators", "Egyptian Rat Screw", "Exploding Kittens", "FS", "Family Feud", "Isaac: Four Souls", "Jeopardy!", "Kemps", "Mahjong", "Munchkin", "Perfection", "Pictionary",
     "Press Your Luck", "Puppy Racers", "Shithead", "Slapjack", "Snap", "Speed", "Spoons", "The Mole", "Uno", "Uno No Mercy", "We're Doomed!", "Who Wants to Be a Millionaire",
 )
 
 private val PREMOVED = setOf(
-    "Backgammon", "Battleship", "Bionicle: Quest for Makuta", "Blackjack", "Bridge", "Bunco", "Candy Land", "Catan", "Chutes and Ladders", "Classic Whist", "Clue", "Cribbage", "Dice Jiu-Jitsu", "Don't Wake Daddy", "Euchre", "Farkle",
+    "Backgammon", "Battleship", "Bionicle: Quest for Makuta", "Blackjack", "Bridge", "Bunco", "Candy Land", "Catan", "Chutes and Ladders", "Classic Whist", "Clue", "Cribbage", "Dice Jiu-Jitsu", "Don't Wake Daddy", "Eels and Escalators", "Euchre", "Farkle",
     "Flip 7", "German Whist", "Hearts", "Knockout Whist", "Life", "Magical Athlete", "Mexican Train", "Monopoly", "Mouse Trap", "Oh Hell", "Parcheesi", "Pass the Pigs", "Pig", "Pinochle", "Press Your Luck", "Sequence", "Shithead",
     "Shut the Box", "Sorry!", "Spades", "Spanish 21", "The Price Is Right", "Trouble", "Wheel of Fortune", "Yahtzee",
 )

@@ -35,6 +35,9 @@ fun Collection<Seat>.inTurnAfter(seat: Seat): List<Seat> = sortedBy { it.index }
 /** The seat [steps] on from this one of [players], the other way around where play no longer goes [clockwise]. */
 fun Seat.after(players: Int, clockwise: Boolean = true, steps: Int = 1): Seat = Seat((index + if (clockwise) steps else -steps).mod(players))
 
+/** Everyone of so many [players] in turn from this seat. */
+fun Seat.around(players: Int): List<Seat> = List(players) { after(players, steps = it) }
+
 /** One entry for each seat, with [theirs] for [seat]. */
 fun <T> List<T>.with(seat: Seat, theirs: T): List<T> = with(seat.index, theirs)
 

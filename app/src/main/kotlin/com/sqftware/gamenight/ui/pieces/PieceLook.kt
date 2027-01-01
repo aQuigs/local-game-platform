@@ -36,6 +36,9 @@ import com.sqftware.gamenight.table.PrintedCard
 import com.sqftware.gamenight.table.ScannedCard
 import com.sqftware.gamenight.ui.Picture
 
+/** How narrow most may be in a hand before they are worth another row. */
+internal val Enough = 34.dp
+
 /**
  * How a kind of piece is shown: how tall it is and how round its [corner]s are, in its widths, and how a
  * pile of so many is [described].
@@ -89,8 +92,8 @@ abstract class PieceLook(val aspect: Float, val corner: Float, @param:PluralsRes
     /** Whether a stack of them shows how many there are, which for what goes on a board the board shows. */
     open val isCounted: Boolean get() = true
 
-    /** The widest it is drawn in a hand whose pieces do not overlap. */
-    open val inRack: Dp get() = 48.dp
+    /** How wide [pieces] are in a hand where they do not overlap: as narrow as they get before they are worth another row, up to the widest. */
+    open fun inRack(pieces: List<Piece?>): ClosedRange<Dp> = Enough..48.dp
 
     /** What it is cut to, unless that is a rectangle, or upside down where it [isTurned]. */
     open fun cut(isTurned: Boolean): Shape? = null

@@ -8,6 +8,10 @@ private val COLORS = listOf("Red", "Blue", "Yellow", "Green", "Orange", "Black",
 /** A point of a board, so many of its cells across and down it. */
 typealias Foot = Pair<Double, Double>
 
+/** This [place] on it, or as few cells nearer its middle as leave it in the very place of none that are [placed], since of two there only one would be drawn. */
+fun PrintedBoard.clearOf(placed: List<PilePlace>, place: PilePlace.Cell): PilePlace.Cell =
+    generateSequence(place) { it.copy(column = it.column + if (it.column < columns / 2) 1 else -1) }.first { it !in placed }
+
 /**
  * A pawn for each of up to ten seats on a [board] that is a picture, [size] of its cells large, with its pictures
  * on [sheet]. Any number can be in one place there, as each stands a little aside: by its [spots], so many cells to the right and down.
@@ -17,13 +21,11 @@ class Pawns(private val board: PrintedBoard, sheet: TokenSheet, private val size
 
     /**
      * Where each seat's pawn is with its foot at its point of the board: right there where it is alone, and by its spot where others share it.
-     * One that would be in the very place of another, by its spot, is a cell nearer the middle, since of two there only one would be drawn.
      */
     fun places(feet: List<Foot>): List<PilePlace.Cell> = feet.withIndex().fold(emptyList()) { placed, (index, foot) ->
         val (aside, below) = if (feet.count { it == foot } > 1) spots[index] else 0 to 0
-        val place = place(foot.first + aside to foot.second + below)
 
-        placed + generateSequence(place) { it.copy(column = it.column + if (it.column < board.columns / 2) 1 else -1) }.first { it !in placed }
+        placed + board.clearOf(placed, place(foot.first + aside to foot.second + below))
     }
 
     /** Where one is with its foot at this point, alone. */

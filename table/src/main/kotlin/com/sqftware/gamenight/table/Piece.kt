@@ -246,7 +246,7 @@ data class Die(val face: Int) : Piece {
 @SerialName("oddDie")
 data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", val ink: Dye? = null) : Piece {
     init {
-        require(face.isEmpty() || face == SHIP || face == GATE || if (shape.isSpotted || shape == DieShape.ROUNDED) Die.faces.any { "$it" == face } else face.length <= COLORS.length) { "A die cannot show $face" }
+        require(face.isEmpty() || face in pictures || if (shape.isSpotted || shape == DieShape.ROUNDED) Die.faces.any { "$it" == face } else face.length <= COLORS.length) { "A die cannot show $face" }
     }
 
     companion object {
@@ -256,12 +256,15 @@ data class OddDie(val shape: DieShape, val color: Dye, val face: String = "", va
         /** The face of one that shows all of its [colors], as it does where it lies to be picked. */
         const val COLORS = "colors"
 
-        /** Those of one with pictures on it: the longship of raiders, and the gate of a city in its ink. */
+        /** Those of one with pictures on it: the longship of raiders, and in its ink the gate of a city, an eel and the steps of an escalator. */
         const val SHIP = "ship"
         const val GATE = "gate"
+        const val EEL = "eel"
+        const val STAIRS = "stairs"
+        val pictures = setOf(SHIP, GATE, EEL, STAIRS)
     }
 
-    val isPictured get() = face == SHIP || face == GATE || shape == DieShape.ROUNDED && face.isNotEmpty()
+    val isPictured get() = face in pictures || shape == DieShape.ROUNDED && face.isNotEmpty()
 }
 
 /** What a die looks like from above. The first three are cubes with spots. */
@@ -516,9 +519,10 @@ data class Phrase(val words: String, val lead: String = "", val paper: Paper = P
 
 /**
  * What words are printed on: in fat letters on white, as on a [POSTER], or in plain ones on a color. On one that [isPage] they are set from the left,
- * in white on [BLACK], under what leads up to them, whose last line is a heading over a rule.
+ * in white on [BLACK], under what leads up to them, whose last line is a heading over a rule. One that [isFramed] is the front of a small card, with what leads up to
+ * them at its foot instead.
  */
-enum class Paper(val isPage: Boolean = false) {
+enum class Paper(val isPage: Boolean = false, val isFramed: Boolean = false) {
     POSTER,
     ORANGE,
     YELLOW,
@@ -532,6 +536,11 @@ enum class Paper(val isPage: Boolean = false) {
     /** An index card with lines on it, and one inked black, each written on with a marker. */
     RULED,
     INKED,
+
+    /** In a pale frame with a flower in each corner, in one of orange scales, and in a purple one with leaves. */
+    FLOWERED(isFramed = true),
+    SCALES(isFramed = true),
+    KELP(isFramed = true),
 }
 
 /**
@@ -781,6 +790,12 @@ enum class TokenSheet(
 
     /** The flags of four armies, each to stand on a soldier that has it. */
     ARMYFLAGS(4, isDrawn = true),
+
+    /** What lies on a [PrintedBoard.EELS], each around the middle of its picture with room to turn, from its low end at the left: an escalator seen from above, an eel, the one that says that you lose, and the long one. */
+    EELSANDESCALATORS(4, isDrawn = true),
+
+    /** Its pawns, each a little cardboard sailor on a clear stand. */
+    SAILORPAWNS(10, breadth = 0.62f, isDrawn = true, solid = 0..9),
     ;
 
     /** The [Token.picture] of each of its pieces as it is turned so many degrees clockwise, for those that have one. */
