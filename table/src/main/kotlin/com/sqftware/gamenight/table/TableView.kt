@@ -448,6 +448,7 @@ enum class Glow {
  * Its [heading] is a few words over it, which tell its rows from others that are there for something else.
  * Where it [isHandled], it is a hand of cards that lies as its holder puts it, which everyone sees them do, as [Snapshot.handled] says.
  * Everyone is then kept in view, so a game says it from start to end, of an empty hand too.
+ * [liked] are the positions of those that its seat [likes][Move.Like], or null where nothing here can be liked now, and [likes] how many like each that anyone does, once that is told.
  */
 @Serializable
 data class PileView(
@@ -482,6 +483,8 @@ data class PileView(
     val isNumbered: Boolean = false,
     val tellsSize: Boolean = false,
     val heading: String = "",
+    val liked: Set<Int>? = null,
+    val likes: Map<Int, Int> = emptyMap(),
 ) {
     /** The pile that all of it came from, as a hand that has changed seats. */
     val cameFrom: PileId? get() = sources.singleOrNull()?.takeIf { place !is PilePlace.Cell }

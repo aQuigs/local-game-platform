@@ -75,7 +75,8 @@ export class Line {
     #showing;
     // What the host says, heard in order, so that all after a view held back for its turn waits behind it
     #hearing = Promise.resolve();
-    #made;
+    // What was made here that the host has yet to answer, in order
+    #made = [];
     // How this seat last put its hand, whatever the host has yet to hear of that
     #put;
     // The example of the table last asked for, by the number it was asked under and what it was of
@@ -106,10 +107,11 @@ export class Line {
         this.#send({ type: 'play', match, seen: version, move, after: shown && Math.round(performance.now() - shown) });
 
         const made = { match, move, seen: version };
-        this.#made = made;
+        // Likes hold nothing back, so more may be made before the host answers one
+        this.#made = [...this.#made.filter((each) => each.move.type === 'like'), made];
         this.#become({ ...this.state, showing: this.#ahead() });
         // As for a move lost on the way, which is not to keep its seat from playing on
-        setTimeout(() => this.#made === made && this.#takeBack(), UNANSWERED);
+        setTimeout(() => this.#takeBack([made]), UNANSWERED);
     }
 
     use(feature) {
@@ -119,10 +121,13 @@ export class Line {
         this.#send({ type: 'use', match, feature, after: shown && Math.round(performance.now() - shown) });
     }
 
-    /** Shows the host's last view again, without what was made here and is not yet answered. */
-    #takeBack() {
-        this.#made = undefined;
-        if (this.state.showing?.unsure) this.#become({ ...this.state, showing: this.#ahead() });
+    /** Shows the host's last view again, without those of what was made here that are `lost`. */
+    #takeBack(lost) {
+        const left = this.#made.filter((made) => !lost.includes(made));
+        if (left.length === this.#made.length) return;
+
+        this.#made = left;
+        if (this.state.showing) this.#become({ ...this.state, showing: this.#ahead() });
     }
 
     /** Has the hand that this seat handles, if it does now, lie as `change` makes of how it lies, for everyone to see. */
@@ -248,7 +253,7 @@ export class Line {
         this.#example = { asked: this.#example.asked };
         this.#overview = {};
         // What was made here before the line dropped goes back, as in the app's Guest
-        this.#takeBack();
+        this.#takeBack(this.#made);
 
         // The key outlives this window, so that one closed by mistake does not cost its player the seat
         socket.onopen = () => this.#send({ type: 'join', ...versions, name: this.#name, key: localStorage.getItem('key'), pass: this.state.place ? undefined : seat });
@@ -349,10 +354,13 @@ export class Line {
 
     /** What the host last showed, or what a move made here shows at once while the host has yet to answer it, which is then forgotten, with this seat's own hand as it was last put. */
     #ahead() {
-        const shown = this.#made?.match === this.#showing?.match && ahead(this.#showing, this.#made.move, this.#made.seen);
+        let now = this.#showing;
+        this.#made = this.#made.filter(({ match, move, seen }) => {
+            const shown = match === now?.match && ahead(now, move, seen);
+            now = shown || now;
 
-        if (!shown) this.#made = undefined;
-        const now = shown || this.#showing;
+            return shown;
+        });
         const [lies, { seat }] = [this.#put, this.state.place];
 
         return lies && now?.handled?.[seat] ? { ...now, handled: { ...now.handled, [seat]: over(lies, now.handled[seat]) } } : now;

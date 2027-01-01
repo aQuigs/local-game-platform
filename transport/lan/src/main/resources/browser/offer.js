@@ -13,6 +13,7 @@ export const piecesOf = ({ type, from, positions, pile, position, with: beside, 
     play: () => positions.map((each) => pieceAt(from, each)),
     swap: () => [pieceAt(from, position), pieceAt(beside, other)],
     pointat: () => [pieceAt(pile, position)],
+    like: () => [pieceAt(pile, position)],
 }[type]?.() ?? []);
 
 /** Whether the table shows what a pile is called. */
@@ -81,7 +82,7 @@ export const isWorded = ({ type, word }) => type === 'say' || (['pointat', 'play
 export const isResigning = ({ type, word }) => type === 'say' && word === 'Resign';
 
 /** Whether a seat offered `offered` may make `move`, as the app's `Move.covers` has it. */
-export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, hold: coversHold, pull: coversPull, lay: coversLay, fill: coversFill, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
+export const covers = (offered, move) => ({ roll: coversRoll, write: coversWritten, flick: coversFlick, press: coversPress, shoot: coversShoot, tilt: coversTilt, strike: coversStrike, like: coversLike, hold: coversHold, pull: coversPull, lay: coversLay, fill: coversFill, arrange: coversArranged }[offered.type] ?? coversOther)(offered, move);
 
 const coversRoll = (offered, move) => move.type === 'roll' && keyOf(offered.pile) === keyOf(move.pile) && (move.kept ?? []).every((position) => offered.kept?.includes(position));
 const coversFlick = (offered, move) => move.type === 'flick' && keyOf(offered.pile) === keyOf(move.pile) && Math.abs(move.aside) <= FASTEST && move.ahead >= SLOWEST && move.ahead <= FASTEST;
@@ -93,6 +94,7 @@ const isWithin = (value, least, most) => Number.isInteger(value) && value >= lea
 const coversTilt = (offered, { type, pile, aside = 0, ahead = 0 }) => type === 'tilt' && keyOf(offered.pile) === keyOf(pile) && Math.abs(aside) <= MOST && Math.abs(ahead) <= MOST;
 const coversStrike = (offered, { type, pile, position, x = 0, y = 0, fast = 0 }) => type === 'strike' && keyOf(offered.pile) === keyOf(pile) && offered.position === position
     && isWithin(x, 0, FARTHEST) && isWithin(y, 0, FARTHEST) && isWithin(fast, SLOWEST, FASTEST);
+const coversLike = (offered, { type, pile, position }) => type === 'like' && keyOf(offered.pile) === keyOf(pile) && offered.position === position;
 const coversHold = (offered, { type, pile }) => type === 'hold' && keyOf(offered.pile) === keyOf(pile);
 const coversPull = (offered, { type, pile, turn = 0, far = 0 }) => type === 'pull' && keyOf(offered.pile) === keyOf(pile) && isWithin(turn, -HALF_TURN, HALF_TURN) && isWithin(far, 1, ALL);
 const coversFill = ({ pile, lines, most }, { type, pile: on, lines: of, most: room, line = 0, text = '' }) => type === 'fill' && keyOf(pile) === keyOf(on) && lines === of && most === room
@@ -201,6 +203,7 @@ export class Offer {
         [this.shoot] = kind('shoot');
         [this.tilt] = kind('tilt');
         this.strikes = kind('strike');
+        this.likes = kind('like');
         this.spots = kind('touch');
         [this.hold] = kind('hold');
         [this.pull] = kind('pull');

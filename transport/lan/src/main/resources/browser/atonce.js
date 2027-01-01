@@ -123,8 +123,17 @@ export function atOnce(view, move) {
     if (move.type === 'press') return halted(view, move);
     if (move.type === 'lay') return laid(view, move);
     if (move.type === 'point') return handed(view, move.seat);
+    if (move.type === 'like') return liking(view, move);
 
     return undefined;
+}
+
+function liking(view, { pile: id, position, isLiked = true }) {
+    const pile = pileOf(view, id);
+    const liked = pile?.liked;
+    if (!liked || liked.includes(position) === isLiked) return undefined;
+
+    return { view: { ...view, piles: view.piles.map((each) => (each === pile ? { ...pile, liked: isLiked ? [...liked, position] : liked.filter((at) => at !== position) } : each)) }, unsure: [] };
 }
 
 /** Tweezers go to whoever they are passed to, as the app's `handed`. */
@@ -143,6 +152,8 @@ export function ahead(showing, move, seen) {
 
     const made = atOnce(showing.view, move);
     if (!made) return undefined;
+    // Which holds nothing back, as the app's `isOngoing`
+    if (move.type === 'like') return { ...showing, view: made.view };
 
     const handOf = (view, seat) => handledBy(view, Number(seat))?.pieces ?? [];
 

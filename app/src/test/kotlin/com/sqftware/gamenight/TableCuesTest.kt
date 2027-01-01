@@ -190,7 +190,7 @@ class CueTest {
 
     @Test
     fun whatIsToldOfACardMakesNoSound() =
-        assertCues(shown("7H"), shown("7H").run { copy(view = view.copy(piles = view.piles.map { it.copy(tags = mapOf(0 to Tag("7")), heading = "One") })) })
+        assertCues(shown("7H"), shown("7H").run { copy(view = view.copy(piles = view.piles.map { it.copy(tags = mapOf(0 to Tag("7")), heading = "One", liked = setOf(0), likes = mapOf(0 to 2)) })) })
 
     @Test
     fun aCheckerSoundsLikeOneAndNotLikeACard() = assertCues(checkers(2), checkers(1), Cue.CHECKER_MOVED)

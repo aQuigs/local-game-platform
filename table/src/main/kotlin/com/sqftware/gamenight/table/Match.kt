@@ -21,7 +21,7 @@ data class Snapshot(
     val results: Results? = null,
     /** The positions in [moves] of those that its seat's screen may show [at once][TableView.atOnce], before the host answers. */
     val atOnce: List<Int> = emptyList(),
-    /** Where it is shown ahead of the host, the places of the pieces that its seat has moved, which the host has yet to confirm. Null for one the host sent. */
+    /** Where it is shown ahead of the host, the places of the pieces that its seat has moved, which the host has yet to confirm. Null for one the host sent, or where that holds back nothing. */
     val unsure: Set<PiecePlace>? = null,
     /** What this seat may set aside for its next turn while it waits, as [Game.premoves]. */
     val premoves: List<Premove> = emptyList(),
@@ -48,13 +48,14 @@ data class Snapshot(
     /**
      * What its seat's screen shows on making [move] against the version numbered [seen], until the host answers: the table as the gesture
      * leaves it, and of what to do only what names no piece, which is not to be made yet, with nothing to set aside, as what [premoves] name
-     * may have moved. Null where the move is not shown at once, or where the host would not take it against [seen], as once it has: its seat
+     * may have moved. One that [goes on][Move.isOngoing] holds back nothing. Null where the move is not shown at once, or where the host would not take it against [seen], as once it has: its seat
      * is then offered moves afresh.
      */
     fun ahead(move: Move, seen: Int): Snapshot? {
         if (seen !in offeredSince..version || moves.indexOfFirst { it.covers(move) } !in atOnce) return null
 
         val made = view.atOnce(move) ?: return null
+        if (move.isOngoing) return copy(view = made.view)
 
         return copy(
             view = made.view, moves = moves.filter { it.pieces.isEmpty() && it !is Move.Arrange }, atOnce = emptyList(), unsure = made.unsure, premoves = emptyList(),

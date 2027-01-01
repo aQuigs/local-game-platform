@@ -79,7 +79,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         private val latest = MutableStateFlow(first)
         private val shown = FirstShown(clock)
         private val own = MutableStateFlow(Own())
-        private val made = MutableStateFlow<Made?>(null)
+        private val made = MutableStateFlow(emptyList<Made>())
         // How this seat last put its hand, whatever the host has yet to hear of that
         private val put = MutableStateFlow<Handling?>(null)
         private var heldSince: TimeMark? = null
@@ -92,12 +92,12 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         // What this seat made shows at once, until what the host shows answers it. Only the latest is of use to a screen that falls behind
         override val snapshots: Flow<Snapshot> = channelFlow {
             combine(latest, made, put, ::Triple).collectLatest { (now, mine, put) ->
-                val ahead = mine?.let { now.ahead(it.move, it.seen) }
+                val (shown, unanswered) = now.ahead(mine)
 
-                send((ahead ?: now).with(put))
+                send(shown.with(put))
                 // Forgotten once answered, as on the page, or before long, as for a move lost on the way, which is not to keep its seat from playing on
-                if (ahead != null) delay(UNANSWERED - mine.at.elapsedNow())
-                made.compareAndSet(mine, null)
+                if (unanswered == mine) mine.firstOrNull()?.let { delay(UNANSWERED - it.at.elapsedNow()) }
+                made.compareAndSet(mine, if (unanswered == mine) mine.drop(1) else unanswered)
             }
         }.conflate().distinctUntilChanged()
 
@@ -106,7 +106,8 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
         override fun play(move: Move, seen: Int) {
             val after = shown.shownFor(latest.value.timedFrom(move))
 
-            made.value = Made(move, seen, clock.markNow())
+            // One that goes on holds nothing back, so more may be made before the host answers it
+            made.update { before -> before.filter { it.move.isOngoing } + Made(move, seen, clock.markNow()) }
             outbox.trySend(FromGuest.Play(match, seen, move, after?.inWholeMilliseconds).written())
         }
 
@@ -119,7 +120,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
         override fun handle(change: (Handling) -> Handling) {
             val now = latest.value
-            val shown = made.value?.let { now.ahead(it.move, it.seen) } ?: now
+            val (shown) = now.ahead(made.value)
 
             put.value = change(shown.with(put.value).handled[seat] ?: return)
             now.with(put.value).handled[seat]?.let(::sendHandling)
@@ -208,7 +209,7 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
             shown.clear()
             heldSince = null
             own.update { it.copy(sent = 0) }
-            made.value = null
+            made.value = emptyList()
         }
 
         /** How long it is until [moment] here. */
@@ -217,6 +218,14 @@ class Guest(private val clock: TimeSource.WithComparableMarks = TimeSource.Monot
 
     /** A [move] made against the version numbered [seen], [at] that moment. */
     private class Made(val move: Move, val seen: Int, val at: TimeMark)
+
+    /** What its seat's screen shows once it has [made] those, and which of them the host has yet to answer. */
+    private fun Snapshot.ahead(made: List<Made>): Pair<Snapshot, List<Made>> {
+        var shown = this
+        val unanswered = made.filter { mine -> shown.ahead(mine.move, mine.seen)?.also { shown = it } != null }
+
+        return shown to unanswered
+    }
 
     /** What this guest has drawn on a sketch, and how much of it the host has been sent. */
     private data class Own(val sketch: Int? = null, val drawing: Drawing = Drawing(), val sent: Int = 0)

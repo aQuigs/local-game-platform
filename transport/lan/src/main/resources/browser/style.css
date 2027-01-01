@@ -2834,7 +2834,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .shared.all-strips:has(.strips) > * { --row: min(2.75rem, (100cqh - 3.2rem) / var(--strips) - 5px); }
 .strips { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; width: min(100%, 560px); }
 .strip, .strip:hover { display: flex; flex-direction: column; align-items: center; justify-content: center; height: var(--row); padding: 0 10px; border: 0; border-radius: 3px; background: var(--paper); box-shadow: 0 2px 4px #0007; color: var(--ink); line-height: 1.1; text-align: center; }
-.strip > * { max-width: 100%; font-size: min(var(--most), var(--row) * var(--high), var(--wide) / var(--letters)); }
+.strip > * { max-width: 100%; font-size: min(var(--most), var(--row) * var(--high), var(--wide) * var(--narrowed, 1) / var(--letters)); }
 .strip b { position: relative; --most: .95rem; --high: .6; --wide: 165cqw; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
 .strip.long b { --high: .42; --wide: 300cqw; }
 .strip b:not(:last-child) { --most: .85rem; --high: .45; }
@@ -2848,6 +2848,12 @@ button.card.can:hover { transform: translateY(-4px); }
 @keyframes crossing { from { scale: 0 1; } }
 .strip.dim { opacity: .6; }
 .strip.picked { box-shadow: 0 0 0 4px var(--gold), 0 0 0 5px #0007; }
+/* With a heart at the end of each, for its player to like it, or how many do */
+.hearted > * { grid-column: 1; }
+.hearted .strip { padding-right: 44px; --narrowed: .87; }
+.heart, .heart:hover { justify-self: end; display: flex; align-items: center; justify-content: center; gap: 2px; width: 44px; height: var(--row); padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; color: var(--ink); font: 600 .8rem/1 Jost, sans-serif; }
+.heart svg { flex: none; width: min(20px, var(--row) * .8); fill: none; stroke: #0009; stroke-width: 2; }
+.heart:is([aria-pressed=true], span) svg { fill: var(--red); stroke: var(--red); }
 
 /* A cardboard board, printed in soft inks */
 

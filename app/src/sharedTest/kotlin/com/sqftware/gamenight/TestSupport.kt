@@ -39,6 +39,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -88,6 +89,7 @@ import com.sqftware.gamenight.ui.FILTERS_TAG
 import com.sqftware.gamenight.ui.PoppingUp
 import com.sqftware.gamenight.ui.table.bidTag
 import com.sqftware.gamenight.ui.table.buttonTag
+import com.sqftware.gamenight.ui.table.heartTag
 import com.sqftware.gamenight.ui.table.keyTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pieceTag
@@ -369,6 +371,9 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
             touchPiece(move.pile, move.position)
             if (move.word != null) press {}
         }
+
+        // Which may be so already
+        is Move.Like -> heartTag(move.pile, move.position).let { heart -> if (shows(hasTestTag(heart) and isOn()) != move.isLiked) onNodeWithTag(heart).performClick() }
 
         // Using the feature makes it, which no screen test does
         is Move.Use -> error("$move is made by using its feature")

@@ -91,6 +91,7 @@ abstract class OfferedAlike {
             "shoot" to shoot,
             "tilt" to tilt,
             "strikes" to strikes,
+            "likes" to likes,
             "spots" to spots,
             "hold" to hold,
             "pull" to pull,

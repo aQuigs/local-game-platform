@@ -348,6 +348,34 @@ class GuestTest {
         assertEquals(dealt(version = 1, inHand = emptyList(), onHeap = listOf(seven)).snapshot(), shown.last())
     }
 
+    /** Bea's two cards, of which she likes those at [liked], and may like either. */
+    private fun likable(version: Int, liked: Set<Int> = emptySet()) = dealt(version, inHand = listOf(seven, seven)).run {
+        copy(offeredSince = 1, view = view.copy(piles = view.piles.map { if (it.id == hand) it.copy(liked = liked) else it }), moves = listOf(laying, Move.Like(hand, 0), Move.Like(hand, 1)), atOnce = listOf(0, 1, 2))
+    }
+
+    @Test
+    fun likesMadeBeforeTheHostAnswersAllShowWithNothingHeldBack() = runTest {
+        lateinit var link: SeatLink
+        val shown = shownAfter {
+            link = it
+            host.send(likable(version = 1).written())
+            runCurrent()
+        }
+        fun like(position: Int, isLiked: Boolean = true) = link.play(Move.Like(hand, position, isLiked), seen = 1).also { runCurrent() }
+
+        like(0)
+        like(1)
+        assertEquals(likable(version = 1, liked = setOf(0, 1)).snapshot(), shown.last())
+
+        like(0, isLiked = false)
+        host.send(likable(version = 2, liked = setOf(0)).written())
+        runCurrent()
+        assertEquals("once only the first is answered", likable(version = 2, liked = setOf(1)).snapshot(), shown.last())
+
+        advanceTimeBy(6.seconds)
+        assertEquals("once the others never are", likable(version = 2, liked = setOf(0)).snapshot(), shown.last())
+    }
+
     @Test
     fun aMoveTheHostRefusesGoesBack() = runTest {
         val shown = laid()

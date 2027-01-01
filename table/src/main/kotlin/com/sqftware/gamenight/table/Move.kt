@@ -17,10 +17,10 @@ sealed interface Move {
     fun covers(move: Move): Boolean = this == move
 
     /**
-     * Whether its player goes on making it, as text still being typed, a board still being tilted or a toy still being carried: each says where they are now and
-     * is no slip of a finger, so it never makes its seat's next one stale, and more may be on its way before the host answers.
+     * Whether its player goes on making it, as text still being typed, a board still being tilted, a toy still being carried or what they like among many: each says
+     * where they are now and is no slip of a finger, so it never makes its seat's next one stale, and more may be on its way before the host answers.
      */
-    val isOngoing: Boolean get() = this is Write || this is Fill || this is Tilt || this is Hold
+    val isOngoing: Boolean get() = this is Write || this is Fill || this is Tilt || this is Hold || this is Like
 
     /** Whether a button that says so makes it, by itself or for what is picked. */
     val isWorded: Boolean get() = this is Say || this is PointAt && word != null || this is Play && word != null
@@ -273,6 +273,19 @@ sealed interface Move {
     @Serializable
     @SerialName("pointat")
     data class PointAt(val pile: PileId, val position: Int, val word: String? = null) : Move
+
+    /**
+     * Likes the piece at [position] of [pile], or where not [isLiked], no longer does, by a heart beside it. It is offered whether its seat does or not, as
+     * [PileView.liked] says, and made either way.
+     */
+    @Serializable
+    @SerialName("like")
+    data class Like(val pile: PileId, val position: Int, val isLiked: Boolean = true) : Move {
+        override fun covers(move: Move): Boolean = move is Like && pile == move.pile && position == move.position
+
+        /** The positions that its seat likes once it is made, of those it [liked]. */
+        fun after(liked: Set<Int>): Set<Int> = if (isLiked) liked + position else liked - position
+    }
 
     /**
      * Writes [text] that its player thinks up: capital letters and any of the [signs], or if [spaced] words of them, [least] to [most] long with the spaces. It is offered
