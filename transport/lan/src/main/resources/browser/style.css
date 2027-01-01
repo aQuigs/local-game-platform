@@ -2827,6 +2827,7 @@ button.card.can:hover { transform: translateY(-4px); }
 .pad.RED { --cube: #d3302f; }
 .pad.YELLOW { --cube: #f0c43c; }
 .pad[data-own=true] { cursor: crosshair; }
+.pad svg { display: block; width: 100%; }
 /* A finger stays on the sheet however often what it draws there is drawn anew */
 .pad path { fill: none; stroke: var(--pen, #3d3d42); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .word-card { display: grid; gap: 4px; align-content: center; width: var(--side); height: var(--side); padding: 12px; border-radius: 10px; background: #fbf5e2; box-shadow: 0 4px 12px #0008; color: var(--ink); }
@@ -3012,7 +3013,7 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 /* As tall to its width as the canvas in filings.js */
 .filings canvas { width: min(100cqw, (100cqh - 2.4rem) / 1.591); border-radius: 12px; box-shadow: 0 4px 12px #0008; cursor: grab; }
 /* As tall to its width as the board in hoops.js, whose canvas reaches over what is above for a ball that flies high, and lets a pointer through to it */
-.hoops { --wide: min(100cqw, (100cqh - 2.4rem) * 600 / 1080); display: flow-root; cursor: grab; }
+.hoops { --wide: min(100cqw, (100cqh - 2.4rem) * 600 / 1080); display: flow-root; cursor: grab; touch-action: none; }
 .hoops canvas { position: relative; width: var(--wide); margin-top: calc(var(--wide) * -120 / 620); pointer-events: none; }
 .table:has(.maze) .shared { justify-content: flex-start; }
 /* Every seat's maze, as wide to its height as maze.webp, over how far it got: one's own as large as fits under the row of the others', each at most a third of the width, or beside them */
