@@ -23,6 +23,7 @@ import com.sqftware.gamenight.table.goingHome
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.lowStakes
 import com.sqftware.gamenight.table.making
+import com.sqftware.gamenight.table.matchFrom
 import com.sqftware.gamenight.table.mostlyStaying
 import com.sqftware.gamenight.table.rack
 import com.sqftware.gamenight.table.sameBets
@@ -189,6 +190,18 @@ class CasinoWarTest {
         assertEquals(5, seen(bob, CasinoWar.cards(ann)).paid)
         assertEquals(listOf(5), seen(bob, CasinoWar.cards(ann)).chips)
         assertEquals(emptyList<Int>(), seen(ann, CasinoWar.cards(bob)).chips)
+    }
+
+    @Test
+    fun whoeverWatchesSeesEveryCardWithWhatIsBetOnIt() {
+        val dealt = game("9C 2C 8D", players = 2).betting().betting(seat = bob).betting("tie", bob).saying(deal).saying(deal, bob)
+        val watched = CasinoWar.matchFrom(dealt, 2).watching.view
+
+        assertEquals(listOf(cards("9C"), cards("2C"), cards("8D")), listOf(CasinoWar.cards(ann), CasinoWar.cards(bob), CasinoWar.dealer).map { watched.pile(it)?.pieces })
+        assertEquals(listOf(5, 0), listOf(ann, bob).map { watched.pile(CasinoWar.cards(it))?.chips?.sum() })
+
+        val alone = CasinoWar.matchFrom(game("9C 8D").betting(), 1).watching.view
+        assertEquals("a lone player's bet, where they put it", listOf(5), alone.pile(PileId("card"))?.theirs)
     }
 
     @Test

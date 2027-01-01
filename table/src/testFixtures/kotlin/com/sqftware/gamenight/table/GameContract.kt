@@ -149,6 +149,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
         ::whoeverIsConfidedInConfidesInAllTheRestAndNobodyWhoWatchesIs,
         aHandIsHandledForEveryoneAndLiesAsItDidButForWhatCameAndWent(),
         aWatcherIsShownOnlyWhatEverySeatIs(),
+        ::aWatcherSeesSomethingOfTheGameOrIsToldWhatEveryoneDoes,
         aWatcherCannotTellWhatASeatCannot(playthrough),
         aSeatSetsAsideOnlyWhatItSeesAndOnlyWhileItWaits(),
         readingTheGuideIsAMoveOfEverySeatThroughoutOrOfNone(),
@@ -714,34 +715,38 @@ abstract class GameContract<S>(private val game: Game<S>) {
     /**
      * Or someone in the room sees what a player cannot: every pile, fact and field a watcher is shown is the one it was shown a move before, or
      * every seat was shown it, a piece face up for one seat being face up for all. Told over what goes on the line, so a field added later is checked too.
+     * What a game itself changes of that ([Game.watched]) is left to the check below, and to a test of its own for what is secret from the deal.
      */
     private fun aWatcherIsShownOnlyWhatEverySeatIs(): MatchCheck<S> {
         var before: TableView? = null
 
         return { match, told ->
-            val watched = match.watching.view
+            val views = match.seats.map { match.snapshot(it).view }
+            val watched = watched(views, before)
+            val seen = views.zip(match.seats) { view, seat -> view.copy(facts = view.factsWithPartners(seat)) }
+            val held = before?.piles.orEmpty().associateBy { it.id }
+            // Told in words only then, which would take longer than all of the rest
+            watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(seen.map { it.pile(pile.id) ?: pile.holder?.let(it::handledBy) }) }?.let { fail("$told: ${it.id} is $it") }
+            if (watched.board != null) watched.piles.firstOrNull { pile -> pile.place is PilePlace.Cell && held[pile.id] != pile && seen.none { it.pile(pile.id)?.place == pile.place } }?.let { fail("$told: ${it.id} lies off its print, at ${it.place}") }
+            watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
+            watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
 
-            if (!game.isWatched || match.seats.size == 1) {
-                assertEquals(told, TableView(emptyList()), watched)
-            } else {
-                val seen = match.seats.map { seat -> match.snapshot(seat).view.run { copy(facts = factsWithPartners(seat)) } }
-                val held = before?.piles.orEmpty().associateBy { it.id }
-                // Told in words only then, which would take longer than all of the rest
-                watched.piles.firstOrNull { pile -> held[pile.id] != pile && !pile.isShownIn(seen.map { it.pile(pile.id) ?: pile.holder?.let(it::handledBy) }) }?.let { fail("$told: ${it.id} is $it") }
-                if (watched.board != null) watched.piles.firstOrNull { pile -> pile.place is PilePlace.Cell && held[pile.id] != pile && seen.none { it.pile(pile.id)?.place == pile.place } }?.let { fail("$told: ${it.id} lies off its print, at ${it.place}") }
-                watched.piles.filter { it.place is PilePlace.Cell }.groupBy { it.place }.values.firstOrNull { it.size > 1 }?.let { fail("$told: ${it.map(PileView::id)} lie in one place, ${it.first().place}") }
-                watched.notice?.let { notice -> assertTrue("$told: $notice", notice == before?.notice || seen.all { it.notice != null && wire(notice) partOf wire(it.notice) }) }
-                watched.facts.forEach { fact -> assertTrue("$told: $fact", !fact.isSecret && (fact in before?.facts.orEmpty() || seen.all { fact in it.facts })) }
-
-                // Field by field only where it is not all as every seat sees it
-                if (seen.any { it.rest != watched.rest }) {
-                    val (rest, restBefore) = listOf(watched, before ?: watched).map { sent(it.rest) }
-                    val restSeen = seen.map { sent(it.rest) }
-                    rest.forEach { (field, value) -> assertTrue("$told: $field is $value", before != null && value == restBefore[field] || restSeen.all { it[field] == value }) }
-                }
+            // Field by field only where it is not all as every seat sees it
+            if (seen.any { it.rest != watched.rest }) {
+                val (rest, restBefore) = listOf(watched, before ?: watched).map { sent(it.rest) }
+                val restSeen = seen.map { sent(it.rest) }
+                rest.forEach { (field, value) -> assertTrue("$told: $field is $value", before != null && value == restBefore[field] || restSeen.all { it[field] == value }) }
             }
             before = watched
         }
+    }
+
+    /** Or they look at an empty table, and have no way to tell why. */
+    private fun aWatcherSeesSomethingOfTheGameOrIsToldWhatEveryoneDoes(match: Match<S>, told: String) {
+        val watched = match.watching.view
+
+        assertTrue("$told: a watcher sees nothing: see Game.watched", watched.notice != null || watched.piles.any { it.pieces.isNotEmpty() })
+        watched.piles.filter { it.place is PilePlace.Cell }.groupBy { it.place }.values.firstOrNull { it.size > 1 }?.let { fail("$told: ${it.map(PileView::id)} lie in one place, ${it.first().place}") }
     }
 
     /**
@@ -751,7 +756,7 @@ abstract class GameContract<S>(private val game: Game<S>) {
      */
     private fun aWatcherCannotTellWhatASeatCannot(playthrough: Playthrough<S>): MatchCheck<S> = check@{ match, told ->
         val able = match.able.sortedBy { it.index }
-        if (!match.isLookedInto || playthrough.rules != usual.fitted(game.options, playthrough.players) || able.isEmpty() || match.seats.size == 1 || !game.isWatched) return@check
+        if (!match.isLookedInto || playthrough.rules != usual.fitted(game.options, playthrough.players) || able.isEmpty() || match.seats.size == 1) return@check
 
         val seat = able.random(Random(match.version))
         // Watched from the deal on, as a host has it

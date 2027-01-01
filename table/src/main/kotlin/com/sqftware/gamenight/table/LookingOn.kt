@@ -13,3 +13,6 @@ fun <S> looks(players: Int, seat: Seat, watched: Seat?, back: Move = backToYours
 
 /** What it is told meanwhile. */
 fun lookingAt(watched: Seat) = Notice("These are ${watched.named}'s cards")
+
+/** What someone without a seat is shown of such a game, where every seat alike is shown [alike]: nobody's table, but what is [said] to everyone. */
+fun watchedApart(alike: TableView, said: Notice?) = TableView(emptyList(), said ?: Notice("Everyone is looking at their own screen"), alike.facts, ticks = alike.ticks)

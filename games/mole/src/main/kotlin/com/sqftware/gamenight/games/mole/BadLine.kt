@@ -49,8 +49,8 @@ internal data class BadLine(val ring: List<Seat>, val codes: Map<Seat, String>, 
     override fun keys(seat: Seat) = if (seat in typed) "" else ALIKE
 
     /** The two that [seat] has a part in come first, where no keyboard lies over them. Once it is over, each shows whether it came out wrong, though not whose fault that was. */
-    override fun piles(seat: Seat): List<PileView> {
-        val own = listOf(before(seat), seat)
+    override fun piles(seat: Seat?): List<PileView> {
+        val own = if (seat == null) emptyList() else listOf(before(seat), seat)
         val readers = own + (ring - own.toSet())
 
         return laid(ring.size, across = 2, tall = 17) { index, place ->

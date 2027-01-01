@@ -46,8 +46,6 @@ object Monopoly : Game<MonopolyState> {
     override val inPlay get() = recorded
     override val glimpse = MidGame(81)
     override val hasHands = false
-    // Who builds or trades sees a chooser in place of the board, which a watcher would see them close by the board catching up
-    override val isWatched = false
     override val isPassedAround = true
 
     override fun howToPlay(rules: Rules) = lessons(rules)
@@ -80,6 +78,8 @@ object Monopoly : Game<MonopolyState> {
     override fun waitingOn(state: MonopolyState, able: Set<Seat>) = if (onward(state) == null) able intersect setOf(state.actor) else setOf(state.turn)
 
     override fun view(state: MonopolyState, seat: Seat): TableView = state.seenBy(seat)
+
+    override fun watched(state: MonopolyState, alike: TableView): TableView = state.seenBy(seat = null)
 
     override fun outcome(state: MonopolyState): Outcome? = state.outcome
 

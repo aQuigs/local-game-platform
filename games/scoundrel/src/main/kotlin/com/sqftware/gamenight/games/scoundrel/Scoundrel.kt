@@ -19,11 +19,13 @@ import com.sqftware.gamenight.table.Stats
 import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.looks
 import com.sqftware.gamenight.table.most
 import com.sqftware.gamenight.table.placedByHighest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.watchedApart
 import com.sqftware.gamenight.table.with
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
@@ -58,8 +60,6 @@ object Scoundrel : Game<ScoundrelState> {
     override val deals = true
     override val takesTurns = false
     override val isReplayed = false
-    // Each plays at a table of their own, which every seat is shown under the same names
-    override val isWatched = false
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -136,4 +136,6 @@ object Scoundrel : Game<ScoundrelState> {
     }
 
     override fun view(state: ScoundrelState, seat: Seat) = state.shownTo(seat)
+
+    override fun watched(state: ScoundrelState, alike: TableView) = watchedApart(alike, said = outcome(state)?.lastWord())
 }

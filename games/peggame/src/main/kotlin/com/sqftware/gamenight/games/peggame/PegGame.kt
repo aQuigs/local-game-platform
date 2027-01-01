@@ -13,16 +13,19 @@ import com.sqftware.gamenight.table.Race
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Stats
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.Traits
 import com.sqftware.gamenight.table.Try
 import com.sqftware.gamenight.table.atTheEnd
 import com.sqftware.gamenight.table.count
+import com.sqftware.gamenight.table.lastWord
 import com.sqftware.gamenight.table.looks
 import com.sqftware.gamenight.table.placedByLowest
 import com.sqftware.gamenight.table.seats
 import com.sqftware.gamenight.table.showMoves
 import com.sqftware.gamenight.table.theLessTheBetter
 import com.sqftware.gamenight.table.then
+import com.sqftware.gamenight.table.watchedApart
 import com.sqftware.gamenight.table.with
 import kotlinx.serialization.Serializable
 
@@ -49,8 +52,6 @@ object PegGame : Game<PegGameState> {
     override val hasHands = true
     override val takesTurns = false
     override val isReplayed = false
-    // Every seat is shown its own board under the same names
-    override val isWatched = false
 
     internal val back = Move.Say("Back to your board")
 
@@ -99,6 +100,8 @@ object PegGame : Game<PegGameState> {
     )
 
     override fun view(state: PegGameState, seat: Seat) = state.shownTo(seat)
+
+    override fun watched(state: PegGameState, alike: TableView) = watchedApart(alike, said = outcome(state)?.lastWord())
 
     private fun PegGameState.with(seat: Seat, change: Hand.() -> Hand) = copy(hands = hands.with(seat, hands[seat.index].change()))
 }

@@ -100,8 +100,6 @@ object Bananagrams : Game<BananagramsState> {
     override val deals = true
     override val takesTurns = false
     override val isReplayed = false
-    // Each builds words on a table of their own, and is asked to resign or join their words in a notice of their own
-    override val isWatched = false
 
     override fun howToPlay(rules: Rules) = lessons(rules)
 
@@ -207,6 +205,9 @@ object Bananagrams : Game<BananagramsState> {
             holdsTaps = !state.isSplit || state.seconds == 0 || hand.isDone || hand.isResigning || hand.out != null,
         )
     }
+
+    /** The words of whoever calls Bananas!, which everyone then looks at, and what is said to all. */
+    override fun watched(state: BananagramsState, alike: TableView): TableView = alike.copy(notice = if (state.winner != null) state.lastWord() else state.said)
 
     private val Hand.isDone get() = held.isEmpty() && grid.isJoined
 

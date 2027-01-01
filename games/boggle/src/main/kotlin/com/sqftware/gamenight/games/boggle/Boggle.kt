@@ -129,8 +129,6 @@ object Boggle : Game<BoggleState> {
     override val hasHands = true
     override val takesTurns = false
     override val isReplayed = false
-    // Each writes words on a paper of their own, which every seat is shown under the same name
-    override val isWatched = false
     override val movesStandAlone = true
 
     override fun howToPlay(rules: Rules) = lessons(rules)
@@ -195,6 +193,9 @@ object Boggle : Game<BoggleState> {
             ask = if (state.isLooking) "Find words" else "",
         )
     }
+
+    /** Without the papers, which every seat is shown its own of under the same name. */
+    override fun watched(state: BoggleState, alike: TableView) = alike.copy(piles = alike.piles.filter { it.id != paper })
 
     override fun outcome(state: BoggleState): Outcome? = if (state.isOver) state.scores.outcome() else null
 

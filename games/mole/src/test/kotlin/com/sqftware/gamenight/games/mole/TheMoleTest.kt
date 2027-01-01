@@ -8,6 +8,7 @@ import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.Snapshot
 import com.sqftware.gamenight.table.Sound
+import com.sqftware.gamenight.table.TableView
 import com.sqftware.gamenight.table.legalMoves
 import com.sqftware.gamenight.table.named
 import com.sqftware.gamenight.table.outcomeOf
@@ -35,6 +36,8 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
     private fun start(players: Int = 4, seed: Long = 1) = TheMole.start(players, Rules.DEFAULT, seed)
 
     private fun MoleState.played(seat: Seat, move: Move) = TheMole.play(this, seat, move)
+
+    private fun MoleState.watched() = TheMole.watched(this, TableView(emptyList()))
 
     private fun MoleState.able() = seats(players).filter { TheMole.legalMoves(this, it).isNotEmpty() }
 
@@ -81,6 +84,7 @@ class TheMoleTest : GameContract<MoleState>(TheMole) {
 
                 while (state.phase != Phase.CONFESSING) {
                     assertAlikeBut(suspects, state, other, "$players players, seed $seed, ${state.phase}")
+                    assertEquals("$players players, seed $seed, ${state.phase}, as watched", state.watched(), other.watched())
 
                     val able = state.able()
                     val quiz = state.quizzes.lastOrNull()?.takeIf { state.phase == Phase.QUIZ }
