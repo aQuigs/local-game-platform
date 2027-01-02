@@ -32,12 +32,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sqftware.gamenight.table.Move
@@ -144,11 +147,15 @@ internal fun DeviceField(what: Any, text: String, onType: (String) -> Unit, acti
             singleLine = lines == 1,
             maxLines = lines,
             interactionSource = interactions,
+            visualTransformation = Capitals,
             cursorBrush = SolidColor(style.color),
             decorationBox = decoration,
         )
     }
 }
+
+/** Letters as they are kept, whichever way a keyboard types them. */
+private val Capitals = VisualTransformation { TransformedText(AnnotatedString(it.text.map(Char::uppercaseChar).joinToString("")), OffsetMapping.Identity) }
 
 /** As it was typed where only its case differs from the [text] that is kept of it, or a keyboard would lose its place in the word, and else that text, with the caret before as much of it as it was. */
 private fun TextFieldValue.kept(text: String): TextFieldValue =

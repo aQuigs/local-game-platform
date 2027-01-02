@@ -290,7 +290,7 @@ class DeviceFieldTest {
         show(title)
 
         connected { setComposingText("there", 1) }
-        field.assertTextEquals("there")
+        field.assertTextEquals("THERE")
 
         compose.onNodeWithText("Use it").performClick()
         connected { commitText("there ", 1) }
