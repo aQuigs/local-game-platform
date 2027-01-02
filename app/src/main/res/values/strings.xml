@@ -83,8 +83,8 @@
         <item quantity="other">%1$d to %2$d players</item>
     </plurals>
     <plurals name="home_players_more">
-        <item quantity="one">%1$d to %2$d* player</item>
-        <item quantity="other">%1$d to %2$d* players</item>
+        <item quantity="one">%1$d to %2$d+ player</item>
+        <item quantity="other">%1$d to %2$d+ players</item>
     </plurals>
     <plurals name="home_players_just">
         <item quantity="one">%1$d player</item>
