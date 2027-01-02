@@ -10,12 +10,14 @@
         android:theme="@style/Theme.GameNight">
 
         <!-- A phone turned on its side mid-game is drawn again by Compose, not rebuilt, so that what its player has
-             picked and what is open over the table are kept -->
+             picked and what is open over the table are kept. Each screen makes room for a keyboard by itself, and Android would
+             slide the whole window up for it too, past the top -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|touchscreen|colorMode"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
