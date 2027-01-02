@@ -1,5 +1,6 @@
 import { holding } from './layingboards.js';
 import { fits } from './laid.js';
+import { isKey, plus, retype } from './draft.js';
 
 // What a seat can do, worked out as the app's `Offer` does: a change to one is a change to both
 
@@ -105,9 +106,6 @@ const coversArranged = ({ pieces, to }, { type, from, positions, to: onto, most,
     && keyOf(onto) !== keyOf(from) && to.some((pile) => keyOf(pile) === keyOf(onto)) && pieces.some(({ pile, position }) => pieceAt(pile, position) === pieceAt(from, positions[0]));
 const isOf = (offered, write) => isSame({ ...offered, text: '' }, { ...write, text: '' });
 
-/** Whether a key is one for a letter, or for one of the signs that there are. */
-export const isKey = ({ signs = '', letters = true }, key) => (letters && /^[A-Z]$/.test(key)) || signs.includes(key);
-
 /** With what touching each of its piles leaves typed, by the key of that, as the app's `Move.Write.touched`. */
 const touched = (typed) => (typed.at ?? []).map((pile, index) => {
     const { text, signs, most } = typed;
@@ -115,6 +113,9 @@ const touched = (typed) => (typed.at ?? []).map((pile, index) => {
 
     return [keyOf(pile), { ...typed, text: text.includes(sign) ? text.slice(0, text.indexOf(sign)) : (text + sign).slice(0, most) }];
 });
+
+/** Whether a device's own keyboard can type it, as the app's `Move.Write.isPlain`. */
+export const isPlain = ({ blanks, at, signs = '' }) => !blanks && !at?.length && /^\d*$/.test(signs);
 
 const coversWritten = (offered, move) => isOf(offered, move) && move.text.length >= offered.least && move.text.length <= offered.most && (offered.spaced ? move.text.split(' ') : [move.text]).every((word) => word && [...word].every((key) => isKey(offered, key)));
 const coversOther = ({ most, least, ...offered }, { most: _, least: __, ...move }) => isSame(most ? { ...offered, positions: move.positions } : offered, move)
@@ -397,10 +398,12 @@ export class Offer {
 
     /** What is typed once a key has been: a letter, a sign, a space, or Backspace for the last of them to go. */
     type(key) {
-        const { text, most, spaced, at } = this.typed;
-        const fits = text.length < most && !(at && text.includes(key)) && (isKey(this.typed, key) || (key === ' ' && spaced && /[^ ]$/.test(text)));
+        return key === 'Backspace' ? { ...this.typed, text: this.typed.text.slice(0, -1) } : plus(this.typed, key);
+    }
 
-        return { ...this.typed, text: key === 'Backspace' ? text.slice(0, -1) : fits ? text + key : text };
+    /** What is typed once a device's own keyboard has all of `text` in its field, as the app's `Move.Write.retyped`. */
+    retype(text) {
+        return retype(this.typed, text);
     }
 
     lift(pile) {

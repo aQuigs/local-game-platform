@@ -20,6 +20,9 @@ private const val TOUCHES = 4
 /** By what the page calls them. */
 private val KEYS = mapOf("A" to 'A', "7" to '7', "^" to '^', " " to ' ', "Backspace" to Offer.BACK)
 
+/** All that a device's own keyboard may have in its field. */
+private val LINES = listOf(" don't  Panic", "Caf\u00e9 & co-op", "1,234x5", "a".repeat(Move.Write.LONGEST + 1), "")
+
 /** How a question starts that shows a seat the table anew. */
 private const val SHOWN = """{"told":"""
 
@@ -61,7 +64,8 @@ abstract class OfferedAlike {
             val touches = playable.map { (pile, at) -> mapOf("touch" to listOf(pile, at)) to { picked = now.touch(pile, at) } } +
                 now.lifting.map { pile -> mapOf("lift" to pile) to { picked = now.lift(pile) } } +
                 (now.bids.values + now.scores.values + now.typed?.touched.orEmpty().values + now.lay.values.map { it.with(random.laid(it)) }).map { move -> mapOf("choose" to move) to { chosen = move } } +
-                (if (now.typed == null) emptyMap() else KEYS).map { (named, key) -> mapOf("type" to named) to { chosen = now.type(key) } }
+                (if (now.typed == null) emptyMap() else KEYS).map { (named, key) -> mapOf("type" to named) to { chosen = now.type(key) } } +
+                now.typed?.let { typed -> LINES.map { line -> mapOf("retype" to line) to { chosen = typed.retyped(line) } } }.orEmpty()
             val (question, touch) = touches.randomOrNull(random) ?: return
 
             touch()
@@ -98,6 +102,7 @@ abstract class OfferedAlike {
             "lay" to lay.values,
             "withheld" to withheld,
             "fill" to fill,
+            "isPlain" to typed?.isPlain,
             "held" to held,
             "canLay" to (held?.let { it.set in lay && isLive(it) } == true),
             "holding" to listOf(Laid::turned, Laid::flipped).map { holding(it) },

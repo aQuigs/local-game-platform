@@ -1,12 +1,9 @@
-import { h, listed, overlay, style } from './dom.js';
+import { clear, h, listed, overlay, style } from './dom.js';
 import { SLOP, follow, swallowClick } from './drag.js';
 import { WEB_ADDRESS } from './links.js';
 
 // The longest remark a table shows
 const LONGEST = 200;
-
-// As the app's `ECHO_MILLIS`
-const ECHO = 500;
 
 // How far what pops up is swiped to be put away, in pixels, as Material has it in the app, and how long it then takes to go, or to go back, in milliseconds
 const AWAY = 56;
@@ -86,20 +83,6 @@ addEventListener('pointerdown', (down) => {
         });
     }
 });
-
-/** Empties a field that has been sent, and again if the keyboard puts back what it had of it, as the app's `isEchoOf`. */
-function clear(field) {
-    const sent = ` ${field.value.trim()}`;
-    let before = '';
-    const wipe = () => {
-        if (!before && sent.endsWith(` ${field.value.trim()}`)) field.value = '';
-        before = field.value;
-    };
-
-    field.value = '';
-    field.addEventListener('input', wipe);
-    setTimeout(() => field.removeEventListener('input', wipe), ECHO);
-}
 
 /** What everyone says to each other, and those this seat confides in among themselves, over whatever else is on the page, with the talk that is `open` in view. */
 export function chatPanel({ place, chat: { everyone, confiding, watchers }, returning }, open, act) {

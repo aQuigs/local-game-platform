@@ -18,6 +18,9 @@ private const val MOST = 6
 /** By what a browser calls them. */
 private val NAMED = mapOf("A" to 'A', "Z" to 'Z', " " to ' ', "7" to '7', "Backspace" to Offer.BACK, "Enter" to Draft.NEXT)
 
+/** All that a device's own keyboard may have on a line. */
+private val LINES = listOf(" rug  7", "Ro-deo", "r\u00e9sum\u00e9 & co", "ridiculous", "")
+
 /** What a player has written on a form, where they write next and what its host is still to hear are worked out by `Draft` for the app and by `draft.js` for the page, which must come to the same. */
 class DraftAlikeTest {
     @get:Rule
@@ -42,8 +45,10 @@ class DraftAlikeTest {
                     if (random.nextInt(4) == 0) form = form.copy(lines = form.lines.mapIndexed { at, line -> if (random.nextBoolean()) line.copy(text = draft.written[at] ?: "C") else line })
                     if (key == KEYS - 1) form = form.copy(lines = form.lines.map { it.copy(mark = "1") })
 
-                    draft = draft.typed(typed, form, MOST)
-                    asking.appendLine("""{"key":"$name","most":$MOST,"form":${Json.encodeToString(Form.serializer(), form)}}""")
+                    val text = LINES.random(random).takeIf { random.nextInt(5) == 0 }
+                    val line = random.nextInt(3)
+                    draft = if (text == null) draft.typed(typed, form, MOST) else draft.retyped(line, text, MOST)
+                    asking.appendLine("""{${if (text == null) "\"key\":\"$name\"" else "\"line\":$line,\"text\":\"$text\""},"most":$MOST,"form":${Json.encodeToString(Form.serializer(), form)}}""")
                     expected += "${draft.at} ${form.lines.indices.map { draft.text(form, it) }} ${draft.unsent(form).toSortedMap()}"
                 }
             }

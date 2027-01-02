@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
@@ -98,11 +99,15 @@ internal class Drafts(
         all[pile] = of(pile).copy(at = line)
     }
 
-    fun type(seat: Seat, key: Char) {
+    fun type(seat: Seat, key: Char) = write(seat) { typed(key, formOn(it.pile), it.most) }
+
+    fun retype(seat: Seat, line: Int, text: String) = write(seat) { retyped(line, text, it.most) }
+
+    private fun write(seat: Seat, write: Draft.(Move.Fill) -> Draft) {
         val left = timer?.run { -end.elapsedNow() } ?: Duration.INFINITE
         val fill = offers.getValue(seat).run { fill?.takeIf { left > Duration.ZERO && isLive(it) } } ?: return
 
-        all[fill.pile] = of(fill.pile).typed(key, formOn(fill.pile), fill.most)
+        all[fill.pile] = of(fill.pile).write(fill)
         telling.tell(left)
     }
 
@@ -132,7 +137,8 @@ internal fun rememberDrafts(ui: TableUi, offers: Map<Seat, Offer>, make: (Seat, 
 /** A [Form] under a heading with what its lines start with, the line that is written on, and the time that is left. */
 internal val FormSheet = Whole(aspect = 1.4f, isAsWide = true) { pile, ui, touches, modifier ->
     val form = pile.pieces.singleOrNull() as? Form ?: return@Whole
-    val isWritten = touches.offers.values.any { it.fill?.pile == pile.id }
+    val writer = touches.offers.entries.firstOrNull { it.value.fill?.pile == pile.id }?.key
+    val isWritten = writer != null
     val draft = touches.drafts[pile.id] ?: Draft()
     val sheet = RoundedCornerShape(6.dp)
 
@@ -151,7 +157,15 @@ internal val FormSheet = Whole(aspect = 1.4f, isAsWide = true) { pile, ui, touch
                             val text = draft.text(form, line)
                             val touched = if (isWritten) Modifier.selectable(isAt) { touches.onLine(pile.id, line) } else Modifier
 
-                            Line(line, form.lines[line], text, isAt, Modifier.weight(1f).testTag(lineTag(pile.id, line)).then(touched))
+
+                            Line(line, form.lines[line], text, isAt, Modifier.weight(1f).testTag(lineTag(pile.id, line)).then(touched)) { style, room ->
+                                if (isAt && ui.typesOnDevice && writer != null) {
+                                    // A field for each, or what a keyboard has yet to commit to one would go in the next
+                                    DeviceField(pile.id to line, text, { touches.onRetype(writer, line, it) }, ImeAction.Next, { touches.onKey(writer, Draft.NEXT) }, style.copy(fontSize = 14.sp), room.fillMaxWidth())
+                                } else {
+                                    Print(if (isAt) "${text}_" else text, style, 18f, room)
+                                }
+                            }
                         }
                     }
                 }
@@ -183,9 +197,9 @@ private fun TimeOn(timer: Timer, high: Dp) {
     }
 }
 
-/** What it asks for, numbered, over what is written on it, with its mark beside both. */
+/** What it asks for, numbered, over what is [written] on it, with its mark beside both. */
 @Composable
-private fun Line(number: Int, line: FormLine, text: String, isAt: Boolean, modifier: Modifier) {
+private fun Line(number: Int, line: FormLine, text: String, isAt: Boolean, modifier: Modifier, written: @Composable (TextStyle, Modifier) -> Unit) {
     val ink = if (line.isCrossed) FormLook.Crossed else FormLook.Written
     val answer = FormLook.Answer.copy(ink, textDecoration = if (line.isCrossed) TextDecoration.LineThrough else null)
 
@@ -201,7 +215,7 @@ private fun Line(number: Int, line: FormLine, text: String, isAt: Boolean, modif
     ) {
         Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween) {
             Print("${number + 1}. ${line.asks}", FormLook.Asks, 12.5f, Modifier.weight(0.45f))
-            Print(if (isAt) "${text}_" else text, answer, 18f, Modifier.weight(0.55f))
+            written(answer, Modifier.weight(0.55f))
         }
         if (line.mark.isNotEmpty()) Text(line.mark.shown(), style = FormLook.Answer.copy(if (line.isCrossed || line.mark == "0") FormLook.Asked else FormLook.Scored, 18.sp), textAlign = TextAlign.End, maxLines = 1)
     }

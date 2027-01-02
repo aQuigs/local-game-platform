@@ -164,7 +164,6 @@ import com.sqftware.gamenight.ui.table.Role
 import com.sqftware.gamenight.ui.table.TableScreen
 import com.sqftware.gamenight.ui.table.WrittenLink
 import com.sqftware.gamenight.ui.table.bidTag
-import com.sqftware.gamenight.ui.table.keyTag
 import com.sqftware.gamenight.ui.table.lineTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.table.pulledFor
@@ -949,7 +948,7 @@ class TableShots {
             compose.waitUntil(60_000) { bea.now().view.hasKeyboard }
 
             shoot(bea, "write")
-            bluffs[2].forEach { compose.onNodeWithTag(keyTag(it)).performClick() }
+            compose.type(bluffs[2])
             compose.shoot("doodlebluff-$players-typed")
             links.drop(1).zip(bluffs) { link, words -> link.make(DoodleBluff.write.copy(text = words)) }
 
@@ -1004,7 +1003,7 @@ class TableShots {
             val link = match.snapshot(seat).run { WrittenLink(seat, view, moves, toAct) }
 
             show(HandTable(3, seat), listOf(link), host, game = Hangman)
-            typed.forEach { compose.onNodeWithTag(keyTag(it)).performClick() }
+            compose.type(typed)
             compose.shoot("hangman-$name")
 
             return link

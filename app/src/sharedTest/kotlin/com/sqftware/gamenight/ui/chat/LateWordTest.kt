@@ -2,13 +2,13 @@ package com.sqftware.gamenight.ui.chat
 
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.platform.Chat
+import com.sqftware.gamenight.inputConnection
 import com.sqftware.gamenight.show
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -42,9 +42,7 @@ class LateWordTest {
     }
 
     private fun connect() {
-        val root = compose.onNodeWithTag(REMARK_TAG).fetchSemanticsNode().root as ViewRootForTest
-
-        keyboard = compose.runOnIdle { checkNotNull(root.view.onCreateInputConnection(EditorInfo())) }
+        keyboard = compose.inputConnection()
     }
 
     private fun keyboard(act: InputConnection.() -> Unit) {

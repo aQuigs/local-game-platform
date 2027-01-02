@@ -5,6 +5,9 @@ import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalConfiguration
@@ -16,6 +19,11 @@ import com.sqftware.gamenight.isOnPhone
 
 @Composable
 fun screenHeight(): Dp = LocalConfiguration.current.screenHeightDp.dp
+
+/** The keyboard as it will be once it has come up or gone. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun restingKeyboard(): WindowInsets = WindowInsets.imeAnimationTarget
 
 /** Whether the screen can lie between its players, as a phone's can and a car's cannot. */
 @Composable

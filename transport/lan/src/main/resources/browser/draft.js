@@ -1,7 +1,5 @@
 // What this page has written on a form, as the app's `Draft` in Form.kt, which says why: a change to one is a change to both.
 
-const LETTER = /^[A-Z]$/;
-
 const isMarked = ({ lines }) => lines.some(({ mark }) => mark);
 
 /** What is on a line of a form, with all this page has written on it as a `draft`: the line that is `at`, or another. */
@@ -14,18 +12,46 @@ function next(form, draft) {
     return others.find((line) => !textOn(form, draft, line).trim() && line !== draft.at) ?? others[0];
 }
 
+/** Whether a key is one for a letter, or for one of the signs that there are. */
+export const isKey = ({ signs = '', letters = true }, key) => (letters && /^[A-Z]$/.test(key)) || signs.includes(key);
+
+/** What is `typed` with `key` after the rest, where it fits, as the app's `Move.Write.plus`. */
+export function plus(typed, key) {
+    const { text, most, spaced, at } = typed;
+    const fits = text.length < most && !(at && text.includes(key)) && (isKey(typed, key) || (key === ' ' && spaced && /[^ ]$/.test(text)));
+
+    return fits ? { ...typed, text: text + key } : typed;
+}
+
+/** `text` with no accents on its letters. */
+export const unaccented = (text) => text.normalize('NFD').replace(/\p{M}+/gu, '');
+
+/** As it is typed on keys for letters alone, as the app's `String.keyed`. */
+const keyed = (text) => unaccented(text).toUpperCase().replaceAll('&', ' AND ').replaceAll('-', ' ');
+
+/** What is `typed` once a device's own keyboard has all of `text` in its field, as the app's `Move.Write.retyped`. */
+export const retype = (typed, text) => [...keyed(text)].reduce(plus, { ...typed, text: '' });
+
+/** What a line of a form takes. */
+const onLine = (most, text = '') => ({ text, most, spaced: true });
+
+/** A `draft` with `text` on a line of it. */
+const write = (draft, line, text) => ({ ...draft, written: { ...draft.written, [line]: text } });
+
+/** A `draft` once a device's own keyboard has a `line` read `text`, or all that fits of that, as the app's `Draft.retyped`. */
+export const retyped = (draft, line, text, most) => write(draft, line, retype(onLine(most), text).text);
+
 /** A `draft` once `key` has been touched on a form whose lines have room for so many letters. */
 export function typedOnForm(form, draft, key, most) {
     const text = textOn(form, draft);
     const on = (at) => ({ ...draft, at: (at + form.lines.length) % form.lines.length });
-    const write = (now) => ({ ...draft, written: { ...draft.written, [draft.at]: now } });
 
     if (key === 'Enter') return on(next(form, draft));
     if (key === 'ArrowUp') return on(draft.at - 1);
     if (key === 'ArrowDown') return on(draft.at + 1);
-    if (key === 'Backspace') return write(text.slice(0, -1));
+    if (key === 'Backspace') return write(draft, draft.at, text.slice(0, -1));
 
-    return text.length < most && (LETTER.test(key) || (key === ' ' && (text.at(-1) ?? ' ') !== ' ')) ? write(text + key) : draft;
+    return write(draft, draft.at, plus(onLine(most, text), key).text);
 }
 
 /** What the host has yet to show of a `draft`, as after a line that was down: each line, and the text on it. */

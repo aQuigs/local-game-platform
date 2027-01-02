@@ -293,6 +293,8 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                 }
             }
 
+            val typesOnDevice = shown.view.hasKeyboard && typesOnDevice()
+
             // As a new one each time that the last move is played again, for nothing to go back to where it was in sight. What its player has
             // arranged and typed since is as it was once that is over
             key(shown.replays) {
@@ -330,6 +332,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         notes = guide.notes,
                         onNudge = links.first()::nudge.takeIf { !isReplay && hold == null && shown.toAct.any { it in nudges && nudges[it] == null } },
                         isCovered = isCovered,
+                        typesOnDevice = typesOnDevice,
                     ),
                     onMove = { seat, move ->
                         val link = links.first { it.seat == seat }
@@ -347,7 +350,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                         }
                     },
                     // What some talk about in private is on the table, and stays in view over their keyboard
-                    Modifier.insideRail().then(if (shown.view.confides.isEmpty()) Modifier else Modifier.imePadding()),
+                    Modifier.insideRail().then(if (shown.view.confides.isEmpty() || typesOnDevice) Modifier else Modifier.imePadding()),
                     // How to play is the mark beside it
                     menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current.map { (setting, open) -> MenuItem(setting.title, open) } +
                         listOfNotNull(LocalPastGames.current?.let { MenuItem(R.string.history_title, it) }, links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { phone.shareLog(it, shareFailed) } } }, MenuItem(wayOut, leave)),

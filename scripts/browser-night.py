@@ -726,14 +726,14 @@ def form(browser):
         page.keyboard.press("Enter")
         page.keyboard.type("RAKE", delay=50)
         hears((1, "R"), within=0)
-        expect(line.nth(1)).to_contain_text("RAKE_")
+        expect(line.nth(1).locator("input")).to_have_value("RAKE")
         line.nth(6).click()
         hears((1, "RAKE"))
         rests()
 
         page.keyboard.type("ROPE")
         page.reload()
-        expect(line.nth(6)).to_contain_text("ROPE_")
+        expect(line.nth(6).locator("input")).to_have_value("ROPE")
         shot(page, "form")
         hears((6, "ROPE"))
 

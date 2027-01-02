@@ -78,15 +78,13 @@ import com.sqftware.gamenight.ui.Mark
 import com.sqftware.gamenight.ui.PopUp
 import com.sqftware.gamenight.ui.Sheet
 import com.sqftware.gamenight.ui.Words
+import com.sqftware.gamenight.ui.rememberEcho
 import com.sqftware.gamenight.ui.table.allOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 const val REMARK_TAG = "remark"
-
-/** How long after a remark is sent a keyboard may still put back what it had of it. */
-private const val ECHO_MILLIS = 500L
 
 /**
  * A [chat] as its player here has left it: what they have [typed] and not sent, the number of the last remark they have [read], how many are [unread], and up to which any have been [announced], which those said before they came are not.
@@ -275,25 +273,20 @@ private fun String.linked(): AnnotatedString {
 
 @Composable
 private fun Saying(state: ChatState, talk: Talk, returning: Boolean) {
-    var sent by remember { mutableStateOf("") }
+    val echo = rememberEcho()
     val canSend = !returning && talk.typed.isNotBlank()
     val send = {
         if (canSend) {
             talk.chat.say(talk.typed)
-            sent = talk.typed
+            echo.sent = talk.typed
             talk.typed = ""
             if (state.closesIt) state.open = null
         }
     }
 
-    LaunchedEffect(sent) {
-        delay(ECHO_MILLIS)
-        sent = ""
-    }
-
     OutlinedTextField(
         value = talk.typed,
-        onValueChange = { if (talk.typed.isNotEmpty() || !it.isEchoOf(sent)) talk.typed = it.cutToShow(LONGEST_REMARK) },
+        onValueChange = { if (talk.typed.isNotEmpty() || it !in echo) talk.typed = it.cutToShow(LONGEST_REMARK) },
         modifier = Modifier.fillMaxWidth().testTag(REMARK_TAG),
         placeholder = { Text(if (returning) stringResource(R.string.reconnecting) else if (talk.only.isEmpty()) stringResource(R.string.chat_hint) else stringResource(R.string.chat_hint_only, allOf(talk.only))) },
         trailingIcon = { IconButton(onClick = send, enabled = canSend) { Icon(painterResource(R.drawable.ic_send), stringResource(R.string.chat_send)) } },
@@ -302,9 +295,6 @@ private fun Saying(state: ChatState, talk: Talk, returning: Boolean) {
         keyboardActions = KeyboardActions(onSend = { send() }),
     )
 }
-
-/** Whether this is what was [sent], or its last words, which some keyboards, such as SwiftKey, commit again once the field is cleared, or just before, after all that it still holds. */
-private fun String.isEchoOf(sent: String) = listOf(this, removePrefix(sent)).any { " ${sent.trim()}".endsWith(" ${it.trim()}") }
 
 /** The way into the chat from a page, at a table that has one. */
 @Composable

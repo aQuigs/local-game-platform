@@ -45,6 +45,7 @@ import com.sqftware.gamenight.platform.TestStore
 import com.sqftware.gamenight.settle
 import com.sqftware.gamenight.shoot
 import com.sqftware.gamenight.shows
+import com.sqftware.gamenight.type
 import com.sqftware.gamenight.stillTable
 import com.sqftware.gamenight.table.LetterTile
 import com.sqftware.gamenight.table.Move
@@ -173,7 +174,7 @@ class TableScreenTest {
         val arranged = orders.racks[ann].reversed()
         orders.racks[ann] = arranged
         compose.settle()
-        compose.onNodeWithTag(keyTag('I')).performClick()
+        compose.type("I")
 
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription("Replay").performClick()
@@ -182,7 +183,7 @@ class TableScreenTest {
         compose.mainClock.advanceTimeBy(900)
         compose.onNodeWithText("Replay").assertDoesNotExist()
         assertEquals(arranged, orders.racks[ann])
-        compose.onNodeWithTag(TYPED_TAG).assertTextEquals("I_")
+        compose.onNodeWithTag(TYPED_TAG).assertTextEquals("I")
     }
 
     @Test
