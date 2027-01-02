@@ -417,9 +417,11 @@ private fun DrawScope.drawQuilt(needle: Needle, grid: LayingGrid, seat: Int, lai
 
 /** Where a space of the time board is on [board], or a place on the way from one to the next. */
 private fun spotOn(board: Rect, space: Float): Offset {
-    val (from, to) = listOf(space.toInt(), ceil(space).toInt()).map { TimeBoard.spots[it].let { (x, y) -> Offset(x, y) } }
+    // While either token moves, rounding can put one that is at the end a hair past it
+    val along = minOf(space, TimeBoard.END.toFloat())
+    val (from, to) = listOf(along.toInt(), ceil(along).toInt()).map { TimeBoard.spots[it].let { (x, y) -> Offset(x, y) } }
 
-    return board.topLeft + lerp(from, to, space % 1) * board.width
+    return board.topLeft + lerp(from, to, along % 1) * board.width
 }
 
 private fun DrawScope.drawTimeBoard(needle: Needle, board: Rect, quilting: Quilting, spaces: List<Float>, landing: Int?) {

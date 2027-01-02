@@ -37,6 +37,7 @@ import com.sqftware.gamenight.table.Quilting
 import com.sqftware.gamenight.table.Rules
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.table.TableView
+import com.sqftware.gamenight.table.TimeBoard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -168,6 +169,23 @@ class QuiltingBoardTest {
             compose.waitForIdle()
         }
         compose.onNodeWithText("Place").assertDoesNotExist()
+    }
+
+    /** In some frames, rounding puts the one that waits there a hair past it. */
+    @Test
+    fun aTokenGoesOnWhileTheOtherIsAtTheEnd() {
+        fun at(space: Int) = Quilting(listOf(Quilt(5, at = space), Quilt(5, at = TimeBoard.END)), ring, turn = 0)
+
+        quilting = at(40)
+        show()
+        compose.mainClock.autoAdvance = false
+        for (space in listOf(46, 52, TimeBoard.END)) {
+            quilting = at(space)
+            repeat(60) {
+                compose.mainClock.advanceTimeByFrame()
+                compose.pixels()
+            }
+        }
     }
 
     /** Wherever the table is shown, from the smallest phone to beside its players. */
