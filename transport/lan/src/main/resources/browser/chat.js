@@ -22,7 +22,12 @@ export const me = ({ players, seat, watchers, watching }) => (seat === undefined
 
 const door = (words, unread, onclick, more) => h('button', { class: 'door', onclick, 'data-unread': unread || undefined, 'aria-label': unread ? `${words}, ${unread} unread` : words, ...more }, words);
 
-export const chatButton = ({ unread }, act) => door('Chat', unread, act.chat);
+/** Into the chat, which names those who watch the game. How many do is on its corner, as what is unread is, where it takes no room from a header that has none to spare. */
+export function chatButton({ unread, watchers }, act) {
+    const watched = watchers.length && `${watchers.length} watching`;
+
+    return door('Chat', unread, act.chat, watched && { 'data-watchers': watchers.length, 'aria-label': ['Chat', unread && `${unread} unread`, watched].filter(Boolean).join(', ') });
+}
 
 /** Into a `talk` with those this seat confides in. What pops up may be missed, as while a newcomer is told of the game. */
 export const talkButton = (talk, act) => door(`Talk to ${listed(talk.only)}`, talk.unread, () => act.talk(talk));
@@ -97,7 +102,7 @@ function clear(field) {
 }
 
 /** What everyone says to each other, and those this seat confides in among themselves, over whatever else is on the page, with the talk that is `open` in view. */
-export function chatPanel({ place, chat: { everyone, confiding }, returning }, open, act) {
+export function chatPanel({ place, chat: { everyone, confiding, watchers }, returning }, open, act) {
     const mine = me(place);
 
     const tab = (talk) => door(talk.only.length ? `${listed(talk.only)} only` : 'Everyone', talk.unread, () => act.talk(talk), { role: 'tab', 'aria-selected': `${talk === open}` });
@@ -127,7 +132,8 @@ export function chatPanel({ place, chat: { everyone, confiding }, returning }, o
     }
 
     return overlay(h('aside', { class: 'chat' },
-        h('header', {}, h('strong', {}, 'Chat'), h('button', { class: 'close', 'aria-label': 'Close', onclick: act.chat }), place.match && place.watchers?.length > 0 && h('small', {}, `Watching: ${listed(place.watchers)}`), confiding && h('div', { class: 'tabs', role: 'tablist' }, tab(confiding), tab(everyone))),
+        h('header', {}, h('strong', {}, 'Chat'), h('button', { class: 'close', 'aria-label': 'Close', onclick: act.chat }), confiding && h('div', { class: 'tabs', role: 'tablist' }, tab(confiding), tab(everyone))),
+        watchers.length > 0 && h('small', {}, `Watching: ${listed(watchers)}`),
         // Each keeps its place and so its field, or what is typed for a few would be left in the one for everyone as `update` makes that of it
         talking(everyone),
         confiding && talking(confiding),

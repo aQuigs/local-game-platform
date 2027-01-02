@@ -1,6 +1,7 @@
 package com.sqftware.gamenight.ui.table
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,17 +23,26 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.sqftware.gamenight.R
+import com.sqftware.gamenight.ui.WideMark
 import com.sqftware.gamenight.ui.theme.LocalTableColors
 
 /**
@@ -52,6 +64,29 @@ internal fun Watching(words: String, ui: TableUi, margin: Dp) {
         ui.holdup?.let { OutlinedButton(it.onWayOut) { Text(it.wayOut) } }
     }
 }
+
+/** How many of [watchers] are at a table without a seat, if any are, on one line or if it [isUpright] no wider than any other mark, for a touch to show who. */
+@Composable
+internal fun WatchersMark(watchers: List<String>, isUpright: Boolean) {
+    if (watchers.isEmpty()) return
+
+    val described = pluralStringResource(R.plurals.table_watchers, watchers.size, watchers.size)
+    var isOpen by remember { mutableStateOf(false) }
+
+    Box {
+        WideMark(described, { isOpen = true }, isUpright) {
+            Icon(painterResource(R.drawable.ic_show), contentDescription = null, Modifier.size(16.dp))
+            Fitted("${watchers.size}", MaterialTheme.typography.labelLarge, lines = 1, Modifier.clearAndSetSemantics {})
+        }
+
+        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+            Text(stringResource(R.string.table_watching), NamePadding.semantics { heading() }, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+            for (name in watchers) Text(name, NamePadding.widthIn(max = 240.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}
+
+private val NamePadding = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
 
 /** A bar across the foot of a table, as where a device that only watches would have its cards, with [top] over a row of its [content] kept [padding] in from its sides. */
 @Composable

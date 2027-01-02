@@ -7,14 +7,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
@@ -34,12 +40,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -93,11 +102,29 @@ internal val MarkSize = 28.dp
 
 /** A control for a table, where there is no room for the words it is [described] by. */
 @Composable
-fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, isLive: Boolean = true, content: @Composable () -> Unit) {
-    // Drawn smaller than it can be touched, since every bit of width it takes is taken from what its player can do
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        Named(described, modifier) { OutlinedIconButton(onClick = onTouch, Modifier.size(MarkSize).semantics { contentDescription = described }, enabled = isLive, content = content) }
+fun Mark(described: String, onTouch: () -> Unit, modifier: Modifier = Modifier, isLive: Boolean = true, content: @Composable () -> Unit) =
+    Small(described, modifier) { OutlinedIconButton(onClick = onTouch, Modifier.size(MarkSize).semantics { contentDescription = described }, enabled = isLive, content = content) }
+
+/** A [Mark] with more on it than one sign, as wide as that takes, or if it [isUpright] as high. */
+@Composable
+internal fun WideMark(described: String, onTouch: () -> Unit, isUpright: Boolean, content: @Composable () -> Unit) =
+    Small(described) {
+        Surface(onTouch, Modifier.semantics { contentDescription = described; role = Role.Button }, shape = CircleShape, color = Color.Transparent, contentColor = LocalContentColor.current, border = IconButtonDefaults.outlinedIconButtonBorder(enabled = true)) {
+            Pill(isUpright, padding = 8.dp, content = content)
+        }
     }
+
+/** Drawn smaller than it can be touched, since every bit of width it takes is taken from what its player can do. */
+@Composable
+private fun Small(described: String, modifier: Modifier = Modifier, control: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) { Named(described, modifier, control) }
+
+/** [content] side by side in the height of a [Mark], or if it [isUpright] one over the other in its width. */
+@Composable
+internal fun Pill(isUpright: Boolean, padding: Dp, gap: Dp = 4.dp, content: @Composable () -> Unit) = if (isUpright) {
+    Column(Modifier.width(MarkSize).padding(horizontal = 4.dp, vertical = padding), Arrangement.spacedBy(gap), Alignment.CenterHorizontally) { content() }
+} else {
+    Row(Modifier.height(MarkSize).padding(horizontal = padding), Arrangement.spacedBy(gap), Alignment.CenterVertically) { content() }
 }
 
 /** A control shown by no more than an icon, whose [name] shows over it while it is held. */

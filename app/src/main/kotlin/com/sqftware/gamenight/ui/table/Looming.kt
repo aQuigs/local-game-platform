@@ -46,8 +46,6 @@ import androidx.compose.ui.unit.width
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Seat
 import com.sqftware.gamenight.ui.LocalWording
-import com.sqftware.gamenight.ui.chat.ChatMark
-import com.sqftware.gamenight.ui.chat.LocalChat
 import com.sqftware.gamenight.ui.pieces.LocalOnItsBase
 import com.sqftware.gamenight.ui.pieces.Surroundings
 import com.sqftware.gamenight.ui.pieces.baseUnder
@@ -118,10 +116,10 @@ private fun Modifier.bared(stone: Rect?, come: () -> Float) = drawWithContent {
     clipRect(seen.left, seen.top, seen.right, seen.bottom) { this@drawWithContent.drawContent() }
 }
 
-/** The ways into the chat and the [menu], where they are on any table, over whatever looms. */
+/** The marks of the [people] here and of the [menu], where they are on any table, over whatever looms. */
 @Composable
-internal fun BoxScope.MarksOver(menu: @Composable () -> Unit) {
-    LocalChat.current?.let { ChatMark(it, Modifier.align(Alignment.TopStart).then(OverPicture)) }
+internal fun BoxScope.MarksOver(people: @Composable () -> Unit, menu: @Composable () -> Unit) {
+    Row(Modifier.align(Alignment.TopStart).then(OverPicture), Arrangement.spacedBy(Gap)) { people() }
     Row(Modifier.align(Alignment.TopEnd).then(OverPicture), Arrangement.spacedBy(Gap)) { menu() }
 }
 

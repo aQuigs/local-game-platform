@@ -313,6 +313,8 @@ a { color: var(--gold); }
 .door { position: relative; }
 .door[data-unread] { border-color: var(--gold); color: var(--gold); }
 .door[data-unread]::after { content: attr(data-unread); position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--gold); color: var(--ink); font-size: .75rem; line-height: 20px; font-weight: 700; text-align: center; }
+/* How many watch the game, on the other corner, and clear of the first however narrow the button is */
+.door[data-watchers]::before { content: attr(data-watchers); position: absolute; top: -7px; right: calc(100% - 20px); padding: 0 5px 0 18px; border: 1px solid var(--outline); border-radius: 99px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'/></svg>") 4px 50% / 12px no-repeat var(--felt-highest); color: var(--cream); font-size: .75rem; line-height: 14px; font-weight: 700; }
 
 /* Over the end of a game too, when there is most to say */
 .arrivals { position: fixed; inset: 10px 12px auto; z-index: 4; width: fit-content; max-width: 340px; margin: auto; }
@@ -328,7 +330,6 @@ a { color: var(--gold); }
 /* All of its top can be swiped down, which a bar there says where there may be no mouse */
 .chat header { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: -14px -14px 0; padding: 6px 6px 0 14px; touch-action: none; }
 @media (hover: none) { .chat header::before { content: ""; position: absolute; top: 8px; left: calc(50% - 16px); width: 32px; height: 4px; border-radius: 2px; background: var(--outline); } }
-.chat header small { flex: 1 0 100%; color: var(--soft); }
 .chat .tabs { flex: 1 0 100%; margin-right: 8px; overflow: visible; }
 .chat .tabs button { flex: 1; padding: 8px 6px; font-size: 1rem; white-space: normal; }
 .chat section:not([hidden]) { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; }
@@ -337,6 +338,8 @@ a { color: var(--gold); }
 .chat li { display: flex; flex-direction: column; align-self: flex-start; max-width: 85%; padding: 6px 12px; border-radius: 14px; background: var(--felt); }
 .chat .mine { align-self: flex-end; background: var(--felt-highest); }
 :is(.chat, .arrivals) small { color: var(--gold); font-weight: 600; }
+/* However many watch, they leave room for what is said. What is cut off shows that there are more */
+.chat > small { flex: none; max-height: 5.25em; overflow: hidden auto; color: var(--soft); line-height: 1.5; touch-action: pan-y; }
 .chat form { display: flex; gap: 8px; }
 .chat input { flex: 1; min-width: 0; font-size: 1rem; }
 

@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,19 +17,15 @@ import com.sqftware.gamenight.ui.Mark
 
 class MenuItem(@get:StringRes val title: Int, val onPick: () -> Unit)
 
-/** The way to each of [items] from a table, which has no room for a mark of its own for each, under any [heading]. */
+/** The way to each of [items] from a table, which has no room for a mark of its own for each. */
 @Composable
-fun TableMenu(items: List<MenuItem>, modifier: Modifier = Modifier, heading: String? = null) {
+fun TableMenu(items: List<MenuItem>, modifier: Modifier = Modifier) {
     var isOpen by remember { mutableStateOf(false) }
 
     Box(modifier) {
         Mark(stringResource(R.string.table_menu), R.drawable.ic_more, { isOpen = true })
 
         DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
-            heading?.let {
-                DropdownMenuItem(text = { Text(it) }, onClick = {}, enabled = false)
-                HorizontalDivider()
-            }
             for (item in items) {
                 DropdownMenuItem(
                     text = { Text(stringResource(item.title)) },
