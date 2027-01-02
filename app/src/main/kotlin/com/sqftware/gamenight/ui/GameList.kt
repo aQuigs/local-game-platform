@@ -362,7 +362,7 @@ private fun Star(game: String, isFavorite: Boolean, modifier: Modifier, onFavori
 @Composable
 fun startOf(game: Game<*>) = stringResource(if (game.deals) R.string.deal else R.string.start)
 
-/** How many play [game] at a table, with a star after the most it is meant for where the host may seat more but does not, as [seatsMore] says. */
+/** How many play [game] at a table, with a plus after the most it is meant for where the host may seat more but does not, as [seatsMore] says. */
 @Composable
 fun playersOf(game: Game<*>, seatsMore: Boolean = false): String {
     val seated = game.seated(seatsMore)

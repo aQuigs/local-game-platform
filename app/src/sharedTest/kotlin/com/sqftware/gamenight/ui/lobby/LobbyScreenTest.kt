@@ -194,7 +194,7 @@ class LobbyScreenTest {
         compose.onNodeWithText("In the room").assertExists()
         compose.onNodeWithText("Elsewhere").assertExists()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
-        compose.onNodeWithText("War is for 2 to 8* players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithText("War is for 2 to 8+ players. Friends join on their own phones.").assertExists()
         compose.onAllNodesWithText("Empty seat").assertCountEquals(1)
         compose.onNodeWithText("Not found", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Deal").assertIsNotEnabled()
@@ -330,7 +330,7 @@ class LobbyScreenTest {
     fun aHostWithEnoughPlayersCanDealAndIsStillToldHowFriendsJoin() {
         host("Ann", "Bea")
 
-        compose.onNodeWithText("War is for 2 to 8* players. Friends join on their own phones.").assertExists()
+        compose.onNodeWithText("War is for 2 to 8+ players. Friends join on their own phones.").assertExists()
         compose.onNodeWithText("Empty seat").assertDoesNotExist()
         compose.onNodeWithText("“Join a table”", substring = true).assertExists()
         compose.onNodeWithText("Deal").assertIsEnabled().performClick()
