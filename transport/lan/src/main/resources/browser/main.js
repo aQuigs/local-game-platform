@@ -746,7 +746,7 @@ function chat() {
     }
     watched = place && [...new Set([...watched ?? [], ...place.watchers ?? []])];
 
-    return { everyone, confiding: talks.find((talk) => talk === confiding), unread: talks.reduce((sum, { unread }) => sum + unread, 0), arrival: !chatting && popped };
+    return { everyone, confiding: talks.find((talk) => talk === confiding), unread: talks.reduce((sum, { unread }) => sum + unread, 0), watchers: place?.match ? place.watchers ?? [] : [], arrival: !chatting && popped };
 }
 
 /** Pops up `what` for a moment, or until it is put away if it `stays`. Nothing takes the place of that, and what is said meanwhile is left to the chat's count of what is unread, where the app's waits its turn. */

@@ -141,14 +141,14 @@ private fun Modifier.lowered(least: Dp?, deepest: Dp): Modifier = if (least == n
     layout(placed.width, placed.height - depth) { placed.place(0, 0) }
 }
 
-/** Any game's table, with the hand in [order], or what looms over it. Its [menu] may have a [heading], and marks beside it to read [how to play][onGuide] and to see the last move [again]. */
+/** Any game's table, with the hand in [order], or what looms over it. Beside its [menu] may be marks to read [how to play][onGuide] and to see the last move [again], and across from it one for its [watchers]. */
 @Composable
 fun GameTable(
     shown: TableUi,
     onMove: (Seat, Move) -> Unit,
     modifier: Modifier = Modifier,
     menu: List<MenuItem> = emptyList(),
-    heading: String? = null,
+    watchers: List<String> = emptyList(),
     order: HandOrder = HandOrder.RANK,
     onOrder: ((HandOrder) -> Unit)? = null,
     racks: Racks = remember { Racks() },
@@ -167,18 +167,18 @@ fun GameTable(
         val looms = tables.any { it.view.looming != null }
         val marksOver = looms || ui.isCovered
         val items by rememberUpdatedState(menu)
-        val title by rememberUpdatedState(heading)
         val guide by rememberUpdatedState(onGuide)
         val replay by rememberUpdatedState(again)
         var turns by rememberSaveable { mutableStateOf(emptyList<String>()) }
-        val hasMarks = LocalChat.current != null || again != null || onGuide != null || menu.isNotEmpty()
+        val hasMarks = LocalChat.current != null || again != null || onGuide != null || menu.isNotEmpty() || watchers.isNotEmpty()
+        val audience by rememberUpdatedState(watchers)
         // One for either table, or an open one would close as a tower gets up or lies down
         val menuMark = remember {
             movableContentOf { isUpright: Boolean ->
                 val marks = listOf<@Composable () -> Unit>(
                     { replay?.let { Mark(stringResource(R.string.table_replay), R.drawable.ic_replay, it.onTouch, isLive = it.isLive) } },
                     { guide?.let { Mark(stringResource(R.string.how_to_play), "?", it) } },
-                    { if (items.isNotEmpty()) TableMenu(items, heading = title) },
+                    { if (items.isNotEmpty()) TableMenu(items) },
                 )
                 // The menu is in the corner either way, and stays open as the phone is turned
                 val order = if (isUpright) marks.indices.reversed() else marks.indices
@@ -187,11 +187,18 @@ fun GameTable(
             }
         }
 
+        val peopleMark = remember {
+            movableContentOf { isUpright: Boolean ->
+                LocalChat.current?.let { ChatMark(it) }
+                WatchersMark(audience, isUpright)
+            }
+        }
+
         Box(modifier.fillMaxSize().then(if (looms) Modifier.cutByRail(past) else Modifier)) {
             TurnRim(isLit = ui.turn == TurnSign.RIM)
             UnderMarks(ui.isCovered) {
                 tables.firstOrNull { it.view.looming == null }?.let { table ->
-                    Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = marksOver) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null, turns, { turns += it }) }
+                    Seen(table === ui) { OpenTable(table, onMove, it.beneath(rising), { isUpright -> if (hasMarks) MarkLine(isUpright, isEmpty = marksOver, { peopleMark(isUpright) }) { menuMark(isUpright) } }, order, onOrder, racks, onNotebook, seesWhole = rising.before != null, turns, { turns += it }) }
                 }
                 if (rising.before != null) RisingTower({ rising.part }, { rising.now?.run { copy(at = at - rising.corner) } }, Modifier.matchParentSize())
                 tables.firstOrNull { it.view.looming != null && (it === ui || rising.isUpright) }?.let { table ->
@@ -199,7 +206,7 @@ fun GameTable(
                 }
             }
             if (ui.isCovered) Box(Modifier.matchParentSize().pointerInput(Unit) {})
-            if (marksOver) MarksOver { menuMark(false) }
+            if (marksOver) MarksOver({ peopleMark(false) }) { menuMark(false) }
         }
     }
 }
@@ -232,10 +239,9 @@ private fun Marked(marks: @Composable (isUpright: Boolean) -> Unit, isBeside: Bo
     }
 }
 
-/** The ways into the chat and the [menu] in one line, down the side of a table if it [isUpright]. It keeps its room while it [isEmpty]. */
+/** The marks of the [people] here and of the [menu] in one line, down the side of a table if it [isUpright]. It keeps its room while it [isEmpty]. */
 @Composable
-private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () -> Unit) {
-    val chat = LocalChat.current
+private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, people: @Composable () -> Unit, menu: @Composable () -> Unit) {
     // Over a row that scrolls, which reaches as far up
     val line = Modifier.zIndex(1f).reaching(Out)
 
@@ -245,13 +251,13 @@ private fun MarkLine(isUpright: Boolean, isEmpty: Boolean, menu: @Composable () 
             if (isEmpty) return@Column
 
             menu()
-            chat?.let { ChatMark(it) }
+            people()
         }
     } else {
         Row(line.fillMaxWidth().padding(bottom = Gap).height(MarkSize), Arrangement.spacedBy(Gap)) {
             if (isEmpty) return@Row
 
-            chat?.let { ChatMark(it) }
+            people()
             Spacer(Modifier.weight(1f))
             menu()
         }

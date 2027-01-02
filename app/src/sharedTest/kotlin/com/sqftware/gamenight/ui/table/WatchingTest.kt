@@ -8,15 +8,16 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.sqftware.gamenight.awaitGone
 import com.sqftware.gamenight.platform.Chat
+import com.sqftware.gamenight.platform.MOST_WATCHERS
 import com.sqftware.gamenight.platform.SeatLink
 import com.sqftware.gamenight.show
 import com.sqftware.gamenight.shows
@@ -107,12 +108,31 @@ class WatchingTest {
         compose.onNodeWithText("Watching").assertIsDisplayed()
     }
 
-    @Test
-    fun playersFindWhoIsWatchingAtTheTopOfTheMenu() {
-        compose.show { TableScreen(table.players, listOf(WrittenLink(Seat(1), table.view(hand = "3C"))), Role.Guest("Ann", onLeave = {}), watchers = listOf("Eve")) }
+    private fun playWatchedBy(watchers: List<String>) = compose.show { TableScreen(table.players, listOf(WrittenLink(Seat(1), table.view(hand = "3C"))), Role.Guest("Ann", onLeave = {}), watchers = watchers) }
 
-        compose.onNodeWithContentDescription("Menu").performClick()
-        compose.onNodeWithText("Watching: Eve").assertIsNotEnabled()
+    @Test
+    fun playersSeeHowManyWatchAndATouchShowsWho() {
+        playWatchedBy(listOf("Eve", "Finn"))
+        compose.onNodeWithText("Eve").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("2 people watching").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Eve").assertIsDisplayed()
+        compose.onNodeWithText("Finn").assertIsDisplayed()
+    }
+
+    @Test
+    fun theLastOfAsManyAsMayWatchIsAScrollAway() {
+        playWatchedBy(List(MOST_WATCHERS) { "Friend ${it + 1}" })
+
+        compose.onNodeWithContentDescription("$MOST_WATCHERS people watching").performClick()
+        compose.onNodeWithText("Friend $MOST_WATCHERS").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aGameThatNobodyWatchesSaysNothingOfIt() {
+        playWatchedBy(emptyList())
+
+        compose.onNodeWithContentDescription("watching", substring = true).assertDoesNotExist()
     }
 
     @Test

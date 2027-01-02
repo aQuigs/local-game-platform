@@ -89,13 +89,13 @@ class LoomingTest {
 
         val ui = TableUi(view, seats, if (isWatching) emptyMap() else mapOf(ann to moves), holdup = holdup, watching = "You're in the next game".takeIf { isWatching })
 
-        GameTable(ui, { _, move -> played += move }, menu = listOf(MenuItem(R.string.leave) {}), animated = animated)
+        GameTable(ui, { _, move -> played += move }, menu = listOf(MenuItem(R.string.leave) {}), watchers = listOf("Eve"), animated = animated)
     }
 
     private fun place(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
 
     @Test
-    fun nothingIsSeenBesideWhatLoomsButTheKeysAtItsFootAndTheMenu() {
+    fun nothingIsSeenBesideWhatLoomsButTheKeysAtItsFootTheMenuAndThatItIsWatched() {
         show(buy)
 
         for (window in listOf(DpSize(360.dp, 640.dp), DpSize(411.dp, 891.dp), DpSize(640.dp, 360.dp), DpSize(411.dp, 400.dp))) {
@@ -104,11 +104,23 @@ class LoomingTest {
 
             assertEquals(emptyList<String>(), listOf("Ann", "Bea", "What was said", "Round 3").filter { compose.shows(it) })
             compose.onNodeWithContentDescription("Menu").assertExists()
+            compose.onNodeWithContentDescription("1 person watching").assertExists()
             assertTrue("$looming beside $key", if (window.width > window.height) looming.right <= key.left else looming.bottom <= key.top)
             // Where the keys are on the tower's own base, they are as large as it, which on the smallest phone is a little less
             val least = if (window.height == 640.dp) 39.dp else 48.dp
             assertTrue("a finger finds $key", key.width >= least && key.height >= least)
         }
+    }
+
+    @Test
+    fun theListOfWhoWatchesStaysOpenAsTheTowerLiesDownAndThePhoneIsTurned() {
+        show(buy)
+        compose.onNodeWithContentDescription("1 person watching").performClick()
+
+        compose.change { looms = false }
+        compose.onNodeWithText("Eve").assertExists()
+        compose.change { size = DpSize(640.dp, 360.dp) }
+        compose.onNodeWithText("Eve").assertExists()
     }
 
     @Test

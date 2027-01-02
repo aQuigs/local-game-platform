@@ -704,7 +704,7 @@ private val WordEdge = Color.White.copy(alpha = 0.35f)
 
 /** Words no larger than they have the width for. */
 @Composable
-private fun Fitted(words: String, style: TextStyle, lines: Int, modifier: Modifier = Modifier) =
+internal fun Fitted(words: String, style: TextStyle, lines: Int, modifier: Modifier = Modifier) =
     SizedText(words, modifier, style = style, textAlign = TextAlign.Center, softWrap = lines > 1, maxLines = lines, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize))
 
 /** As large as any other, with the first of several words over what may be a name. */

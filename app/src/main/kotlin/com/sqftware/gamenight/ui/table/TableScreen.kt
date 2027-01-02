@@ -142,7 +142,7 @@ private const val BOARD_MILLIS = 2_500L
 /**
  * A game in progress, for the seats with [links] here, whether the match runs on this phone or another. A hand can be
  * sorted if [orders] keep how, what the game has [told] read again, and a notebook written in with the [pencil] of its seat. Cards that [onlookers] may not see lie face down until their player peeks at them.
- * The result says the [scores] of the night, if there are any. Its menu names any [watchers], who are at the table without a seat.
+ * The result says the [scores] of the night, if there are any. A mark shows any [watchers], who are at the table without a seat.
  * A seat with a screen of its own sets a move aside for its next turn while it waits, if its player wants [premoves], and is shown its turn by the [turnSign].
  */
 @Composable
@@ -351,7 +351,7 @@ private fun LinkedTable(players: List<Player>, links: List<SeatLink>, role: Role
                     // How to play is the mark beside it
                     menu = listOfNotNull((role as? Role.Host)?.let { MenuItem(R.string.invite_back, it.onInvite) }) + LocalSettings.current.map { (setting, open) -> MenuItem(setting.title, open) } +
                         listOfNotNull(LocalPastGames.current?.let { MenuItem(R.string.history_title, it) }, links.first().log?.let { MenuItem(R.string.share_log) { scope.launch { phone.shareLog(it, shareFailed) } } }, MenuItem(wayOut, leave)),
-                    heading = if (watchers.isEmpty()) null else stringResource(R.string.table_watchers, allOf(watchers)),
+                    watchers = watchers,
                     order = order ?: if (shown.view.bySuit) HandOrder.SUIT else HandOrder.RANK,
                     onOrder = orders?.takeIf { isSorted }?.let { kept ->
                         {

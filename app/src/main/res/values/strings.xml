@@ -227,7 +227,10 @@
     <string name="table_menu">Menu</string>
     <string name="table_replay">Replay</string>
     <string name="table_replay_end">End the replay</string>
-    <string name="table_watchers">Watching: %1$s</string>
+    <plurals name="table_watchers">
+        <item quantity="one">%1$d person watching</item>
+        <item quantity="other">%1$d people watching</item>
+    </plurals>
     <string name="table_watching">Watching</string>
     <string name="table_next">You\'re in the next game</string>
     <string name="table_no_seat">No free seat in this game</string>
