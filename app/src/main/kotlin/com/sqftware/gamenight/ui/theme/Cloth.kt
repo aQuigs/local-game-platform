@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -80,20 +79,19 @@ fun Cloth(content: @Composable () -> Unit) {
 fun Modifier.insideRail(): Modifier = windowInsetsPadding(inside())
 
 /**
- * Keeps what is [insideRail] over the device's keyboard too, but at [least] so high: with less room over the keyboard, the top of it is out of sight. It is laid
- * out once for where the keyboard comes to rest, and only moved along with it until then.
+ * Keeps what is [insideRail] over the device's keyboard too, but at [least] so high: with less room over the keyboard, the top of it is out of sight. It is at
+ * once where it is to be with the keyboard up, which then comes under it, or its top would move down and up again along with that.
  */
 @Composable
 fun Modifier.overKeyboard(least: Dp): Modifier {
-    val keyboard = WindowInsets.ime.exclude(inside())
-    val resting = restingKeyboard().exclude(inside())
+    val keyboard = restingKeyboard().exclude(inside())
 
     return clipToBounds().layout { measurable, constraints ->
-        val whole = constraints.maxHeight
-        val high = maxOf(whole - resting.getBottom(this), minOf(least.roundToPx(), whole))
+        val left = constraints.maxHeight - keyboard.getBottom(this)
+        val high = maxOf(left, minOf(least.roundToPx(), constraints.maxHeight))
         val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = high))
 
-        layout(placeable.width, whole) { placeable.place(0, whole - keyboard.getBottom(this@layout) - high) }
+        layout(placeable.width, constraints.maxHeight) { placeable.place(0, left - high) }
     }
 }
 
