@@ -4,7 +4,7 @@ import { holdBack } from './back.js';
 import { lookClosely, tipHold } from './closeup.js';
 import { me } from './chat.js';
 import { listed, sayWhy } from './dom.js';
-import { telling, typedOnForm, unsent } from './draft.js';
+import { retyped, telling, typedOnForm, unsent } from './draft.js';
 import { draw, goalIn } from './draw.js';
 import { showCombed } from './filings.js';
 import { FRESH, again, fading, marking, seeing } from './fresh.js';
@@ -15,6 +15,7 @@ import { LastMove } from './lastmove.js';
 import { Line } from './line.js';
 import { wantMusic } from './music.js';
 import { keep } from './kept.js';
+import { settleFields } from './keyboard.js';
 import { Offer, covers, isSame, isWorded, keyOf, piecesOf } from './offer.js';
 import { overviews } from './overview.js';
 import { bringPictures } from './pictures.js';
@@ -369,7 +370,7 @@ const act = {
     key(key) {
         const now = offer();
 
-        if (now?.fill) act.fill(now.fill, key);
+        if (now?.fill) writeOn(now.fill, (draft) => typedOnForm(formOn(now.fill.pile), draft, key, now.fill.most));
         else if (now?.keys.has(key)) act.play(now.keys.get(key));
         else if (key === 'Enter' && now?.written) act.play(now.written);
         else if (key !== 'Enter' && now?.typed) {
@@ -379,11 +380,12 @@ const act = {
         }
     },
 
-    /** Types on the form that `fill` is of. */
-    fill(fill, key) {
-        const left = (line.state.showing.timer?.end ?? Infinity) - performance.now();
+    /** Has all that the device's own keyboard typed in a field be what is typed, or all that fits, on the `line` of a form that the field is for. */
+    retype(text, line) {
+        const now = offer();
 
-        if (left > 0 && act.isLive(fill)) keepDraft(typedOnForm(formOn(fill.pile), drafted(fill.pile), key, fill.most), left);
+        if (now?.fill) writeOn(now.fill, (draft) => retyped(draft, line, text, now.fill.most));
+        else if (now?.typed) act.choose(now.retype(text));
     },
 
     line(at) {
@@ -786,6 +788,17 @@ function drafted(pile) {
     return kept?.of === of ? kept : { of, at: 0, written: {} };
 }
 
+/** Whether something else is open over the table, which is not to be typed at then. */
+const isCovered = () => Boolean(reading || isLeaving || chatting);
+
+/** Writes on the form that `fill` is of, as `change` has its draft, unless the time is up. */
+function writeOn(fill, change) {
+    const left = (line.state.showing.timer?.end ?? Infinity) - performance.now();
+
+    if (left > 0 && act.isLive(fill)) keepDraft(change(drafted(fill.pile)), left);
+    else show();
+}
+
 /** Keeps a `draft` written with so much time `left`, if any runs. */
 function keepDraft(draft, left) {
     sessionStorage.setItem('draft', JSON.stringify(draft));
@@ -838,6 +851,7 @@ function show(news = { won: [] }) {
     // Safari takes milliseconds even over the same one
     if (document.title !== title) document.title = title;
     draw(document.getElementById('page'), { ...line.state, showing, nudges: line.nudges, chat: chat(), example: () => line.example() }, now, { reading, isLeaving, chatting, order: order(), browsing, isAside, looked, notes: noting && notes().marks, told, played, ...news, opened, draft: form && drafted(form.id) }, act);
+    settleFields(isCovered());
     swing(document.getElementById('page'));
     keep(piles.filter(({ place: at }) => at?.type === 'cell'), now?.spots ?? [], act);
     if (!isRace() && !popped && !reading) tipHold(pileOf);
@@ -910,7 +924,7 @@ addEventListener('keydown', (event) => {
     const { key, ctrlKey, metaKey, altKey, target } = event;
     const presses = ['Enter', ' '].includes(key) && target.closest('button, a');
     if (key === 'Escape') closing()?.();
-    if (key === 'Escape' || reading || isLeaving || chatting || ctrlKey || metaKey || altKey || presses || target.matches('input')) return;
+    if (key === 'Escape' || isCovered() || ctrlKey || metaKey || altKey || presses || target.matches('input, textarea')) return;
 
     const name = key.length === 1 ? key.toUpperCase() : key;
     if (!isTyped() || !(offer()?.fill ? /^(.|Enter|Backspace|ArrowUp|ArrowDown)$/ : /^(.|Enter|Backspace)$/).test(name)) return;

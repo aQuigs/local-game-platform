@@ -48,6 +48,7 @@ data class SeatUi(val seat: Seat, val name: String, val toAct: Boolean, val here
  * Those the table waits on are nudged [onNudge], where any can be for now.
  * All but its marks is hidden while it [isCovered].
  * The [notes] are those of its [Guide][com.sqftware.gamenight.platform.Guide].
+ * Words and numbers are typed on keys of its own, unless it [typesOnDevice].
  */
 data class TableUi(
     val view: TableView,
@@ -75,7 +76,11 @@ data class TableUi(
     val notes: Map<String, List<String>> = emptyMap(),
     val onNudge: (() -> Unit)? = null,
     val isCovered: Boolean = false,
+    val typesOnDevice: Boolean = false,
 )
+
+/** What the device's own keyboard types for a seat with this [offer], in a field over its buttons. */
+internal fun TableUi.fieldFor(offer: Offer): Move.Write? = offer.typed?.takeIf { typesOnDevice && it.isPlain }
 
 /** What there is to read on the back of a [piece], if anything. */
 internal fun TableUi.noteOn(piece: Piece?): List<String>? = (piece as? PrintedCard)?.let { notes[it.print.name] }
@@ -108,7 +113,7 @@ fun Touch?.mover(pile: PileView): Int? =
 /** Whether all on its board is playing cards dealt out each alone in a bare cell, too close for a ring around each, as a tray's portraits are. */
 private val TableView.isDealtOut get() = piles.any { it.place is PilePlace.Cell } && piles.all { pile -> (pile.place as? PilePlace.Cell)?.run { shade == Shade.BARE && columns * rows == 1 && pile.kind == PieceKind.CARD } ?: true }
 
-/** What each seat played on this device is offered, how that has the piles answer a touch, which keys it lights [inPlace] of them, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. A form shows its [drafts], and is written on where it is touched [onLine]. */
+/** What each seat played on this device is offered, how that has the piles answer a touch, which keys it lights [inPlace] of them, and how a seat chooses a bid or a score or what to write, touches a key, or makes a move. A form shows its [drafts], is written on where it is touched [onLine], and has a line read what the device's own keyboard [onRetype]s. */
 class Touches(
     val offers: Map<Seat, Offer>,
     val piles: Map<PileId, Touch>,
@@ -117,6 +122,7 @@ class Touches(
     val onMove: (Seat, Move) -> Unit,
     val drafts: Map<PileId, Draft> = emptyMap(),
     val onLine: (PileId, Int) -> Unit = { _, _ -> },
+    val onRetype: (Seat, Int, String) -> Unit = { _, _, _ -> },
 ) {
     val inPlace: Map<PileId, Move.Say> = offers.values.flatMap { it.inPlace.toList() }.toMap()
 
@@ -223,12 +229,15 @@ fun rememberTouches(ui: TableUi, onMove: (Seat, Move) -> Unit): Touches {
     fun key(seat: Seat, key: Char) {
         val now = offer(seat)
 
-        if (now.fill != null) return drafts.type(seat, key)
-        now.type(key)?.let { choose(seat, it) } ?: now.keys[key]?.takeIf(now::isLive)?.let { make(seat, it) }
+        when {
+            now.fill != null -> drafts.type(seat, key)
+            key == Draft.NEXT -> now.written?.takeIf(now::isLive)?.let { make(seat, it) }
+            else -> now.type(key)?.let { choose(seat, it) } ?: now.keys[key]?.takeIf(now::isLive)?.let { make(seat, it) }
+        }
     }
 
     if (ui.view.hasKeyboard || ui.peek != null) HideAmongRecentApps()
 
     // What is written goes ahead of a move that may end the writing
-    return Touches(offers, piles + looks, ::choose, ::key, onMove = { seat, move -> drafts.send(seat); make(seat, move) }, drafts.shown, drafts::moveTo)
+    return Touches(offers, piles + looks, ::choose, ::key, onMove = { seat, move -> drafts.send(seat); make(seat, move) }, drafts.shown, drafts::moveTo, drafts::retype)
 }

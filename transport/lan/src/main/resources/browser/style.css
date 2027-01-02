@@ -127,8 +127,8 @@ a { color: var(--gold); }
 @keyframes loading { from { translate: -100%; } to { translate: 250%; } }
 #coming { position: fixed; z-index: 6; inset: env(safe-area-inset-top) 0 auto; animation: awaited .5s; }
 @keyframes awaited { from, to { visibility: hidden; } }
-:is(.sheet, .chat) :is(input, textarea) { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 10px; background: var(--felt); color: inherit; font: inherit; font-size: 1.1rem; }
-:is(.sheet, .chat) ::placeholder { color: var(--soft); opacity: .8; }
+:is(.sheet, .chat) :is(input, textarea), .typed-in { padding: 12px 14px; border: 1px solid var(--outline); border-radius: 10px; background: var(--felt); color: inherit; font: inherit; font-size: 1.1rem; }
+:is(.sheet, .chat) ::placeholder, .typed-in::placeholder { color: var(--soft); opacity: .8; }
 #log { z-index: 7; }
 #log textarea { height: 45vh; font: 16px/1.4 ui-monospace, monospace; }
 .sheet li, .rule { display: flex; justify-content: space-between; gap: 12px; }
@@ -2802,6 +2802,11 @@ button.card.can:hover { transform: translateY(-4px); }
 .keyboard button.wide { flex-basis: 78px; font-size: .85rem; }
 .keyboard button.double { flex-basis: 108px; }
 .controls > .typed { order: -1; flex-basis: 100%; }
+.typed-in { flex: none; position: relative; z-index: 5; width: min(100%, 760px); padding: 9px 12px; font-size: 1.05rem; font-weight: 600; text-transform: uppercase; resize: none; }
+.typed-in::placeholder { text-transform: none; }
+/* Over the foot of a board, which stays as large as it is */
+.table:has(.board) .typed-in { margin-top: -48px; }
+.typed-in:focus { outline: 2px solid var(--gold); outline-offset: -2px; transform: translateY(calc(-1 * var(--lift, 0px))); }
 .typed { container-type: inline-size; display: grid; place-content: center; overflow: clip; height: 2.1rem; font-weight: 700; letter-spacing: .15em; text-align: center; white-space: pre; }
 .typed span { font-size: min(1.4rem, 105cqw / var(--letters)); line-height: 1.05; }
 /* Over two lines, where it is larger so than on one */
@@ -2994,7 +2999,7 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
     --type: Jost, sans-serif;
 }
 .form { container: form / size; width: min(100cqw, 640px); height: min(100cqh - 2.4rem, 100cqw * 1.4); }
-.form .page { display: grid; grid-template-rows: clamp(40px, 13cqh, 52px) minmax(0, 1fr); height: 100cqh; overflow: hidden; border: 1px solid var(--edge); border-radius: 6px; background: var(--sheet); color: var(--written); box-shadow: 0 3px 6px #0007; font-family: var(--type); }
+.form .leaf { display: grid; grid-template-rows: clamp(40px, 13cqh, 52px) minmax(0, 1fr); height: 100cqh; overflow: hidden; border: 1px solid var(--edge); border-radius: 6px; background: var(--sheet); color: var(--written); box-shadow: 0 3px 6px #0007; font-family: var(--type); }
 .form .heading { display: flex; align-items: center; gap: 8px; padding: 0 8px; background: var(--heading); color: var(--on-heading); font-size: 1.15rem; line-height: 1.1; }
 .form .heading b { flex: none; display: grid; place-content: center; width: 1.8em; height: 1.8em; border: 1.5px solid var(--edge); border-radius: 6px; background: var(--sheet); color: var(--written); font-size: clamp(18px, 6cqh, 24px); font-weight: 900; }
 .form .heading strong { flex: 1; font-weight: 700; }
@@ -3006,6 +3011,7 @@ button.yard { display: block; width: 100%; padding: 0; border: 0; border-radius:
 .form .line.at, .form .line.at:hover { background: var(--active); }
 .form .line small { overflow: hidden; color: var(--asked); font-size: min(.8rem, (var(--column) - 14px - var(--mark, 0px)) * 2.1 / var(--letters)); font-weight: 500; text-overflow: ellipsis; }
 .form .line b { grid-row: 2; min-height: 1em; font-size: min(1.1rem, (var(--column) - 14px - var(--mark, 0px)) * 1.5 / var(--letters)); font-weight: 700; }
+.form .line input { grid-row: 2; width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; font-size: 1rem; font-weight: 700; text-transform: uppercase; }
 .form .line:has(i) { --mark: 1.2rem; }
 .form .line i { grid-area: 1 / 2 / 3; color: var(--scored); font-size: 1.1rem; font-style: normal; font-weight: 700; }
 .form .line.crossed b { color: var(--crossed); text-decoration: line-through; }

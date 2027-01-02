@@ -160,7 +160,7 @@ fun GameTable(
     val reading = rememberReading(shown)
     val ui = shown.copy(view = shown.view.reading(reading.pile))
 
-    CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat, ui.handled), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves, LocalReading provides reading) {
+    CompositionLocalProvider(LocalFlight provides rememberFlight(ui.view, animated, own = ui.seats.singleOrNull { it.here }?.seat, ui.handled), LocalUnsure provides rememberUnsure(ui.unsure), LocalDeck provides ui.view.deck, LocalTicks provides ui.view.ticks, LocalPremoves provides ui.premoves, LocalReading provides reading, LocalTypist provides remember { Typist() }) {
         val rising = rememberRising(ui, animated)
         val past = toRail()
         val tables = listOfNotNull(rising.before, ui)
@@ -290,6 +290,7 @@ private fun OpenTable(
         }
         onMove(seat, move)
     }
+    val isTyping = ui.typesOnDevice && touches.offers.values.any { it.fill != null || ui.fieldFor(it) != null }
     val rack = plan.hand?.takeIf { it.isKept }
     val handling = plan.hand?.handling
     val closeup = remember { Closeup() }
@@ -415,7 +416,7 @@ private fun OpenTable(
         LiftPicked(pick?.positions.orEmpty().mapTo(mutableSetOf(), numbers::get), ::handle)
     }
 
-    BoxWithConstraints(modifier.fillMaxSize().lookingClosely(closeup, ui, plan, touches, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
+    BoxWithConstraints(modifier.typedAt(isTyping).fillMaxSize().lookingClosely(closeup, ui, plan, touches, drawn).dragging(drawn.drag, ground, touches.piles).followingStrays(drawn), Alignment.Center) {
         val isOnSide = isBeside(maxWidth, maxHeight)
         val name = with(LocalDensity.current.amongTheCards()) { MaterialTheme.typography.pileName.lineHeight.toDp() }
         // Kept while it is played, for nothing to change sides as what is laid out grows

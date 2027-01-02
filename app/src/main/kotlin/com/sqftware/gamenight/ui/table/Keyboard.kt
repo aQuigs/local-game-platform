@@ -63,8 +63,8 @@ const val TYPED_TAG = "typed"
 fun keyTag(key: Char) = "key:$key"
 
 /**
- * Keys to call a letter or one of the [signs], or to type with. They are the table's own and not the device's, which would suggest words to whoever is to
- * find them, and learn those that are secret. What is typed on a form shows there, a line at a time. Where that [isOver] a board, they lie on it, [width] wide, for it to stay as large as it is, and only while there is a use for them.
+ * Keys to call a letter or one of the [signs], or to type with where the device's own keyboard has no room, or cannot, as a word to fill in around the letters
+ * there are. What is typed on a form shows there, a line at a time. Where that [isOver] a board, they lie on it, [width] wide, for it to stay as large as it is, and only while there is a use for them.
  */
 @Composable
 fun Keyboard(offer: Offer, signs: String, onKey: (Char) -> Unit, width: Dp, isOver: Boolean) {

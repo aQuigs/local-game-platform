@@ -7,7 +7,7 @@ const ABOVE = 8;
 const EDGE = 152;
 
 // What an element answers to, and the timer that what is drawn on it runs by, which are no attributes of it
-const PROPERTIES = ['onclick', 'onpointerdown', 'onkeydown', 'onsubmit', 'onchange', 'oninput', 'timer'];
+const PROPERTIES = ['onclick', 'onpointerdown', 'onkeydown', 'onsubmit', 'onchange', 'oninput', 'onfocus', 'timer'];
 
 /** An element. Its children are elements or text, never markup: much of the text is what another player typed. */
 export function h(tag, attributes = {}, ...children) {
@@ -49,6 +49,24 @@ export function tip({ left, top, width }, words, lasts) {
     addEventListener('pointerdown', gone, { once: true });
 
     return gone;
+}
+
+// As the app's `ECHO_MILLIS`
+const ECHO = 500;
+
+/** Empties a field that has been sent, and again if the keyboard puts back what it had of it, as the app's `Echo`. */
+export function clear(field) {
+    const sent = ` ${field.value.trim()}`;
+    let before = '';
+    const wipe = () => {
+        if (!before && sent.endsWith(` ${field.value.trim()}`)) field.value = '';
+        before = field.value;
+    };
+
+    field.value = '';
+    // Before anyone else hears of it
+    field.addEventListener('input', wipe, true);
+    setTimeout(() => field.removeEventListener('input', wipe, true), ECHO);
 }
 
 // How long why a try came to nothing is said where it was made, as in the app

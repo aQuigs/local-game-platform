@@ -408,7 +408,7 @@ class TablePlan(private val view: TableView, seats: List<SeatUi>, order: HandOrd
     /** Whether it has a board drawn whole with what there is to lay on it. */
     val isLaidOn: Boolean = wholes.any { it.isLaidOn }
 
-    /** Whether it has a form to fill in on the table's own keys. */
+    /** Whether it has a form to fill in, which may take keys of the table's own. */
     val isTypedOn: Boolean = wholes.any { it.kind == PieceKind.FORM }
 
     /** Whether that, or a form, is made of parts small enough to need all the room there is. */

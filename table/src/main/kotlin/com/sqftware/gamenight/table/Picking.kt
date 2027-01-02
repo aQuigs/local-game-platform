@@ -371,11 +371,7 @@ class Offer(view: TableView, moves: List<Move>, picked: Pick? = null, live: Coll
     }
 
     /** What is typed once [key] has been: a letter, a sign, a space, or [BACK] for the last of them to go. */
-    fun type(key: Char): Move.Write? = typed?.run {
-        val fits = text.length < most && (at.isEmpty() || key !in text) && (takes(key) || key == ' ' && spaced && (text.lastOrNull() ?: ' ') != ' ')
-
-        copy(text = if (key == BACK) text.dropLast(1) else if (fits) text + key else text)
-    }
+    fun type(key: Char): Move.Write? = typed?.run { if (key == BACK) copy(text = text.dropLast(1)) else this + key }
 
     /** What is picked once a pile that [lifts] has been touched: all of it, or nothing if it was picked already. */
     fun lift(pile: PileId): Pick? = piles.getValue(pile).let { Pick(pile, it.indices.toList(), it) }.takeIf { pick?.from != pile }

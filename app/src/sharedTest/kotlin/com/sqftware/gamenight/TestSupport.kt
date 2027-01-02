@@ -8,6 +8,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
 import android.view.accessibility.AccessibilityWindowInfo
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
@@ -34,9 +36,11 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isOn
@@ -51,6 +55,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -97,6 +102,7 @@ import com.sqftware.gamenight.ui.table.seatTag
 import com.sqftware.gamenight.ui.table.pileTag
 import com.sqftware.gamenight.ui.table.ShooterDown
 import com.sqftware.gamenight.ui.table.Aloft
+import com.sqftware.gamenight.ui.table.TYPED_TAG
 import com.sqftware.gamenight.ui.table.iceSeen
 import com.sqftware.gamenight.ui.table.pressedFor
 import com.sqftware.gamenight.ui.table.pulledFor
@@ -438,9 +444,10 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
 
         // On the line as it is, with what is there rubbed out first
         is Move.Fill -> {
-            onNodeWithTag(lineTag(move.pile, move.line)).performClick()
-            repeat(move.most) { onNodeWithTag(keyTag(Offer.BACK)).performClick() }
-            for (key in move.text) onNodeWithTag(keyTag(key)).performClick()
+            val line = hasTestTag(lineTag(move.pile, move.line))
+            onNode(line).performClick()
+
+            type(move.text, over = move.most, field = hasAnyAncestor(line))
             mainClock.advanceTimeBy(Telling.EVERY.inWholeMilliseconds)
         }
 
@@ -454,12 +461,19 @@ fun ComposeTestRule.makeByTouch(move: Move, picked: () -> Unit = {}) {
         }
 
         is Move.Write -> {
-            // Over whatever there is to start from
-            repeat(move.most) { onNodeWithTag(keyTag(Offer.BACK)).performClick() }
-            move.text.forEach { onNodeWithTag(keyTag(it)).performClick() }
+            type(move.text, over = move.most)
             onNodeWithTag(buttonTag(move.copy(text = ""))).performClick()
         }
     }
+}
+
+/** Types [text] in the [field] that the device's own keyboard types in, or where there is none on the table's keys, [over] up to so many letters. */
+fun ComposeTestRule.type(text: String, over: Int = 0, field: SemanticsMatcher = hasTestTag(TYPED_TAG)) {
+    val typed = field and hasSetTextAction()
+    if (shows(typed)) return onNode(typed).performTextReplacement(text)
+
+    repeat(over) { onNodeWithTag(keyTag(Offer.BACK)).performClick() }
+    text.forEach { onNodeWithTag(keyTag(it)).performClick() }
 }
 
 /** Has [pile] do what it offers TalkBack by that name. */
@@ -484,6 +498,13 @@ fun ComposeTestRule.touchPile(pile: PileId) {
 /** A device whose keyboard takes up [high] pixels. */
 fun keyboard(high: Int): DeviceConfigurationOverride =
     DeviceConfigurationOverride.WindowInsets(WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, high)).build())
+
+/** What a device's keyboard types with in the field that has the focus. */
+fun ComposeTestRule.inputConnection(info: EditorInfo = EditorInfo()): InputConnection {
+    val root = onNode(isFocused()).fetchSemanticsNode().root as ViewRootForTest
+
+    return runOnIdle { checkNotNull(root.view.onCreateInputConnection(info)) }
+}
 
 fun ComposeTestRule.boundsOf(tag: String): Rect = onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 

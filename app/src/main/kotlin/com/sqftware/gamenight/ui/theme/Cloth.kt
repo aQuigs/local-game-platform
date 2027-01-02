@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -17,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.geometry.Rect
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.LayoutDirection.Ltr
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.sqftware.gamenight.ui.phone.imageOf
+import com.sqftware.gamenight.ui.phone.restingKeyboard
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -74,6 +77,23 @@ fun Cloth(content: @Composable () -> Unit) {
 /** Keeps what is on a [Cloth] clear of its rail, and of what the system draws over it but a keyboard: one up for the chat would leave some games too little room to be drawn. */
 @Composable
 fun Modifier.insideRail(): Modifier = windowInsetsPadding(inside())
+
+/**
+ * Keeps what is [insideRail] over the device's keyboard too, but at [least] so high: with less room over the keyboard, the top of it is out of sight. It is at
+ * once where it is to be with the keyboard up, which then comes under it, or its top would move down and up again along with that.
+ */
+@Composable
+fun Modifier.overKeyboard(least: Dp): Modifier {
+    val keyboard = restingKeyboard().exclude(inside())
+
+    return clipToBounds().layout { measurable, constraints ->
+        val left = constraints.maxHeight - keyboard.getBottom(this)
+        val high = maxOf(left, minOf(least.roundToPx(), constraints.maxHeight))
+        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = high))
+
+        layout(placeable.width, constraints.maxHeight) { placeable.place(0, left - high) }
+    }
+}
 
 @Composable
 private fun inside(): WindowInsets = (Rail + InlayWidth).let { rail -> WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets(rail, rail, rail, rail)) }

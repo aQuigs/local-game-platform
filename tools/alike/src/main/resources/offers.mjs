@@ -2,7 +2,7 @@
 
 import { createInterface } from 'node:readline';
 import { flipped, turned } from './laid.js';
-import { Offer, keyOf } from './offer.mjs';
+import { Offer, isPlain, keyOf } from './offer.mjs';
 
 let shown;
 let picked = null;
@@ -16,7 +16,7 @@ function told(offer) {
     const ofEach = (member) => Object.fromEntries(piles.map(([pile, pieces]) => [pile, pieces.map((_, position) => offer[member](pile, position))]));
 
     return {
-        sources: [...sources].sort(), lifts: [...lifts].sort(), says, resign, inPlace: Object.fromEntries(inPlace), keys: [...keys.values()], write, typed, written: whole, flick, presses, shoot, tilt, strikes, likes, hold, spots, pull, lay: [...lay.values()], withheld, fill, held, canLay, holding: [turned, flipped].map((changed) => offer.holding(changed)), pressed, bid, scores: [...scores.values()], score, keeps, staysPicked, points: [...points.values()], touchesPiles, rolling, onlyTurn, turns, turn, wanted,
+        sources: [...sources].sort(), lifts: [...lifts].sort(), says, resign, inPlace: Object.fromEntries(inPlace), keys: [...keys.values()], write, typed, written: whole, flick, presses, shoot, tilt, strikes, likes, hold, spots, pull, lay: [...lay.values()], withheld, fill, isPlain: typed && isPlain(typed), held, canLay, holding: [turned, flipped].map((changed) => offer.holding(changed)), pressed, bid, scores: [...scores.values()], score, keeps, staysPicked, points: [...points.values()], touchesPiles, rolling, onlyTurn, turns, turn, wanted,
         canPlay: ofEach('canPlay'), showsPiece: ofEach('showsPiece'), canTouch: ofEach('canTouch'), canMove: ofEach('canMove'), isPending: offer.isPending, dims: ofEach('dims'), isPicked: ofEach('isPicked'), swap: ofEach('swap'), turning: ofEach('turning'), playing: ofEach('playing'),
         pick: pick && { from: pick.from, positions: pick.positions, turn: pick.turn },
         ready: Object.fromEntries(ready), played, counted: counted.map(([, made]) => made ?? null), alone, tried, touches: Object.fromEntries(touches), shows: Object.fromEntries([...touches].map(([pile, move]) => [pile, offer.shows(move)])),
@@ -26,7 +26,7 @@ function told(offer) {
 }
 
 function answer(asked) {
-    const { view, fresh, touch, lift, choose, type, between } = asked;
+    const { view, fresh, touch, lift, choose, type, retype, between } = asked;
 
     if (view) {
         shown = asked;
@@ -38,6 +38,7 @@ function answer(asked) {
     if (lift) picked = offered().lift(lift);
     if (choose) chosen = choose;
     if (type) chosen = offered().type(type);
+    if (retype !== undefined) chosen = offered().retype(retype);
     picked = offered().pick;
 
     return told(offered());

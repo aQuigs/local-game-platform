@@ -32,11 +32,15 @@ data class Draft(val at: Int = 0, val written: Map<Int, String> = emptyMap()) {
 
         return when {
             key == NEXT -> copy(at = next(form))
-            key == Offer.BACK -> copy(written = written + (at to text.dropLast(1)))
-            text.length < most && (key in Move.Write.LETTERS || key == ' ' && (text.lastOrNull() ?: ' ') != ' ') -> copy(written = written + (at to text + key))
-            else -> this
+            key == Offer.BACK -> write(at, text.dropLast(1))
+            else -> write(at, text.typed(key, most))
         }
     }
+
+    /** Once a device's own keyboard has a [line] read [text], or all that fits of that. It may be a line just left, whose last word some keyboards commit only then. */
+    fun retyped(line: Int, text: String, most: Int): Draft = write(line, text.keyed().fold("") { read, key -> read.typed(key, most) })
+
+    private fun write(line: Int, text: String) = copy(written = written + (line to text))
 
     /** The next line with nothing on it, or once there is none, the next. */
     private fun next(form: Form): Int {
@@ -53,3 +57,7 @@ data class Draft(val at: Int = 0, val written: Map<Int, String> = emptyMap()) {
         const val NEXT = '\n'
     }
 }
+
+/** With [key] after the rest, where there is room for it among the [most] letters: one that it [takes], or a space after one. */
+internal fun String.typed(key: Char, most: Int, spaced: Boolean = true, takes: (Char) -> Boolean = { it in Move.Write.LETTERS }): String =
+    if (length < most && (takes(key) || key == ' ' && spaced && (lastOrNull() ?: ' ') != ' ')) this + key else this

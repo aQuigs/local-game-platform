@@ -99,6 +99,7 @@ import com.sqftware.gamenight.table.Card
 import com.sqftware.gamenight.table.CardColor
 import com.sqftware.gamenight.table.ColorCard
 import com.sqftware.gamenight.table.Domino
+import com.sqftware.gamenight.table.Draft
 import com.sqftware.gamenight.table.Laid
 import com.sqftware.gamenight.table.Move
 import com.sqftware.gamenight.table.Offer
@@ -320,7 +321,14 @@ internal fun ControlRow(seat: SeatUi, ui: TableUi, offer: Offer, onMove: (Move) 
                     !inline -> Words(says, width, reserve, if (reserve == null) Modifier else Modifier.weight(1f, fill = false)) { paged = it }
                 }
                 BidPicker(offer, width, onChoose)
-                if (ui.view.hasKeyboard) Keyboard(offer, ui.view.signs, onKey, if (isBesideBoard) max(width, LeastKeys) else width, isOver = ui.view.hasBoard) else if (ui.view.piles.any { it.kind == PieceKind.LETTER_DIE }) TypedLine(offer.typed)
+                val field = ui.fieldFor(offer)
+                when {
+                    field != null -> TypedField(field, onChoose) { onKey(Draft.NEXT) }
+                    // Typed on the form itself
+                    offer.fill != null && ui.typesOnDevice -> Unit
+                    ui.view.hasKeyboard -> Keyboard(offer, ui.view.signs, onKey, if (isBesideBoard) max(width, LeastKeys) else width, isOver = ui.view.hasBoard)
+                    ui.view.piles.any { it.kind == PieceKind.LETTER_DIE } -> TypedLine(offer.typed)
+                }
                 // Over the ways to turn the board, which stay where they are as these come and go
                 if (controlled && swings.isNotEmpty()) Buttons(listOfNotNull(resign) + beside, width, Modifier.fillMaxWidth())
                 if (hasFacts && byName) Facts()

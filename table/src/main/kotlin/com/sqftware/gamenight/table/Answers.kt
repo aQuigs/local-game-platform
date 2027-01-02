@@ -53,7 +53,10 @@ internal expect fun String.decomposed(): String
 /** With no accents on its letters. */
 fun String.unaccented(): String = decomposed().replace(Marks, "")
 
-private fun String.plain() = unaccented().uppercase().replace("&", " AND ").replace('-', ' ').replace('’', '\'').trim().replace(Asking, "")
+/** As it is typed on keys for letters alone: in capitals with no accents, and with the word or the space that its signs stand for. */
+fun String.keyed(): String = unaccented().uppercase().replace("&", " AND ").replace('-', ' ')
+
+private fun String.plain() = keyed().replace('’', '\'').trim().replace(Asking, "")
 
 private val String.letters get() = replace(Others, "")
 

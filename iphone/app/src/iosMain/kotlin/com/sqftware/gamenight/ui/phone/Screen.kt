@@ -1,5 +1,7 @@
 package com.sqftware.gamenight.ui.phone
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalDensity
@@ -18,6 +20,10 @@ import platform.UIKit.UIView
 
 @Composable
 fun screenHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+
+/** The keyboard as it is, as an iPhone does not say where it is going. */
+@Composable
+fun restingKeyboard(): WindowInsets = WindowInsets.ime
 
 /** Whether the screen can lie between its players, as a phone's can. */
 @Composable
@@ -72,3 +78,7 @@ fun StaysTurned() = DisposableEffect(Unit) {
 /** Nothing here, as what pops up is no window of its own on an iPhone. */
 @Composable
 fun LetsTouchesThrough() = Unit
+
+/** Nothing here, as an iPhone has no way to ask its keyboard to learn nothing of the [content]. */
+@Composable
+fun UnlearnedTyping(content: @Composable () -> Unit) = content()

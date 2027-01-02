@@ -9,8 +9,9 @@ import { isToBetOn } from './chips.js';
 import { h, listed, overAll, style } from './dom.js';
 import { hasFinger } from './kept.js';
 import { MOST_ABREAST, gridOf, isInRows, scrolls } from './inrow.js';
-import { keyboard, line as lineOf, typedLine } from './keyboard.js';
+import { fieldFor, keyboard, line as lineOf, typedField, typedLine, typesOnDevice } from './keyboard.js';
 import { filingsBoard } from './filings.js';
+import { unaccented } from './draft.js';
 import { formSheet } from './form.js';
 import { handlingOf, numbersOf, positionsOf, put } from './handling.js';
 import { isTurnOf } from './heard.js';
@@ -165,7 +166,7 @@ function nearness(isWhole, isMoved, onclick) {
 
 /** What each seat's player writes in what they take, as the app's Wording has it: the first letter of their name, or its first two, or the first and their seat number, whichever tells it from the others' first. */
 function initials(names) {
-    const letters = names.map((name) => name.normalize('NFD').replace(/\p{Mn}/gu, '').toUpperCase().replace(/[^A-Z]/g, ''));
+    const letters = names.map((name) => unaccented(name).toUpperCase().replace(/[^A-Z]/g, ''));
     const isOwn = (seat, start) => letters.every((other, at) => at === seat || !other.startsWith(start));
 
     return letters.map((each, seat) => [each.slice(0, 1), each.slice(0, 2)].find((start) => start && isOwn(seat, start)) ?? `${each.slice(0, 1)}${seat + 1}`);
@@ -818,6 +819,15 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         return columns.length > MOST_COLUMNS ? h('div', { class: 'columns', style: style({ columns: columns.length }), 'data-to': placeIn(columns) }, whole) : whole;
     }
 
+    const field = view.hasKeyboard && fieldFor(offer);
+
+    /** The table's own keys, where nothing is typed on the device's, as the app's `ControlRow` has it. */
+    function typedIn() {
+        if (!view.hasKeyboard) return wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed);
+
+        return !field && !(offer.fill && typesOnDevice()) && keyboard(offer, view.signs ?? '', act);
+    }
+
     function buttons() {
         const lesser = view.silence || (offer.sources.size && !offer.counted.length) || offer.bid || offer.write || offer.lay.size || view.hasKeyboard ? '' : 'main';
         const pressed = (words, onclick, looks, isSaid, marks) => (looming ? wordButton(words, onclick, isSaid) : h('button', { class: looks, onclick, ...marks }, words));
@@ -922,7 +932,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
     }
 
     // How a pile that is drawn as one thing is
-    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, (position) => touch(pile, position)), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => pile === papers[0] && strips(papers, touch, offer.likes, act.play), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position), offer.played && (() => act.play(offer.played))), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))), YARD: (pile) => yard(pile, place.players, place.seat, offer.press, act), LENSES: (pile) => lenses(pile, place.seat, offer.presses, act), RING: (pile) => ringBoard(pile, near.seat, offer.shoot, act.play), ALLEY: (pile) => alleyBoard(pile, offer.shoot, act.play), LANE: (pile) => laneBoard(pile, offer.shoot, act.play), POOL_TABLE: (pile) => poolBoard(pile, offer.hold, act.play), POCKET_BOARD: (pile) => pocketedBoard(pile, near.seat, offer.hold, act.play, place.players), ICE_TRAY: (pile) => iceTray(pile, offer.strikes, act), MAT: (pile) => pile === mats[0] && matBoard(mats, place.players, place.seat, showing, offer.spots, act), MONKEYS: (pile) => monkeysBoard(pile, offer.hold, act.play, act.hear), FINGER_SPOTS: (pile) => fingerSpots(pile, place.seat, place.players, showing, offer.spots, act), TISSUE_HOOP: (pile) => tissueHoop(pile, place.seat, place.players, offer.hold, act), FILINGS: (pile) => filingsBoard(pile, { place, showing }, act), BLOCK_TOWER: (pile) => blockTowerBoard(pile, offer.hold, act), CONTRAPTION: (pile) => contraptionBoard(pile, offer.hold, act, showing.match), HOOPS: (pile) => hoopsBoard(pile, near.seat, offer.pull, act, showing.match), TILING: (pile) => tilingBoard(pile, place.seat, offer, act), QUILTING: (pile) => quiltingBoard(pile, place.seat, offer, act), FORM: (pile) => formSheet(pile, draft, showing.timer, offer.fill && act.line), MAZE: (pile) => pile === mazes[0] && mazeBoards(mazes, place.players, place.seat, offer.tilt && ((aside, ahead) => act.play({ ...offer.tilt, ...(aside && { aside }), ...(ahead && { ahead }) }))) };
+    const whole = { PEG: (pile) => pegBoard(pile, touch(pile)[1]), PAPER: (pile) => paper(pile, (position) => touch(pile, position)), PAD: (pile) => pile === sheets[0] && pads(sheets, showing, act), WORD_CARD: ({ pieces: [top] }) => wordCard(top, view.deck), STRIP: (pile) => pile === papers[0] && strips(papers, touch, offer.likes, act.play), LETTER_DIE: (pile) => letterTray(pile, offer.typed, showing.timer, act), POND: (pile) => pond(pile, near.seat, touch(pile)[1]), TUBE: (pile) => tubeBoard(pile, near.seat, (position) => touch(pile, position), offer.played && (() => act.play(offer.played))), SPRING_TRAY: (pile) => springTray(pile, (position) => touch(pile, position)), DESK: (pile) => deskBoard(pile, near.seat, offer.flick && ((aside, ahead) => act.play({ ...offer.flick, aside, ahead }))), YARD: (pile) => yard(pile, place.players, place.seat, offer.press, act), LENSES: (pile) => lenses(pile, place.seat, offer.presses, act), RING: (pile) => ringBoard(pile, near.seat, offer.shoot, act.play), ALLEY: (pile) => alleyBoard(pile, offer.shoot, act.play), LANE: (pile) => laneBoard(pile, offer.shoot, act.play), POOL_TABLE: (pile) => poolBoard(pile, offer.hold, act.play), POCKET_BOARD: (pile) => pocketedBoard(pile, near.seat, offer.hold, act.play, place.players), ICE_TRAY: (pile) => iceTray(pile, offer.strikes, act), MAT: (pile) => pile === mats[0] && matBoard(mats, place.players, place.seat, showing, offer.spots, act), MONKEYS: (pile) => monkeysBoard(pile, offer.hold, act.play, act.hear), FINGER_SPOTS: (pile) => fingerSpots(pile, place.seat, place.players, showing, offer.spots, act), TISSUE_HOOP: (pile) => tissueHoop(pile, place.seat, place.players, offer.hold, act), FILINGS: (pile) => filingsBoard(pile, { place, showing }, act), BLOCK_TOWER: (pile) => blockTowerBoard(pile, offer.hold, act), CONTRAPTION: (pile) => contraptionBoard(pile, offer.hold, act, showing.match), HOOPS: (pile) => hoopsBoard(pile, near.seat, offer.pull, act, showing.match), TILING: (pile) => tilingBoard(pile, place.seat, offer, act), QUILTING: (pile) => quiltingBoard(pile, place.seat, offer, act), FORM: (pile) => formSheet(pile, draft, showing.timer, offer.fill && act), MAZE: (pile) => pile === mazes[0] && mazeBoards(mazes, place.players, place.seat, offer.tilt && ((aside, ahead) => act.play({ ...offer.tilt, ...(aside && { aside }), ...(ahead && { ahead }) }))) };
     const wholes = view.piles.filter(({ kind, layout, place }) => kind in whole && layout !== 'ASIDE' && place?.type !== 'cell');
     const [sheets, papers] = ['PAD', 'STRIP'].map((which) => wholes.filter(({ kind }) => kind === which));
     const turns = [near, ...far].map(({ seat }) => seat);
@@ -996,6 +1006,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
         h('section', { class: `shared ${view.piles.length && view.piles.every(({ kind }) => kind === 'STRIP') ? 'all-strips' : ''}`, style: style({ length: Math.max(length, 1), strips: papers.reduce((sum, { pieces }) => sum + pieces.length, 0) }) }, board(), sets.length > 0 && h('div', { class: 'sets' }, sets.map((set) => h('div', { 'data-set': keyOf(set.id) }, spot(set)))), wholes.map((pile) => whole[pile.kind](pile)), playedTo(amid, beside), h('p', { class: `notice ${view.notice?.sound === 'CHEER' ? 'cheered' : ''}`, style: `--letters: ${said?.length}`, 'aria-live': 'polite' }, looksBack ? h('button', { title: 'What happened', onclick: () => act.read('told') }, said) : said, isRead && h('small', {}, factsOf())), h('small', {}, aside.join(' · '))),
         h('section', { class: 'near' },
             grid.length ? h('div', { class: 'pair' }, played, atSeat) : [view.scores?.length ? h('div', { class: 'scored' }, scores(true), played, scores(false)) : played, atSeat],
+            field && typedField(field, act),
             h('div', { class: `controls ${isOnBar ? 'turn' : ''}` },
                 seatName(near, isOnBar && !offer.points.has(near.seat) ? 'Your turn' : undefined),
                 isHidden !== undefined && h('button', { class: 'sort', onclick: act.peek }, isHidden ? 'Peek' : 'Hide'),
@@ -1004,7 +1015,7 @@ export function table({ place, showing, returning, nudges = {}, chat }, offer, {
                 hand && isShuffled(hand) && h('button', { class: 'sort', onclick: act.shuffle }, 'Shuffle'),
                 h('span', { class: `hint ${secrets ? 'secret' : ''} ${near.toAct && view.ask ? 'asked' : ''}`, 'aria-live': secrets ? 'off' : 'polite' }, hint()),
                 offer.bid && bidder(),
-                view.hasKeyboard ? keyboard(offer, view.signs ?? '', act) : wholes.some(({ kind }) => kind === 'LETTER_DIE') && typedLine(offer.typed),
+                typedIn(),
                 h('div', { class: 'buttons' }, controls()),
                 ways.length > 0 && h('div', { class: 'swings' }, ways.map((way) => h('button', { onclick: () => act.turnBoard(way) }, way))),
             ),

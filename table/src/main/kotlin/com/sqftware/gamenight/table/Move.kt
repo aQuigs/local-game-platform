@@ -306,6 +306,15 @@ sealed interface Move {
         /** Whether [key] can be part of a word. */
         fun takes(key: Char): Boolean = letters && key in LETTERS || key in signs
 
+        /** With [key] after the rest, where it fits: a letter, a sign, or a space after either. */
+        operator fun plus(key: Char): Write = if (at.isNotEmpty() && key in text) this else copy(text = text.typed(key, most, spaced, ::takes))
+
+        /** With all that fits of what a device's own keyboard has [typed]. */
+        fun retyped(typed: String): Write = typed.keyed().fold(copy(text = ""), Write::plus)
+
+        /** Whether a device's own keyboard can type it: no such keyboard has any sign but a digit, or fills in blanks. */
+        val isPlain: Boolean get() = blanks.isEmpty() && at.isEmpty() && signs.all(Char::isDigit)
+
         /** With what touching each of the piles that it is [at] leaves typed. */
         val touched: Map<PileId, Write> get() = at.zip(signs.toList()) { pile, sign -> pile to copy(text = if (sign in text) text.substringBefore(sign) else (text + sign).take(most)) }.toMap()
 
@@ -314,8 +323,11 @@ sealed interface Move {
             get() = when {
                 blanks.isNotEmpty() -> text.fold(blanks) { line, letter -> line.replaceFirst('_', letter) }
                 letters -> "${text}_".take(most)
-                else -> text.replace(Thousands, ",") + if (text.length < most) "_" else ""
+                else -> read + if (text.length < most) "_" else ""
             }
+
+        /** What is typed of it as it reads, a number with its commas. */
+        val read: String get() = if (letters) text else text.replace(Thousands, ",")
 
         companion object {
             val LETTERS = 'A'..'Z'
